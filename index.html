@@ -134,7 +134,6 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   #nav {position:static;background:none;margin:0;padding:0;align-self:stretch;align-items:stretch;gap:clamp(8px,1.6vw,34px);justify-content:center;flex:1;overflow:visible}
   #nav button {position:relative;font-size:clamp(13px,1.09vw,16px);font-weight:560;border:0;border-radius:0;color:#b4c0dc;padding:0 2px;background:none}
   #nav button.on {color:var(--accent)}
-  @media(hover:hover){#nav button:hover {color:var(--accent)}}
   #nav button.on::after {content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:currentColor}
   button,select,input {border-radius:11px;font-size:15px}
   button:hover:not(.on,.score-key) {background:#2a3657;border-color:#647499}
@@ -403,24 +402,23 @@ main.finding #controls,main.finding #visual,main.finding #extra {display:none}
 }
 @media(max-width:389px){#topbar h1 small {display:none}}
 </style><link rel="stylesheet" href="practice.css"><link rel="stylesheet" href="tuner.css"><link rel="stylesheet" href="song-key.css"><style>
-/* A press is momentary. Selections and playback retain their own state. */
+/* Leave navigation labels flat. Playback controls follow the audio state. */
 main :is(button,summary,g[role=button]) {-webkit-tap-highlight-color:transparent}
-main :is(button:enabled,summary).pressing {
-  filter:brightness(1.25);
-  box-shadow:inset 0 0 0 2px #ffe2a5,inset 0 4px 12px #0b112655 !important;
-}
-@media(prefers-reduced-motion:no-preference) {
-  main :is(button:enabled,summary).pressing {scale:.96}
-}
-main g[role=button].pressing :is(path,.key-label,.touch-shape):not(.touch-hit) {
-  stroke:#fff4cf !important;stroke-width:3px !important;filter:brightness(1.5)
-}
 main #nav [aria-current=page] {font-weight:750}
-main :is(#play,#scalePlay,#skPlay,#beatStart,[data-do=demo])[aria-pressed=true],
+main :is(#scalePlay,#skPlay,#beatStart,[data-do=demo])[aria-pressed=true],
 main #micstop.on,main .sk-active #skListen,main #studio [data-do=stop].on {
   background:#17413f;color:#99f8e4;border-color:#58cbb9;box-shadow:inset 0 0 0 1px #58cbb9;
 }
-main #play[aria-pressed=true] {background:var(--pc-gold);color:#11182e;box-shadow:none;border-color:var(--pc-gold)}
+main #transport #play {
+  box-shadow:inset 0 1px 0 #ffffff12,0 2px 0 #070d1d;
+}
+main #transport #play:is(:active,[aria-pressed=true]) {
+  background:#0a1226;color:var(--pc-gold);border-color:#344361;
+  box-shadow:inset 0 4px 6px #020615dc,inset 0 -1px 0 #ffffff14;
+}
+@media(prefers-reduced-motion:no-preference) {
+  main #transport #play:is(:active,[aria-pressed=true]) {translate:0 2px}
+}
 main #editScale[aria-expanded=true],main #studio [data-do=staff][aria-expanded=true] {color:var(--pc-gold);background:#302c36}
 </style></head><body><main><header id="topbar"><h1><svg id="brand" aria-hidden="true" viewBox="0 0 28 38" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="5" fill="currentColor"/><circle cx="12" cy="19" r="5" fill="currentColor"/><circle cx="12" cy="31" r="5"/><circle cx="22" cy="13" r="2.2" fill="currentColor"/></svg>Sax Studio <small>3.8</small></h1><p>Practice room • written notes</p><button id="keepAwake" aria-label="Keep screen on" title="Keep screen on" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Keep screen on</span></button><label id="instrument"><span>Instrument</span><select id="horn" aria-label="Instrument"><option value="14">B♭ Tenor</option><option value="2">B♭ Soprano</option><option value="9">E♭ Alto</option><option value="21">E♭ Baritone</option></select></label><nav id="nav" aria-label="Practice tools"></nav></header><div id="rangeBar" hidden>
   <div class="seg" role="group" aria-label="Range mode">
@@ -478,39 +476,6 @@ function arrangeScale() {
   requestAnimationFrame(()=>{if (tab==='Scales') {centerScaleRoot();layoutScore()}});
 }
 wide.addEventListener('change',arrangeScale);
-// Shared press feedback, including buttons created after a tab change.
-// Keep quick taps visible briefly without delaying the action or trapping scroll.
-(() => {
-  const held=new Map(), releases=new WeakMap();
-  function press(id,target) {
-    const el=target.closest?.('button:enabled,summary,g[role=button]');
-    if(!el)return;
-    release(id,true);
-    clearTimeout(releases.get(el));
-    held.set(id,{el,start:performance.now()});
-    el.classList.add('pressing');
-  }
-  function release(id,cancel=false) {
-    const current=held.get(id);
-    if(!current)return;
-    held.delete(id);
-    const {el,start}=current;
-    const remove=()=>el.classList.remove('pressing');
-    if(cancel || performance.now()-start>=145)remove();
-    else releases.set(el,setTimeout(remove,145-(performance.now()-start)));
-  }
-  document.addEventListener('pointerdown',e=>{
-    if(e.isPrimary && e.button===0)press(e.pointerId,e.target);
-  },true);
-  document.addEventListener('pointerup',e=>release(e.pointerId),true);
-  document.addEventListener('pointercancel',e=>release(e.pointerId,true),true);
-  document.addEventListener('keydown',e=>{
-    if(!e.repeat && (e.key==='Enter'||e.key===' '))press(e.key,e.target);
-  },true);
-  document.addEventListener('keyup',e=>release(e.key),true);
-  window.addEventListener('blur',()=>held.forEach((_,id)=>release(id,true)));
-})();
-
 function showFingers(keys) {
   const entries=defs.filter(([id])=>keys.includes(id));
   $('fingerList').innerHTML=entries.map(([,x,y,label,finger])=>

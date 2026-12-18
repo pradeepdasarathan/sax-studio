@@ -77,7 +77,7 @@ Choose **Practice → Exercises → Scale practice** for a written scale on the 
 
 Tap a fingering to hear its note, or choose **Hear scale** for a connected preview at the selected tempo. Stop ends the preview. Only finished rounds are logged. The history records the scale title and the routine counts it toward the chosen exercise. Run `node tests/practice-scales.cjs` to check the generated notes, spelling, order and sample availability.
 
-Buttons respond to touch, pointer and keyboard presses. Selected settings stay highlighted. Active playback, beat and listening controls change appearance until stopped. The press effect respects reduced motion.
+Walk stays recessed in Fingerings and Range until playback finishes or stops. Navigation labels keep their selection and keyboard focus indicators without a flash on tap. Reduced motion keeps the inset shading and skips the movement.
 
 - Today offers 5, 10, 15, 30 and 45 minute routines. The default is 15 minutes. One complete round checks off an exercise. Times are suggested practice allocations. Enable repeat rounds for a playing exercise to fill its remaining allocation. The last round finishes in full. The count-in is extra. The quiz runs for ten questions. A completed exercise can be repeated at any time.
 - Today looks at the last eight microphone rounds in eligible routine exercises from previous days. It uses the latest take per exercise and brings the lowest in-tune result under 80% to the front. This simple rule is a suggestion. All exercises remain available.
