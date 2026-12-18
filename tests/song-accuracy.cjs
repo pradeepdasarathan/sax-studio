@@ -2,6 +2,10 @@
 const assert=require('node:assert/strict');
 const S=require('node:vm').runInNewContext(require('node:fs').readFileSync('song-analysis.js','utf8')+'\nSongAnalysis');
 const inversions=process.argv.includes('--inversions');
+const stream=process.argv.includes('--stream');
+const spacing=48000/16384;
+const session=()=>stream?S.stream(20):S.session(20);
+const input=bins=>stream?bins:S.spectrum(bins,spacing);
 let seed=inversions?1049:18257;
 const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const chords=[
@@ -16,7 +20,7 @@ const progressions=inversions?[
   ['i VI III VII i iv V i','i VII VI v i iv V i','i VI III VII i VI III VII']
 ];
 function simulate(offsets,root,{detune=0,bright=false,noise=false}){
-  const bins=new Float32Array(640), spacing=48000/16384;
+  const bins=new Float32Array(640);
   for(let i=0;i<bins.length;i++)bins[i]=(noise?-67:-100)+random()*16;
   const pitches=[offsets[inversions && random()<.35?2:0]-12,...offsets,offsets[Math.floor(3*random())]+12];
   const partials=bright?[-13,-2,0,-9,-6,-16]:[0,-7,-10,-16,-20,-24];
@@ -31,7 +35,7 @@ function simulate(offsets,root,{detune=0,bright=false,noise=false}){
     });
   });
   if(noise)for(let i=0;i<6;i++)bins[Math.floor(random()*610)]=-55+24*random();
-  return S.spectrum(bins,spacing);
+  return input(bins);
 }
 const cases={clean:{},flat:{detune:-39},sharp:{detune:40},bright:{bright:true},noisy:{noise:true},mixed:{noise:true,bright:true,detune:32}};
 let right=0,top3=0,strongMiss=0,total=0;
@@ -39,10 +43,10 @@ for(const [name,options] of Object.entries(cases)){
   let hits=0,misses=[0,0,0];
   for(let root=0;root<12;root++)for(let minor=0;minor<2;minor++){
     progressions[minor].forEach((sequence,pattern)=>{
-      const listen=S.session(20);
+      const listen=session();
       let time=0,result;
       for(const chord of sequence.split(' ')){
-        for(let frame=0;frame<5;frame++)result=listen(simulate(chords[minor][chord],root,options),time+=160);
+        for(let frame=0;frame<5;frame++)result=listen(simulate(chords[minor][chord],root,options),time+=160,spacing);
       }
       const rank=result.matches.findIndex(key=>key.root===root&&+key.minor===minor);
       if(rank===0){hits++;right++}
@@ -57,9 +61,9 @@ console.log({right,top3,strongMiss,total});
 assert(right>=(inversions?360:395),'Regression on synthetic chord sequences');
 assert(top3>=425,'Expected key missing from alternatives');
 assert.equal(strongMiss,0,'Overconfident result on an ambiguous loop');
-const silence=S.session(20);
+const silence=session();
 for(let i=0;i<160;i++){
   const bins=Float32Array.from({length:640},()=>-66+random()*22);
-  const response=silence(S.spectrum(bins,48000/16384),i*115);
+  const response=silence(input(bins),i*115,spacing);
   assert.equal(response.matches.length,0,'Random broadband noise should not identify a key');
 }
