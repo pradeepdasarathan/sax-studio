@@ -102,33 +102,5 @@ const Listening = (() => {
         'Microphone unavailable. Check your input device and try again.');
     }
   }
-  function tuner(e) {
-    e.innerHTML = '<section><h2>Microphone tuner</h2><div class="big" id="tuned">—</div><p id="cents">Play a steady note</p><button id="mic">Start microphone</button> <button id="micstop">Stop</button></section>';
-    const reset = message => {
-      stop();
-      $('mic').disabled = false;
-      $('tuned').textContent = '—';
-      $('cents').textContent = message;
-    };
-    $('micstop').onclick = () => reset('Stopped');
-    $('mic').onclick = () => {
-      $('mic').disabled = true;
-      $('cents').textContent = 'Waiting for microphone…';
-      let windowNotes = [];
-      start(()=>{}, sample => {
-        if (!sample) {
-          windowNotes = [];
-          $('cents').textContent = 'Waiting for a steady sound';
-          $('tuned').textContent = '—';
-          return;
-        }
-        windowNotes = [...windowNotes.slice(-4), sample.midi];
-        if (windowNotes.length < 3) return;
-        const m = [...windowNotes].sort((a,b)=>a-b)[Math.floor(windowNotes.length/2)], n = Math.round(m);
-        $('tuned').textContent = pitch(n + Number($('horn').value));
-        $('cents').textContent = 'Concert ' + pitch(n) + ' · ' + (440*2**((m-69)/12)).toFixed(1) + ' Hz · ' + Math.round((m-n)*100) + ' cents';
-      }, reset);
-    };
-  }
-  return {start, stop, detector, tuner};
+  return {start, stop, detector};
 })();

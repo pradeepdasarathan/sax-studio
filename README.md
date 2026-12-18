@@ -6,6 +6,22 @@ Local review build combining the 3.4 Live Coach and 3.5 Practice work. The earli
 
 Serve the folder over HTTPS or a loopback web server. The review ZIP includes a Mac launcher and a Python 3 server. With the ZIP extracted, run the launcher in the parent directory or run `python3 local_server.py` there. Open [Practice](http://127.0.0.1:4173/sax-studio/#practice). The server binds only to the current machine. For GitHub Pages, the static files in this folder use relative paths. No build, remote API or account is needed. The service worker needs to finish installing online before offline use.
 
+## Responsive layout review
+
+The phone layout pairs the fingering chart with the written note, concert pitch and staff. The diagram, legend and playback controls come before the longer finger descriptions. On tablets the coach sits alongside the exercise. Key Finder centers the current tile in its scrollable list and offers separate Major and Minor buttons. The short label “Melodic minor ↑” keeps the ascending scale name visible. Sound files, pitch detection, transposition and saved progress are unchanged.
+
+When checking a layout change, try the lowest note, the alternate B♭ fingering, a 13-note chromatic scale and a long scale name. Rotate the screen with scale settings open. Check the bottom navigation, the last item of each scrollable row, keyboard focus in Key Finder, and Stop during a practice count-in. Small screens may need vertical scrolling for settings and explanations.
+
+## Visual tuner
+
+Open Tuner or use the `#tuner` link. Tap a wheel segment to hear a written reference note using the selected saxophone samples. The − and + buttons beside the note change it one semitone at a time. The concert A buttons adjust the tuner from 430 to 450 Hz. Practice remains at A4 = 440 Hz. Settings last until the page reloads.
+
+Start microphone listens for one note at a time. The middle of the dial shows written and concert pitch. The face smiles inside the selected range and a ring fills over two seconds on the same note. Choose ±20 cents for a wider target, ±10 for the default or ±5 for a tighter target. The graph shows the last eight seconds relative to the nearest note. Time in tune is the share of detected playing time inside the target. Best hold is the longest continuous in-tune stretch on one note. Silence and note changes break a hold. Starting again or changing the target resets these statistics.
+
+The free tuner does not log rounds or record audio. Try demo uses a silent simulated pitch, with no microphone access or practice credit. Playing a reference ends listening so the app cannot grade its own sound. Outside the standard written range the tuner can display pitch without a fingering chart.
+
+Run `node tests/tuner.cjs` to check pitch calibration, transposition, note selection and hold measurements.
+
 ## Practice
 
 - Today offers 5, 10, 15, 30 and 45 minute routines. The default is 15 minutes. One complete round checks off an exercise. Times are suggested practice allocations. Enable repeat rounds for a playing exercise to fill its remaining allocation. The last round finishes in full. The count-in is extra. The quiz runs for ten questions. A completed exercise can be repeated at any time.
@@ -27,7 +43,7 @@ The tuner and coach share a local time-domain pitch estimator in listening.js. I
 
 ## Maintenance
 
-Keep index.html, practice.css, practice.js, listening.js, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
+Keep index.html, practice.css, practice.js, listening.js, tuner.js, tuner.css, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
 
 Run `node tests/practice.cjs` for the signal and scoring checks. For release testing, try a direct mic start and a denied permission, Stop before granting, and switching instruments while listening. Check low notes on tenor and baritone, octave crossings, and the highest soprano notes. Compare an installed home-screen launch on iPhone with Safari on iPad and Mac. Reopen offline after one online installation and test each instrument. Simulated audio and desktop browser tests do not replace those physical checks.
 

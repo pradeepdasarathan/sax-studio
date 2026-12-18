@@ -182,3 +182,199 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 @media(max-width:359px) and (max-height:650px){
   .scales .score.line-3 .mini {height:59px}
 }
+
+/* Shared focus and touch targets. */
+:root {color-scheme:dark}
+:where(button,select,input,summary):focus-visible {outline:2px solid var(--pc-teal);outline-offset:2px}
+#nav button:focus-visible,.tiles button:focus-visible,#notes button:focus-visible {outline-offset:-3px}
+#studio .pc-switch button,#topbar #horn,#keytiles button,#releaseAll,#listenFound {min-height:44px}
+#notes:empty,#error:empty {display:none}
+.altrow label,.listenTools label {display:flex;align-items:center;min-height:44px}
+#coachScale {order:0;margin:0;align-self:stretch;justify-self:stretch}
+.scale-tools {flex-wrap:wrap}
+.scales #play,.scales #stop {display:none}
+#keytiles {scrollbar-width:thin}
+
+/* Keep the current key in view and give note choices predictable positions. */
+.keytiles {position:relative;scrollbar-width:thin}
+.keytiles button {padding-inline:4px}
+[data-quality] {min-width:90px}
+main[data-view="Key Finder"] .seg button {font-size:clamp(13px,3.6vw,16px)}
+.keyresult {align-items:start}
+.keyresult>span {align-self:center}
+.keyresult p {margin:0}
+#extra .row:has([data-pc]),#extra .row:has([data-tone]),#extra section:has([data-match]) {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#extra .row:has([data-tone]) {grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:0}
+#extra section:has([data-match]) {grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+[data-pc],[data-tone],[data-match] {padding-inline:2px}
+@media(min-width:680px) {
+  #extra .row:has([data-pc]) {grid-template-columns:repeat(12,minmax(0,1fr))}
+}
+
+/* Practice utilities. */
+main[data-view="Metronome"] #extra section {max-width:640px;margin:0 auto 16px;text-align:center;padding:clamp(14px,4vw,40px)}
+main[data-view="Metronome"] h2 {margin:0}
+#beat {font-size:clamp(64px,9vw,86px);font-weight:650;color:var(--pc-gold);margin:18px auto;font-variant-numeric:tabular-nums}
+main[data-view="Metronome"] :is(.meter-fields,.row) {display:grid;grid-template-columns:1.2fr .8fr 1.1fr;gap:8px;margin:18px auto 0}
+main[data-view="Metronome"] .meter-fields label {min-width:0;margin:0;font-size:14px;text-align:left}
+.meter-fields :is(input,select) {width:100%;min-width:0;font-size:16px}
+@media(max-width:420px) {
+  main[data-view="Metronome"] .row button,.meter-fields :is(input,select) {padding-inline:4px}
+  #tap,.meter-fields label {font-size:14px}
+}
+
+/* Range controls stay in reading order even as the columns change. */
+main[data-view="Range"] #controls .row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:8px}
+main[data-view="Range"] #controls label {font-size:14px;min-width:0}
+main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;padding-inline:6px}
+@media(min-width:1150px) {
+  main[data-view="Range"] #controls .row {grid-template-columns:1fr 1fr .85fr 2.5fr .95fr 1.8fr}
+}
+@media(max-width:679px) {
+  main[data-view="Range"] #controls label:has(#scale) {grid-column:1/-1}
+  main[data-view="Range"] #controls label:has(#direction) {grid-column:span 2}
+  main[data-view="Range"] #controls section {padding:10px 12px;margin:8px 0}
+  main[data-view="Range"] #controls :is(select,#bpm) {font-size:16px}
+}
+
+/* Keep the chart and pitch together above the transport on phones and tablets. */
+@media(max-width:1023px),(max-height:500px) {
+  main,main.scales {padding:12px 12px calc(88px + env(safe-area-inset-bottom))}
+  main #topbar {margin-bottom:10px}
+  #topbar #horn {font-size:16px}
+  .explorerIntro h2 {font-size:24px;margin:6px 0}
+  .explorerIntro p {margin:0 0 8px;font-size:14px;line-height:1.4}
+  .explorerIntro .eyebrow {display:none}
+  .altrow {margin:0}
+  #notes {gap:8px;margin:0 0 8px;padding-bottom:8px}
+  #notes button {font-size:22px;min-height:64px;padding:6px}
+  #notes button small {margin-top:2px}
+  #visual {display:grid;grid-template-columns:44% minmax(0,1fr);align-items:center;text-align:center;padding:12px;margin:10px auto}
+  #visual :where(#detailTitle,#notes,#fingers,.legend,#transport) {grid-column:1/-1;min-width:0}
+  #visual .diagram,#visual .diagram>div {display:contents}
+  #visual #notes,#visual #detailTitle {grid-row:1}
+  main[data-view="Range"] #visual #keys {height:clamp(186px,28vh,320px)}
+  #visual #keys {grid-column:1;grid-row:3/7;height:clamp(196px,31vh,340px);max-height:none}
+  #visual .diagram small {grid-column:2;grid-row:3;align-self:end;font-size:12px}
+  #visual #note {grid-column:2;grid-row:4;font-size:clamp(40px,13vw,58px);line-height:1.1;color:var(--pc-gold)}
+  #visual #concert {grid-column:2;grid-row:5;font-size:clamp(16px,4.8vw,22px);color:var(--pc-teal)}
+  #visual #staff {grid-column:2;grid-row:6;height:clamp(74px,12vh,120px);align-self:start}
+  #visual #fingers {grid-row:9;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--pc-line);color:#c4cee6}
+  #visual .legend {grid-row:7;margin:8px 0;font-size:12px}
+  #transport {grid-row:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:4px 0 0;gap:6px}
+  #transport button {padding-inline:2px;font-size:14px}
+  .scales #transport {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #play,#hear {color:var(--pc-gold)}
+  #extra summary {padding-block:10px;min-height:44px}
+}
+@media(max-width:599px) {
+  #transport {grid-template-columns:repeat(6,minmax(0,1fr))}
+  main:not(.scales) #transport button {grid-column:span 2}
+  main:not(.scales) #transport :is(#play,#stop) {grid-column:span 3}
+  .scale-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scale-tools button {padding-inline:3px;font-size:14px}
+  #detailLink {grid-column:1/-1}
+}
+@media(max-width:359px) {
+  main,main.scales {padding-inline:8px}
+  #visual {padding:8px}
+  #transport button {font-size:13px}
+  #extra .row:has([data-tone]) {gap:3px}
+  #visual #concert {font-size:15px}
+  main[data-view="Key Finder"] .seg button {padding-inline:0}
+}
+
+/* Use the space alongside the target note for Live Coach. */
+@media(min-width:740px) and (max-width:1023px) {
+  .pc-work,.pc-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #studio .pc-switch button {font-size:13px}
+  #studio .pc-target .pc-keys {height:220px}
+  #studio .pc-strip button {padding:6px;min-width:56px}
+  .pc-strip .pc-keys {height:60px}
+  .pc-target b {font-size:42px}
+}
+@media(max-width:739px) {
+  #studio:has(.pc-work) :is(.pc-heading,.pc-top) {margin-bottom:4px}
+  #studio .pc-work .pc-card {padding:10px 12px}
+  #studio .pc-left .pc-actions {margin:2px 0 0}
+  #studio .pc-right .pc-caption {margin-bottom:6px}
+  #studio .pc-target p {margin:5px 0}
+  .pc-strip {padding-block:6px}
+  #studio #pcSettings {display:flex;flex-direction:column}
+  #studio #pcSettings p {margin:8px 0 0}
+  #pcSettings .pc-tempo {order:1;margin:14px 0 0;padding-bottom:0;border-bottom:none}
+  #studio #pcSettings .pc-primary {min-height:46px;margin:8px 0}
+  .pc-target {min-height:0}
+  .pc-target .pc-keys {height:144px}
+}
+@media(min-width:740px) and (max-width:1023px) and (orientation:landscape) {
+  #noteLab {grid-template-areas:"keys result" "keys next";grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);max-width:920px}
+  #noteLab #resultCard {position:static}
+  #resultStaff {height:60px;min-width:56px}
+}
+@media(min-width:1024px) {
+  #extra .keytiles {display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:6px}
+  #extra .keytiles button {min-width:0}
+}
+@media(max-width:359px) {
+  #scaleSettings .row {grid-template-columns:70px minmax(0,1fr);column-gap:8px}
+  #scaleSettings {padding-inline:8px}
+}
+@media(max-width:359px) and (max-height:650px) {
+  main.scales {padding-top:4px}
+  main.scales #topbar {margin-bottom:4px}
+  .scales .score.line-3 .mini {height:55px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  main.scales {padding-top:4px}
+  main.scales #topbar {margin-bottom:2px}
+  #scaleStaff.score {margin:2px 0}
+  .scale-caption {margin:4px}
+  .scales .score-key .mini {height:clamp(65px,20vh,94px)}
+  main[data-view="Metronome"] #extra section {padding:12px}
+  #beat {font-size:44px;margin-block:4px}
+  main[data-view="Metronome"] :is(.meter-fields,.row) {margin-top:8px}
+}
+@media(min-width:740px) and (max-height:500px) {
+  main[data-view="Range"]:not(.finding) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);max-width:100%;column-gap:10px}
+  main[data-view="Range"]:not(.finding) :is(#topbar,#error,small) {grid-column:1/-1}
+  main[data-view="Range"]:not(.finding) :is(#rangeBar,#controls,#extra) {grid-column:1}
+  main[data-view="Range"]:not(.finding) #visual {grid-column:2;grid-row:2/5;align-self:start;margin-top:0}
+  main[data-view="Range"]:not(.finding) #rangeBar {margin-bottom:0}
+  main[data-view="Range"] #controls label:has(#scale) {grid-column:1/-1}
+  main[data-view="Range"] #controls label:has(#direction) {grid-column:span 2}
+  main[data-view="Range"] #transport {grid-template-columns:repeat(6,minmax(0,1fr))}
+  main[data-view="Range"] #transport button {grid-column:span 2}
+  main[data-view="Range"] #transport :is(#play,#stop) {grid-column:span 3}
+  main[data-view="Range"] #visual #keys {height:clamp(140px,39vh,176px)}
+  main[data-view="Range"] #visual #staff {height:58px}
+  main[data-view="Range"] #visual .legend {grid-row:9}
+  main[data-view="Range"] #visual #fingers {grid-row:10}
+  main[data-view="Range"] #controls section {margin:6px 0;padding:8px 10px}
+  main[data-view="Range"] #controls .row {row-gap:4px}
+}
+/* Keep the note strip and transport reachable on a phone held sideways. */
+@media(min-width:740px) and (max-height:500px) {
+  main[data-view="Fingerings"] {max-width:940px;padding-top:6px}
+  .explorerIntro {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .explorerIntro h2 {font-size:20px;margin:0}
+  .explorerIntro p {margin:0}
+  main[data-view="Fingerings"] #visual {grid-template-columns:minmax(0,1.15fr) minmax(0,.5fr) minmax(0,.65fr);grid-template-rows:24px 60px 44px 98px 0 0;gap:0 10px}
+  main[data-view="Fingerings"] #notes {grid-column:1;grid-row:1/3;margin:0}
+  main[data-view="Fingerings"] #visual .legend {grid-column:1;grid-row:3}
+  main[data-view="Fingerings"] #visual #transport {grid-column:1;grid-row:4/7;grid-template-columns:repeat(6,minmax(0,1fr))}
+  main[data-view="Fingerings"] #transport button {grid-column:span 2}
+  main[data-view="Fingerings"] #transport :is(#play,#stop) {grid-column:span 3}
+  main[data-view="Fingerings"] #visual #keys {grid-column:2;grid-row:1/7;height:204px}
+  main[data-view="Fingerings"] #visual .diagram small {grid-column:3;grid-row:1}
+  main[data-view="Fingerings"] #visual #note {grid-column:3;grid-row:2}
+  main[data-view="Fingerings"] #visual #concert {grid-column:3;grid-row:3}
+  main[data-view="Fingerings"] #visual #staff {grid-column:3;grid-row:4/7}
+}
+.accgrid button {min-width:44px;min-height:44px}
+@media(min-width:1024px) {
+  .accgrid {grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
+}
+@media(max-width:400px) {
+  #extra .row:has([data-tone]) {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+}

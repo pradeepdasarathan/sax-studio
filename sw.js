@@ -1,6 +1,6 @@
 // Bump the release whenever a shell file or a sample changes.
-const CACHE='sax-studio-v3.5-practice-2';
-const SHELL=['./','./index.html','./practice.js','./practice.css','./listening.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='sax-studio-v3.5-tuner-2';
+const SHELL=['./','./index.html','./practice.js','./practice.css','./listening.js','./tuner.js','./tuner.css','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const AUDIO=[];
 for(const [horn,lo,hi] of [[14,45,75],[2,57,87],[9,48,81],[21,36,69]]) {
   for(let m=lo;m<=hi;m+=3) AUDIO.push('./audio/'+horn+'-'+m+'.mp3');

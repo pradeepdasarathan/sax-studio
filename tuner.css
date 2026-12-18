@@ -1,0 +1,164 @@
+/* The dial is the primary control. The graph and fingering stack below it on phones. */
+main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);margin:auto}
+#tunerRoom {
+  --tu-fg:#f2f6ff;--tu-sub:#aebedb;--tu-edge:#2c3c60;--tu-mint:#64e6bf;
+  --tu-color:var(--pc-gold);--tu-glow:238,184,91;--tu-gap:clamp(12px,1.5vw,20px);
+  color:var(--tu-fg);font-variant-numeric:tabular-nums;
+}
+#tunerRoom[data-pitch="center"] {--tu-color:var(--tu-mint);--tu-glow:100,230,191}
+#tunerRoom[data-pitch="sharp"] {--tu-color:#ffa18b;--tu-glow:255,161,139}
+#tunerRoom[data-pitch="flat"] {--tu-color:#8cbfff;--tu-glow:140,191,255}
+#tunerRoom h2,#tunerRoom h3 {letter-spacing:-.035em;margin:0}
+#tunerRoom h2 {font-size:clamp(25px,3vw,36px)}
+#tunerRoom h3 {font-size:clamp(18px,1.65vw,21px)}
+#tunerRoom button {font-weight:600;cursor:pointer;line-height:1.2}
+#tunerRoom button:disabled {opacity:.48;cursor:default}
+#tunerRoom button svg {width:19px;height:19px;flex:none}
+.tu-head,.tu-row,.tu-step,.tu-a,.tu-actions,.tu-stats,.tu-scale,.tu-ticks,.tu-actions button,#tuListen {display:flex;align-items:center}
+.tu-head,.tu-row,.tu-step,.tu-scale,.tu-ticks,.tu-stats {justify-content:space-between}
+.tu-head {gap:14px;margin-bottom:var(--tu-gap)}
+#tuStatus {display:flex;align-items:center;gap:7px;font-size:14px;color:var(--tu-sub);font-weight:550}
+#tuStatus::before {content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#tunerRoom[data-mode="live"] #tuStatus {color:var(--tu-mint)}
+#tunerRoom[data-mode="demo"] #tuStatus {color:var(--pc-gold)}
+.tu-a {margin-left:auto;border:1px solid var(--tu-edge);border-radius:14px;background:#131c36;font-size:14px;font-weight:600}
+#tunerRoom .tu-a button,.tu-step button {border:0;background:none;color:var(--tu-sub);font-size:21px;width:44px;padding:0}
+#tunerRoom .tu-a button:hover:enabled,.tu-step button:hover:enabled {background:#243456;color:white}
+.tu-layout {display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:var(--tu-gap)}
+#tunerRoom section {margin:0;border:1px solid var(--tu-edge);border-radius:22px;padding:clamp(14px,2vw,25px);background:#131c35;min-width:0}
+#tunerRoom .tu-main {grid-row:span 2;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  background:radial-gradient(ellipse at 50% 33%,rgba(var(--tu-glow),.085),transparent 56%),#101930;text-align:center}
+.tu-wheel {position:relative;width:min(100%,clamp(308px,45vh,430px));aspect-ratio:1;container-type:inline-size}
+.tu-ring {max-height:none;height:100%;display:block;overflow:visible;touch-action:manipulation}
+.tu-ring g {cursor:pointer;outline:none}
+.tu-ring path {fill:#1d2a49;stroke:#364969;stroke-width:1.2;stroke-linejoin:round}
+.tu-ring text {fill:#d7e4fc;font:600 18px system-ui;pointer-events:none;user-select:none}
+.tu-ring g:hover path {fill:#32446a;stroke:#8dafdb}
+.tu-ring g[aria-pressed=true] path {fill:var(--tu-color);stroke:var(--tu-color)}
+.tu-ring g[aria-pressed=true] text {fill:#091429;font-weight:750}
+.tu-ring g:focus-visible path {stroke:#fff;stroke-width:3}
+#tuHold {stroke:var(--tu-mint);stroke-linecap:round}
+.tu-center {position:absolute;inset:19%;border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  background:radial-gradient(circle at 50% 40%,rgba(var(--tu-glow),.10),#0e162c 75%);gap:1cqw}
+.tu-face {width:14cqw;height:14cqw;color:var(--tu-color);transition:transform .22s ease;filter:drop-shadow(0 0 12px rgba(var(--tu-glow),.23))}
+#tunerRoom[data-pitch="center"] .tu-face {transform:scale(1.13)}
+#tunerRoom[data-mode="idle"] .tu-face {display:none}
+#tuKind {color:var(--tu-sub);font-size:clamp(10px,3.15cqw,13px);letter-spacing:.12em;font-weight:650;text-transform:uppercase}
+#tuned {font-size:18cqw;font-weight:730;line-height:1;letter-spacing:-.045em;color:var(--tu-color)}
+#tuConcert {color:var(--pc-teal);font-weight:600;font-size:5cqw}
+#tuFrequency {font-size:4cqw;color:var(--tu-sub)}
+.tu-meter,.tu-actions {width:min(100%,440px)}
+.tu-meter {margin-top:12px;font-size:14px;color:var(--tu-sub)}
+.tu-scale strong {color:var(--tu-color);font-size:21px}
+.tu-track {position:relative;height:10px;border-radius:9px;margin:12px 5px 8px;background:linear-gradient(90deg,#6995c7,#384969 37%,#384969 63%,#c77b6e)}
+.tu-track i {position:absolute;left:50%;transform:translateX(-50%);height:100%;width:var(--target);background:var(--tu-mint)}
+.tu-track::after {content:"";height:100%;width:2px;position:absolute;background:#0d1732;left:50%}
+#tuMarker {position:absolute;top:50%;width:8px;height:24px;background:#fff;border:2px solid #101930;border-radius:8px;transform:translate(-50%,-50%);z-index:1}
+.tu-ticks {font-size:12px}
+#tuHint {margin:14px auto;min-height:1.45em;font-size:16px;color:var(--tu-color);font-weight:560;line-height:1.45}
+#tunerRoom[data-mode="idle"] #tuHint {color:#c7d3ea}
+.tu-actions,.tu-actions button,#tuListen {justify-content:center;gap:9px}
+.tu-actions button {font-size:16px;min-height:50px}
+.tu-actions .on {flex:1;color:#10172c;border-color:transparent;background:var(--pc-gold)}
+#tunerRoom #micstop {background:#263655;border-color:#526586;color:#fff}
+#tuDemo {padding-inline:18px}
+.tu-history small,.tu-stats,.tu-accuracy,.tu-foot,#tuHelp {color:var(--tu-sub);font-size:14px}
+.tu-plot {display:flex;gap:10px;margin:18px 0}
+.tu-plot>div {display:flex;flex-direction:column;justify-content:space-between;font-size:12px;text-align:right;color:var(--tu-sub)}
+.tu-plot svg {display:block;width:100%;min-width:0;height:clamp(88px,13vh,152px);border-radius:9px;background:repeating-linear-gradient(to right,#273654 0 1px,transparent 1px 12.5%),#0c142a}
+.tu-stats>div {flex:1}
+.tu-stats>div+div {border-left:1px solid var(--tu-edge);padding-left:20px}
+.tu-stats strong {display:block;color:var(--tu-fg);margin-top:3px;font-size:23px}
+.tu-accuracy {margin-top:18px;border-top:1px solid var(--tu-edge);padding-top:14px;gap:5px}
+.tu-accuracy>div {display:flex;gap:5px}
+.tu-accuracy button {font-size:14px;min-width:58px;padding-inline:8px;background:#182541}
+.tu-accuracy button[aria-pressed=true] {background:#183639;color:var(--tu-mint);border-color:#417572}
+.tu-ref {display:grid;grid-template-columns:34% 1fr;gap:clamp(12px,2vw,25px);align-items:center}
+#tuDiagram {height:clamp(150px,23vh,230px)}
+.tu-step {border-radius:12px;background:#0e172f;margin:14px 0 10px;width:100%}
+.tu-step strong {font-size:24px;color:var(--pc-gold)}
+#tuListen {width:100%;color:#e5edfc;border-color:#415477}
+#tuHelp {line-height:1.4;margin:12px 0 0}
+.tu-foot {margin:16px 2px 6px;line-height:1.55}
+@media(max-width:1023px) {
+  main[data-view="Tuner"] {max-width:960px}
+  #tunerRoom section {padding:16px}
+  .tu-layout {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tuDemo {padding-inline:12px}
+}
+@media(max-width:739px) {
+  main[data-view="Tuner"] {max-width:560px}
+  .tu-layout {display:flex;flex-direction:column}
+  .tu-head {gap:9px;flex-wrap:wrap}
+  #tuStatus {font-size:12px}
+  .tu-a {font-size:12px}
+  .tu-wheel {width:min(100%,370px)}
+  #tunerRoom section {padding:14px}
+  #tunerRoom .tu-main {padding:10px 14px 16px}
+  .tu-meter {margin-top:4px}
+  #tuHint {margin:10px 0;font-size:15px}
+  .tu-actions button {font-size:15px;padding-inline:6px;min-height:46px}
+  .tu-actions {gap:6px}
+  .tu-ref {grid-template-columns:35% 1fr}
+  .tu-head h2 {flex:none}
+}
+@media(max-width:360px) {
+  .tu-head {gap:4px}
+  #tunerRoom h2 {font-size:21px}
+  .tu-actions button,#tuDemo,.tu-accuracy button {font-size:13px;padding-inline:5px}
+  #tunerRoom .tu-main {padding:6px 9px 10px}
+  .tu-accuracy button {min-width:48px}
+  .tu-wheel {width:min(100%,45vh)}
+  .tu-meter {margin-top:0}
+  #tuHint {margin:6px 0;font-size:14px}
+  .tu-track {margin-block:7px}
+}
+@media(min-width:740px) and (max-height:810px) {
+  #tunerRoom section {padding:14px 18px}
+  .tu-wheel {width:min(100%,clamp(270px,42vh,340px))}
+  .tu-head {margin-bottom:10px}
+  .tu-layout {gap:12px}
+  .tu-meter {margin-top:2px}
+  #tuHint {margin:9px auto}
+  .tu-plot {margin:12px 0}
+  .tu-accuracy {margin-top:12px;padding-top:10px}
+  .tu-step {margin:8px 0}
+  #tuHelp {margin-top:7px;font-size:13px}
+}
+@media(min-width:600px) and (max-height:500px) {
+  main[data-view="Tuner"] {max-width:960px;padding-top:6px}
+  main[data-view="Tuner"] #topbar {margin:0}
+  #tunerRoom .tu-head {margin:0 0 4px}
+  #tunerRoom h2 {font-size:21px}
+  #tunerRoom .tu-layout {display:flex;flex-direction:column}
+  #tunerRoom .tu-main {display:grid;grid-template-columns:40% 1fr;column-gap:18px;grid-template-rows:auto auto auto;padding:6px 16px}
+  .tu-wheel {width:min(100%,56vh);grid-row:1/4;justify-self:center}
+  .tu-meter {margin:0;align-self:end}
+  .tu-actions {align-self:start}
+  .tu-actions button {min-height:44px}
+  .tu-ref {grid-template-columns:25% 1fr}
+}
+@media(prefers-reduced-motion:reduce) {.tu-face {transition:none}}
+@media(max-width:400px) {
+  .tu-head {gap:6px}
+  #tunerRoom .tu-a button {width:36px}
+  #tuStatus {font-size:11px;gap:4px}
+}
+@media(max-width:430px) and (max-height:710px) {
+  main[data-view="Tuner"] {padding-top:6px}
+  main[data-view="Tuner"] #topbar,.tu-head {margin-bottom:4px}
+  .tu-wheel {width:min(100%,45vh)}
+  .tu-meter {margin-top:0}
+  #tuHint {font-size:14px;margin:7px 0}
+  .tu-track {margin-block:8px}
+}
+@media(max-width:360px) {
+  #tunerRoom .tu-a button {width:34px}
+  .tu-head {gap:5px}
+  .tu-a {font-size:11px}
+  #tuStatus {font-size:10px}
+}
+@media(max-width:360px) and (max-height:600px) {
+  .tu-ticks {display:none}
+  #tuHint {margin:2px 0 6px}
+}
