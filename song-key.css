@@ -1,6 +1,6 @@
-/* Song Key shares the scale and fingering artwork, with a concert-pitch wheel. */
-main[data-view="Song Key"],main[data-view="Song Key"]:has(#visual[hidden]) #extra {min-width:0}
-main[data-view="Song Key"]:has(#visual[hidden]) #extra {width:min(100%,1180px);margin-inline:auto}
+/* Key Finder shares the scale and fingering artwork, with a concert-pitch wheel. */
+main[data-view="Key Finder"],main[data-view="Key Finder"]:has(#visual[hidden]) #extra {min-width:0}
+main[data-view="Key Finder"]:has(#visual[hidden]) #extra {width:min(100%,1180px);margin-inline:auto}
 #songRoom {--sk-panel:#131c35;--sk-line:#304162;--sk-muted:#afbfdb;--sk-space:clamp(12px,1.6vw,22px);font-variant-numeric:tabular-nums}
 #songRoom h2,#songRoom h3 {margin:0;letter-spacing:-.035em}
 #songRoom h2 {font-size:clamp(26px,3vw,36px)}
@@ -93,13 +93,13 @@ main[data-view="Song Key"]:has(#visual[hidden]) #extra {width:min(100%,1180px);m
   #skLive .sk-wheel {max-width:clamp(310px,calc(100vh - 442px),482px)}
 }
 @media(min-width:740px) and (max-width:1023px) {
-  main[data-view="Song Key"] {max-width:1000px;padding-inline:16px}
+  main[data-view="Key Finder"] {max-width:1000px;padding-inline:16px}
   .sk-pair small {font-size:10px}
   #skNotes {grid-template-columns:repeat(4,minmax(0,1fr))}
   #skNotes svg {height:94px}
 }
 @media(max-width:739px) {
-  main[data-view="Song Key"] {max-width:540px}
+  main[data-view="Key Finder"] {max-width:540px}
   #skLive {grid-template-columns:minmax(0,1fr)}
   .sk-wheel {width:min(100%,41vh)}
   #songRoom .sk-tabs button {font-size:13px;padding-inline:9px}
@@ -128,8 +128,8 @@ main[data-view="Song Key"]:has(#visual[hidden]) #extra {width:min(100%,1180px);m
   #skNotes svg {height:75px}
 }
 @media(max-width:360px) and (max-height:620px) {
-  main[data-view="Song Key"] {padding-top:5px}
-  main[data-view="Song Key"] #topbar,#songRoom .sk-head {margin-bottom:5px}
+  main[data-view="Key Finder"] {padding-top:5px}
+  main[data-view="Key Finder"] #topbar,#songRoom .sk-head {margin-bottom:5px}
   .sk-wheel {width:41vh;margin-bottom:6px}
   #songRoom .sk-window {margin-bottom:5px}
 }

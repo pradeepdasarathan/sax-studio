@@ -1,10 +1,10 @@
-# Sax Studio 3.7
+# Sax Studio 3.8
 
-Song Key combines microphone-based key estimation and the manual Key Finder. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
+Key Finder estimates the key of nearby music and lets you explore keys manually. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
 
 ## Connected playback
 
-Walk in Fingerings and Range, Play scale in Scales, and Song Key scale playback use a legato phrase. The first note has a natural attack. Later notes use the sustained sound of the selected instrument, with a 44 ms crossfade centered on the beat and a gradual release on the final note. The player preloads each required sample once and uses the Web Audio clock for note changes and diagram cues. Stop cancels pending playback and fades out active notes. Single-note references, the tuner, metronome and graded practice exercises keep their own timing. The sample library and licenses are unchanged.
+Walk in Fingerings and Range, Play scale in Scales, and Key Finder scale playback use a legato phrase. The first note has a natural attack. Later notes use the sustained sound of the selected instrument, with a 44 ms crossfade centered on the beat and a gradual release on the final note. The player preloads each required sample once and uses the Web Audio clock for note changes and diagram cues. Stop cancels pending playback and fades out active notes. Single-note references, the tuner, metronome and graded practice exercises keep their own timing. The sample library and licenses are unchanged.
 
 Run `node tests/legato.cjs` to exercise the sample assignments, timing, directions and cancellation with a simulated audio clock. Listen on a real device to check the result.
 
@@ -14,18 +14,18 @@ Tap the sun beside the instrument in any section. Gold means the browser granted
 
 Use HTTPS or localhost. For a Home Screen web app on iPhone or iPad, use iOS or iPadOS 18.4 or newer ([WebKit release notes](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/)). Run `node tests/screen-awake.cjs` for lifecycle checks. For a physical test, leave a scale visible past the normal idle timeout, switch apps and return, then check the gold sun and turn it off.
 
-## Song Key
+## Key Finder
 
-Open [Song Key](http://127.0.0.1:4173/sax-studio/#song-key) on the computer running the preview. Choose Try demo for a silent G major progression. For real music, choose Listen, allow microphone access and play music aloud nearby. Keep Sax Studio visible. A separate speaker or second device is useful. The app receives only microphone input and does not read a YouTube stream, link or another app’s audio.
+Open [Key Finder](http://127.0.0.1:4173/sax-studio/#key-finder) on the computer running the preview. Choose Try demo for a silent G major progression. For real music, choose Listen, allow microphone access and play music aloud nearby. Keep Sax Studio visible. A separate speaker or second device is useful. The app receives only microphone input and does not read a YouTube stream, link or another app’s audio.
 
 - Start with 20 seconds of a clear verse or chorus. Try 8 seconds to follow changes or Whole song to accumulate evidence since starting. Changing windows starts a new analysis. Stop freezes the display. Reset clears it.
 - The outer wheel shows major keys and the inner wheel shows relative minors. Tap a segment or a match to choose it. The piano shows concert notes. The chart below shows written saxophone fingerings. For example, concert G major becomes A major on B♭ tenor. Listen to a note or scale, open Scales, try pentatonic or send the written scale to Practice. Reference notes reuse the existing instrument samples.
 - Manual offers a concert key, a written key signature or possible keys from known concert notes. Save song stores a name and concert key in this browser’s localStorage under `sax.song-keys.v1`. Changing instrument recalculates written notes. Clearing website data clears saved songs. No audio is stored or sent.
 - After choosing a key, use **Try** to compare its relative major or minor. For example, C major and A natural minor have the same notes. Tap the first fingering of each scale and listen for which note sounds like a resting place. Choosing a key stops the microphone and leaves recent matches available.
-- Song Key checks for sustained frequencies, isolated spikes and harmonic hum before counting notes. It combines pitch, bass, chords, chord changes and sustained notes before pauses to rank all 24 major and minor keys. A possible home note appears when repeated melodic emphasis stands out. The live filter applies only to Song Key. Tuner and Practice retain their own pitch detection.
+- Key Finder checks for sustained frequencies, isolated spikes and harmonic hum before counting notes. It combines pitch, bass, chords, chord changes and sustained notes before pauses to rank all 24 major and minor keys. A possible home note appears when repeated melodic emphasis stands out. The live filter applies only to Key Finder. Tuner and Practice retain their own pitch detection.
 - Whole song keeps aggregate counters and at most 64 recent melody events. The shorter windows discard old evidence. Confidence and scale fit are listening guides, not measured probabilities. Close matches and crowded pitch sets limit confidence. Short notes, quiet or noisy passages, key changes and modal music can still produce ambiguous or incorrect results.
 
-### Checking Song Key
+### Checking Key Finder
 
 Run these from the repository with Node.js.
 
@@ -57,7 +57,7 @@ Serve the folder over HTTPS or a loopback web server. The review ZIP includes a 
 
 ## Responsive layout review
 
-The phone layout pairs the fingering chart with the written note, concert pitch and staff. The diagram, legend and playback controls come before the longer finger descriptions. On tablets the coach sits alongside the exercise. Song Key → Manual centers the current tile in its scrollable list and offers separate Major and Minor buttons. The short label “Melodic minor ↑” keeps the ascending scale name visible. Song Key places the wheel beside the chart on tablets and stacks them on narrow screens.
+The phone layout pairs the fingering chart with the written note, concert pitch and staff. The diagram, legend and playback controls come before the longer finger descriptions. On tablets the coach sits alongside the exercise. Key Finder → Manual centers the current tile in its scrollable list and offers separate Major and Minor buttons. The short label “Melodic minor ↑” keeps the ascending scale name visible. Key Finder places the wheel beside the chart on tablets and stacks them on narrow screens.
 
 When checking a layout change, try the lowest note, the alternate B♭ fingering, a 13-note chromatic scale and a long scale name. Rotate the screen with scale settings open. Check the bottom navigation, the last item of each scrollable row, keyboard focus in Manual, and Stop during a practice count-in. Small screens may need vertical scrolling for settings and explanations.
 
@@ -72,6 +72,12 @@ The free tuner does not log rounds or record audio. Try demo uses a silent simul
 Run `node tests/tuner.cjs` to check pitch calibration, transposition, note selection and hold measurements.
 
 ## Practice
+
+Choose **Practice → Exercises → Scale practice** for a written scale on the selected saxophone. The same picker is available in the daily scale drill, Scale echo and Scale walk. Choose one of twelve roots, then Major, Minor (natural minor), or More scales for the other eight patterns. The concert root is shown in teal. Up, Down and Up & down set the order for both the preview and Live Coach. Down reverses the displayed pattern, including the ascending melodic minor pattern.
+
+Tap a fingering to hear its note, or choose **Hear scale** for a connected preview at the selected tempo. Stop ends the preview. Only finished rounds are logged. The history records the scale title and the routine counts it toward the chosen exercise. Run `node tests/practice-scales.cjs` to check the generated notes, spelling, order and sample availability.
+
+Buttons respond to touch, pointer and keyboard presses. Selected settings stay highlighted. Active playback, beat and listening controls change appearance until stopped. The press effect respects reduced motion.
 
 - Today offers 5, 10, 15, 30 and 45 minute routines. The default is 15 minutes. One complete round checks off an exercise. Times are suggested practice allocations. Enable repeat rounds for a playing exercise to fill its remaining allocation. The last round finishes in full. The count-in is extra. The quiz runs for ten questions. A completed exercise can be repeated at any time.
 - Today looks at the last eight microphone rounds in eligible routine exercises from previous days. It uses the latest take per exercise and brings the lowest in-tune result under 80% to the front. This simple rule is a suggestion. All exercises remain available.

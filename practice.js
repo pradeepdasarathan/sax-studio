@@ -4,19 +4,38 @@ const Practice = (() => {
     hold: ['Long tones','Hold G4 for four beats, then rest for four.',[67,67,67],4,4,'tone'],
     steps: ['Three-note warm-up','Add one finger at a time. Keep the sound connected.',[71,69,67,69,71],2,0,'steps'],
     echo: ['Listen & repeat','Listen to your selected horn, then echo each note.',[67,69,71,69,67],2,0,'ear'],
-    scale: ['C major','Climb from low C to middle C, one note at a time.',[60,62,64,65,67,69,71,72],2,0,'scale'],
+    scale: ['Scale practice','Choose a written key and scale. Hear it, then play it.',[],2,0,'scale'],
     tune: ['First melody','Play a short answer to the opening three notes.',[71,69,67,69,71,72,71,67],1,0,'music'],
     quiz: ['Fingering quiz','Name ten fingerings. You can play without a microphone.',[],0,0,'quiz'],
     low: ['Low register','Play gently down to low B♭. Rest after every note.',[62,60,59,58],4,4,'tone'],
     cross: ['Octave crossing','Keep the change from middle C to D smooth.',[71,72,74,76,74,72,71],2,0,'steps'],
-    g: ['G major','Look ahead for F♯ on the way up and down.',[67,69,71,72,74,76,78,79,78,76,74,72,71,69,67],1,0,'scale'],
+    g: ['Scale walk','Start in G major and play up and down, one note per beat.',[],1,0,'scale'],
     blues: ['Blues phrase','Play the half step from B♭ to B natural.',[65,68,70,71,72,75,72,68,65],1,0,'music'],
-    repeat: ['C major echo','Copy each note as you climb the scale and return.',[60,62,64,65,67,69,71,72,71,69,67,65,64,62,60],1,0,'ear']
+    repeat: ['Scale echo','Choose a scale and copy each note as you go.',[],1,0,'ear']
   };
+  // Shared by the exercise library and the Scales / Key Finder handoff.
+  // Spell first, then reorder, so descending scales retain their written names.
+  function scaleExercise(root,type,direction,id='custom') {
+    const up=[...patterns[type],12].map(n=>60+root+n);
+    const spelling=spellScale(up,type);
+    const order=up.map((_,i)=>i);
+    if(direction==='down')order.reverse();
+    if(direction==='both')order.push(...order.slice(0,-1).reverse());
+    const quality=['Dorian','Mixolydian'].includes(type)?type:type.toLowerCase();
+    const title=scaleRoot(root,type)+' '+quality+(id==='repeat'?' echo':'');
+    return {id,title,root,type,direction,icon:id==='repeat'?'ear':'scale',
+      beats:id==='scale'?2:1,rest:0,
+      hint:id==='repeat'?'Listen to each note, then echo it.':'Look ahead to the next fingering as you play.',
+      notes:order.map(i=>up[i]),names:order.map(i=>spelling[i])};
+  }
   const lengths = {5:[2,2,1],10:[2,2,2,2,2],15:[3,3,3,2,2,2],30:[5,5,5,4,4,3,4],45:[7,7,6,5,6,4,5,5]};
   const order = ['hold','steps','echo','scale','tune','quiz','cross','g'];
   const drill = id => {
     const [title,hint,notes,beats,rest,icon] = drills[id];
+    if(['scale','repeat','g'].includes(id)){
+      const preset=scaleExercise(id==='g'?7:0,'Major',id==='scale'?'up':'both',id);
+      return {...preset, label:title, description:hint};
+    }
     return {id,title,hint,notes,beats,rest,icon};
   };
   const day = date => [date.getFullYear(), date.getMonth()+1, date.getDate()].join('-');
@@ -42,7 +61,7 @@ const Practice = (() => {
   const buttonGroup = (items,selected) => '<div class="pc-switch">'+items.map(([k,v])=>'<button data-do="'+k+'" aria-pressed="'+(k===selected)+'">'+v+'</button>').join('')+'</div>';
   const row = (id,time,done=false) => {
     const d = drill(id);
-    return action('drill-'+id,'<span class="pc-symbol">'+icon(done?'done':d.icon)+'</span><span><strong>'+d.title+'</strong><small>'+d.hint+'</small></span><em>'+(done?'Done':time)+'</em>'+icon('arrow'),'pc-row'+(done?' pc-done':''));
+    return action('drill-'+id,'<span class="pc-symbol">'+icon(done?'done':d.icon)+'</span><span><strong>'+(d.label||d.title)+'</strong><small>'+(d.description||d.hint)+'</small></span><em>'+(done?'Done':time)+'</em>'+icon('arrow'),'pc-row'+(done?' pc-done':''));
   };
   // The time axis is in ms. Require consecutive observations before counting
   // a pitch, and keep drift, onset and the length of the hold independent.
@@ -108,15 +127,25 @@ const Practice = (() => {
       history=history.slice(0,300);
       save();
     }
+    function previewState(playing) {
+      const button=root.querySelector('[data-do="demo"]');
+      if(!button)return;
+      button.setAttribute('aria-pressed',String(playing));
+      button.textContent=playing?'■ Stop':d.type?'▶ Hear scale':'Hear phrase';
+    }
+    function stopPreview(){
+      halt();
+      previewState(false);
+    }
     function stop() {
       cancel(); cancel=()=>{};
       active=false;
       Listening.stop();
-      halt();
+      stopPreview();
     }
     function suspend() {
       if (active) { stop(); setup('Paused. Start again when you’re ready.'); }
-      else halt();
+      else stopPreview();
     }
     const hidden = () => {if (document.hidden) suspend()};
     document.addEventListener('visibilitychange',hidden);
@@ -141,9 +170,9 @@ const Practice = (() => {
       stop();
       const focus=buildPlan();
       if(screen==='library') {
-        const group=(title,ids)=>'<div class="pc-card"><h3>'+title+'</h3>'+ids.map(id=>row(id,id==='quiz'?'10 turns':drill(id).notes.length+' notes')).join('')+'</div>';
+        const group=(title,ids)=>'<div class="pc-card"><h3>'+title+'</h3>'+ids.map(id=>row(id,id==='quiz'?'10 turns':id==='scale'?'12 keys':drill(id).notes.length+' notes')).join('')+'</div>';
         display('<div class="pc-grid"><div>'+group('Start here',['hold','steps','echo','tune','quiz'])+'</div><div>'+
-          group('Scales & patterns',['scale','repeat','g','blues'])+group('Register changes',['low','cross'])+'</div></div><p>For any other scale, choose a key in Scales and tap Practice scale.</p>',screen);
+          group('Scales & patterns',['scale','repeat','g','blues'])+group('Register changes',['low','cross'])+'</div></div>',screen);
         return;
       }
       if(screen==='history') return showHistory();
@@ -221,17 +250,37 @@ const Practice = (() => {
       $('pcTarget').innerHTML=chart(m)+'<div><small>WRITTEN</small><b>'+name(d,i)+'</b><em>Concert '+pitch(m-horn)+'</em>'+
         (notation?staff([m],m,name(d,i)):'')+'<p>'+(change.length?change.join(' · '):keys.map(k=>defs.find(x=>x[0]===k)[3]).join(' · ')||'All keys open')+'</p></div>';
     }
+    function scalePicker(){
+      const more=Object.keys(patterns).filter(t=>t!=='Major' && t!=='Natural minor');
+      const concert=scaleRoot((d.root+24-horn)%12,d.type);
+      return '<div id="pcScale"><div class="pc-heading"><span class="pc-caption">Written key</span><em>Concert '+concert+'</em></div>'+
+        '<div class="pc-roots" role="group" aria-label="Written key">'+N.map((_,i)=>
+          '<button data-do="root-'+i+'" aria-pressed="'+(i===d.root)+'">'+scaleRoot(i,d.type)+'</button>').join('')+'</div>'+
+        '<div class="pc-quality">'+buttonGroup([['major','Major'],['minor','Minor']],d.type==='Major'?'major':d.type==='Natural minor'?'minor':'')+
+        '<select id="pcOther" aria-label="More scales"><option disabled value="">More scales</option>'+
+        more.map(t=>'<option '+(t===d.type?'selected ':'')+'value="'+t+'">'+(t==='Melodic minor (ascending)'?'Melodic minor ↑':t)+'</option>').join('')+
+        '</select></div></div>';
+    }
+    function changeScale(rootNote,type,direction,focus){
+      stopPreview();
+      d=scaleExercise(rootNote,type,direction,d.id);
+      results=[];
+      setup('',true);
+      root.querySelector(focus)?.focus({preventScroll:true});
+    }
     function setup(message='',keepPosition=false) {
       if (d.id==='quiz') return quiz();
       selected=0;
       const help=mode==='wait'?'Play each note at your own pace. The coach waits for a steady match.':
         mode==='beat'?'Follow the beat after four clicks. Play each note for '+d.beats+' beat'+(d.beats===1?'':'s')+'.':'Listen to each note, then play it back. The microphone stays off.';
       display('<div class="pc-heading"><h3>'+d.title+'</h3>'+action('staff',notation?'Hide staff':'Show staff','pc-link')+'</div>'+
+        (d.type?scalePicker():'')+
         '<div class="pc-work"><div class="pc-card pc-left"><div class="pc-target" id="pcTarget"></div>'+strip()+
         '<div class="pc-actions" id="pcPreview">'+action('hear','Hear note')+action('demo','Hear phrase')+'</div></div>'+
         '<div class="pc-card pc-right"><div class="pc-caption">'+icon('mic')+' Live Coach</div>'+
         '<div id="pcSettings">'+buttonGroup([['wait','Wait for me'],['beat','In time'],['guide','Play along']],mode)+
         '<p>'+help+'</p><label class="pc-tempo"><span>Tempo <b id="pcBpm">'+bpm+' bpm</b></span><input type="range" min="30" max="180" value="'+bpm+'" id="pcSpeed"></label>'+
+        (d.type?buttonGroup([['dir-up','Up'],['dir-down','Down'],['dir-both','Up & down']],'dir-'+d.direction):'')+
         '<p>'+d.hint+'</p>'+
         (guided && drillSeconds()<targetSeconds()?'<label class="pc-loop"><input type="checkbox" id="pcLoop" '+(loop?'checked':'')+'> Repeat rounds for '+formatTime(targetSeconds()-drillSeconds())+'</label>':'')+
         '<div id="pcMessage"  role="status">'+esc(message)+'</div>'+
@@ -239,24 +288,38 @@ const Practice = (() => {
         '<small>'+(mode==='guide'?'Ungraded practice':'Pitch estimates only. Audio stays on this device and is never saved.')+'</small></div>'+
         '<div hidden id="pcRun"><h3 id="pcPhase" role="status"></h3><div id="pcDots"></div><div id="pcRead"></div><div id="pcPlot"></div>'+
         '<p id="pcCue"></p><div class="pc-actions">'+action('skip','Skip note')+action('stop','Stop','on')+'</div></div></div></div>','setup',!keepPosition);
+      previewState(false);
+      root.querySelector('[data-do="staff"]').setAttribute('aria-expanded',String(notation));
+      if(d.type){
+        const other=$('pcOther');
+        other.value=['Major','Natural minor'].includes(d.type)?'':d.type;
+        other.onchange=()=>changeScale(d.root,other.value,d.direction,'#pcOther');
+      }
       if($('pcLoop'))$('pcLoop').onchange=e=>{loop=e.target.checked};
       if(message && !wide.matches)$('pcMessage').scrollIntoView({block:'center'});
       $('pcSpeed').oninput=e=>{bpm=Number(e.target.value);$('pcBpm').textContent=bpm+' bpm'};
       focusNote(0);
     }
     function demo() {
-      halt();
+      previewState(true);
+      if(d.type){
+        playPhrase(d.notes,()=>60/bpm,focusNote,()=>previewState(false));
+        return;
+      }
       let i=0;
       function play() {
         focusNote(i);
-        sound(d.notes[i++],false,false,Math.min(.95,54/bpm));
-        if(i<d.notes.length) timer=setTimeout(play,60000/bpm);
+        const duration=Math.min(.95,54/bpm);
+        sound(d.notes[i++],false,false,duration);
+        if(i<d.notes.length)timer=setTimeout(play,60000/bpm);
+        else timer=setTimeout(()=>{timer=null;previewState(false)},duration*1000);
       }
       play();
     }
     function startRound() {
       stop();
       active=true;results=[];focusNote(0);
+      if($('pcScale'))$('pcScale').hidden=true;
       $('pcSettings').hidden=$('pcPreview').hidden=true;
       $('pcRun').hidden=false;
       $('pcStrip').querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -486,23 +549,34 @@ const Practice = (() => {
       if(key==='stop') {stop();return setup('Stopped. Only finished rounds are saved.')}
       if(active) return;
       if(what==='answer'||key==='question') {halt();return answerQuiz(key)}
-      halt();
+      const wasPlaying=key==='demo' && event.target.closest('button').getAttribute('aria-pressed')==='true';
+      if(d?.type && (what==='root'||what==='dir'||key==='major'||key==='minor')){
+        const type=key==='major'?'Major':key==='minor'?'Natural minor':d.type;
+        return changeScale(what==='root'?Number(n):d.root,type,what==='dir'?n:d.direction,'[data-do="'+key+'"]');
+      }
+      stopPreview();
+      if(wasPlaying)return;
       if(['wait','beat','guide'].includes(key)) {mode=key;return setup('',true)}
       if(key==='staff') {notation=!notation;return setup()}
       if(key==='again') return setup();
-      if(what==='note') return view==='report'?detail(+n):focusNote(+n);
+      if(what==='note'){
+        if(view==='report')return detail(+n);
+        focusNote(+n);
+        if(d.type)sound(d.notes[selected]);
+        return;
+      }
       if(key==='hear') return sound(d.notes[selected]);
       if(key==='demo') return demo();
       if(key==='begin') return startRound();
       if(key==='retry') {
         const a=Math.max(0,selected-1), b=selected+2;
         const subset=d.notes.slice(a,b);
-        choose({...d,id:'retry',title:'Focused practice · '+name(d,selected),hint:'Play the tricky part slowly.',notes:subset,
+        choose({...d,id:'retry',type:null,title:'Focused practice · '+name(d,selected),hint:'Play the tricky part slowly.',notes:subset,
           names:d.names?.slice(a,b),icon:'steps'},false,Math.max(30,bpm-10));
       }
     };
     if(custom) choose(custom,false,custom.bpm);
     else dashboard();
   }
-  return {open, close:()=>dispose(), summarize};
+  return {open, close:()=>dispose(), summarize, scaleExercise};
 })();

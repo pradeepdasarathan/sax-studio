@@ -1,4 +1,4 @@
-// Song Key uses concert pitch for detection. The shared scale spelling and
+// Key Finder uses concert pitch for detection. The shared scale spelling and
 // fingering functions supply the corresponding written saxophone notes.
 const SongKey = (() => {
   const storage='sax.song-keys.v1';
@@ -40,8 +40,8 @@ const SongKey = (() => {
   const mic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>';
   function markup() {
     return `<div id="songRoom">
-      <div class="sk-head"><h2>Song Key</h2>
-        <div class="sk-tabs" role="group" aria-label="Song Key tools">
+      <div class="sk-head"><h2>Key Finder</h2>
+        <div class="sk-tabs" role="group" aria-label="Key Finder tools">
           <button data-page="listen">Listen</button><button data-page="manual">Manual</button><button data-page="saved">Saved</button>
         </div>
       </div>
@@ -74,7 +74,7 @@ const SongKey = (() => {
             <form id="skForm" hidden><label>Song name<input id="skName" required maxlength="80" autocomplete="off"></label><button class="on">Save</button></form>
             <p id="skMessage" role="status"></p>
             <div id="skNotes"></div>
-            <div id="skActions" hidden><button id="skPlay">▶ Play scale</button><button class="on" id="skPractice">Practice scale →</button>
+            <div id="skActions" hidden><button aria-pressed="false" id="skPlay">▶ Play scale</button><button class="on" id="skPractice">Practice scale →</button>
               <button id="skOpen">Full scale</button><button id="skPenta">Pentatonic</button>
             </div>
           </section>
@@ -107,6 +107,7 @@ const SongKey = (() => {
     function stopScale(){
       playback=null;
       halt();
+      $('skPlay').setAttribute('aria-pressed','false');
       $('skPlay').textContent='▶ Play scale';
       room.querySelectorAll('.sk-playing').forEach(b=>b.classList.remove('sk-playing'));
     }
@@ -315,6 +316,7 @@ const SongKey = (() => {
       stop();
       const tiles=room.querySelectorAll('[data-written]');
       playback=true;
+      $('skPlay').setAttribute('aria-pressed','true');
       $('skPlay').textContent='■ Stop scale';
       playPhrase(Array.from(tiles,b=>+b.dataset.written),()=>.675,i=>{
         tiles[i-1]?.classList.remove('sk-playing');

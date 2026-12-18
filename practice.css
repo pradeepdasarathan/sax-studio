@@ -199,7 +199,7 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .keytiles {position:relative;scrollbar-width:thin}
 .keytiles button {padding-inline:4px}
 [data-quality] {min-width:90px}
-main[data-view="Song Key"] .seg button {font-size:clamp(13px,3.6vw,16px)}
+main[data-view="Key Finder"] .seg button {font-size:clamp(13px,3.6vw,16px)}
 .keyresult {align-items:start}
 .keyresult>span {align-self:center}
 .keyresult p {margin:0}
@@ -269,7 +269,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #transport button {font-size:13px}
   #extra .row:has([data-tone]) {gap:3px}
   #visual #concert {font-size:15px}
-  main[data-view="Song Key"] .seg button {padding-inline:0}
+  main[data-view="Key Finder"] .seg button {padding-inline:0}
 }
 
 /* Use the space alongside the target note for Live Coach. */
@@ -363,3 +363,35 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 @media(max-width:400px) {
   #extra .row:has([data-tone]) {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 }
+
+/* Written scale controls stay outside the running coach. */
+#pcScale {margin-bottom:16px;min-width:0}
+#pcScale .pc-heading {margin-bottom:6px}
+.pc-roots,.pc-quality {display:grid;gap:6px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.pc-quality {margin-top:8px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#studio .pc-roots button,#pcOther {padding:6px;background:#151f39;color:#d7e2fa;border:1px solid #354363;font-size:16px;font-weight:650;min-width:0}
+#studio .pc-roots button[aria-pressed=true] {background:var(--pc-gold);color:#11182e;border-color:var(--pc-gold)}
+#pcOther {width:100%;padding-inline:10px;font-size:14px}
+#pcOther:has(option:checked:not([value=""])) {border-color:var(--pc-gold);color:var(--pc-gold)}
+#pcScale .pc-switch button {font-size:15px}
+#studio .pc-switch button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px var(--pc-gold)}
+#studio .pc-heading .pc-link {flex-shrink:0}
+@media(min-width:960px){
+  #pcScale {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:4px 18px;align-items:center}
+  #pcScale .pc-heading {grid-column:1/-1;margin:0}
+  .pc-quality {margin-top:0}
+}
+@media(max-width:639px){
+  .pc-roots {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #pcScale .pc-switch button {font-size:14px;min-height:38px}
+  #pcOther {padding-inline:5px;font-size:13px}
+  #pcScale {margin-bottom:10px}
+}
+@media(min-width:740px) and (max-width:1199px) and (min-height:850px) {
+  #pcScale:not([hidden]) + .pc-work #pcStrip:has(>button:nth-child(8):last-child) {display:grid;grid-template-columns:repeat(4,1fr)}
+}
+@media(min-width:1200px) {
+  #pcScale + .pc-work #pcStrip:has(>button:nth-child(8):last-child) button {min-width:0;flex:1;padding-inline:3px}
+}
+#pcSettings .pc-tempo+.pc-switch {margin-top:10px}
+#studio:has(#pcScale) {padding-bottom:12px}

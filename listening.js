@@ -1,4 +1,4 @@
-// Shared by the tuner, Song Key and Live Coach. No recordings or network analysis.
+// Shared by the tuner, Key Finder and Live Coach. No recordings or network analysis.
 const Listening = (() => {
   // Cumulative mean normalized difference (YIN). Search complete periods,
   // excluding the short-lag shoulder that used to masquerade as a high note.
