@@ -1,4 +1,4 @@
-# Sax Studio 3.6
+# Sax Studio 3.7
 
 Song Key combines microphone-based key estimation and the manual Key Finder. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
 
@@ -21,9 +21,31 @@ Open [Song Key](http://127.0.0.1:4173/sax-studio/#song-key) on the computer runn
 - Start with 20 seconds of a clear verse or chorus. Try 8 seconds to follow changes or Whole song to accumulate evidence since starting. Changing windows starts a new analysis. Stop freezes the display. Reset clears it.
 - The outer wheel shows major keys and the inner wheel shows relative minors. Tap a segment or a match to choose it. The piano shows concert notes. The chart below shows written saxophone fingerings. For example, concert G major becomes A major on B♭ tenor. Listen to a note or scale, open Scales, try pentatonic or send the written scale to Practice. Reference notes reuse the existing instrument samples.
 - Manual offers a concert key, a written key signature or possible keys from known concert notes. Save song stores a name and concert key in this browser’s localStorage under `sax.song-keys.v1`. Changing instrument recalculates written notes. Clearing website data clears saved songs. No audio is stored or sent.
-- The detector in song-analysis.js estimates tuning offset, reduces noise and overtones and weighs pitch classes, bass, chord tones and chord changes across all 24 major and minor keys. Whole song uses fixed-size counters. The confidence and scale-fit indicators are heuristic scores. They cannot establish the true key. Relative keys, modal music, percussion, key changes and short excerpts can be ambiguous. Compare alternatives by ear.
+- After choosing a key, use **Try** to compare its relative major or minor. For example, C major and A natural minor have the same notes. Tap the first fingering of each scale and listen for which note sounds like a resting place. Choosing a key stops the microphone and leaves recent matches available.
+- Song Key checks for sustained frequencies, isolated spikes and harmonic hum before counting notes. It combines pitch, bass, chords, chord changes and sustained notes before pauses to rank all 24 major and minor keys. A possible home note appears when repeated melodic emphasis stands out. The live filter applies only to Song Key. Tuner and Practice retain their own pitch detection.
+- Whole song keeps aggregate counters and at most 64 recent melody events. The shorter windows discard old evidence. Confidence and scale fit are listening guides, not measured probabilities. Close matches and crowded pitch sets limit confidence. Short notes, quiet or noisy passages, key changes and modal music can still produce ambiguous or incorrect results.
 
-Run `node tests/song-key.cjs`, `node tests/song-accuracy.cjs` and `node tests/song-accuracy.cjs --inversions` from the repository. The two deterministic 432-case stress suites simulate clean, detuned, overtone-rich and noisy chord sequences. The second varies bass and chord order. Results describe synthetic fixtures only. Test live playback on physical devices before drawing conclusions about real recordings.
+### Checking Song Key
+
+Run these from the repository with Node.js.
+
+```sh
+node tests/song-key.cjs
+node tests/song-noise.cjs
+node tests/song-accuracy.cjs
+node tests/song-accuracy.cjs --inversions
+node tests/song-accuracy.cjs --stream
+node tests/song-accuracy.cjs --stream --inversions
+```
+
+The noise tests cover eight simulated backgrounds, 24 quiet melodies and a pair of relative keys with identical note counts and different phrase endings. Each stress suite uses 432 synthetic chord sequences with clean, detuned, overtone-rich and noisy input. The inversions option varies bass and chord order. The stream option also applies the live filter. Results describe these fixtures only.
+
+For a listening check, select the 8-second window. Play a G major progression, then an A minor progression, each for at least eight seconds. Check the concert and written results at the end of each passage. Repeat with each instrument selected and listen to the first fingering. Test on real devices in the intended space before drawing conclusions about recordings.
+
+| Saxophone | Concert G major | Concert A minor |
+| --- | --- | --- |
+| B♭ soprano or tenor | A major | B minor |
+| E♭ alto or baritone | E major | F♯ minor |
 
 ## Beat
 

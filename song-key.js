@@ -66,6 +66,7 @@ const SongKey = (() => {
               <div><small id="skHorn"></small><h3 id="skWritten">—</h3></div>
             </div>
             <div id="skRelation"></div>
+            <button id="skCompare" hidden></button>
             <div class="sk-keyboard" role="group" aria-label="Concert piano. Tap to hear a saxophone reference">${piano()}</div>
             <div class="sk-legend"><span>Scale</span><span>Root</span><span>Heard now</span></div>
             <div id="skHeard">Concert notes heard · —</div>
@@ -140,7 +141,8 @@ const SongKey = (() => {
       $('skHorn').textContent=$('horn').selectedOptions[0].textContent.toUpperCase()+' · WRITTEN';
       $('skConcert').textContent=key?title(key):'—';
       $('skWritten').textContent=key?title(written()):'—';
-      $('skRelation').textContent=key?'Relative key · '+title(relative(key)):'Listen to a song or select its concert key.';
+      $('skCompare').hidden=!key;
+      if(key)$('skCompare').textContent='Try '+title(relative(key))+' →';
       const tones=key?scale(key).midi.map(n=>n%12):[];
       for(const b of room.querySelectorAll('[data-piano]')){
         const i=+b.dataset.piano;
@@ -187,6 +189,10 @@ const SongKey = (() => {
         }
       }else $('skMatches').innerHTML='<p>Listen for a few chords to compare possible keys.</p>';
       renderChart();
+      if(!key)$('skRelation').textContent='Listen to a song or select its concert key.';
+      else if(automatic && result?.home!=null)
+        $('skRelation').textContent='Possible home note · concert '+N[result.home]+'. Compare the relative key.';
+      else $('skRelation').textContent='Relative key · Same notes, different home note';
       highlight(mode?result?.loud??null:null);
     }
     function choose(root,minor,label='Selected') {
@@ -206,10 +212,10 @@ const SongKey = (() => {
       $('skForm').hidden=true;
       render();
     }
-    function update(frame,now) {
-      const next=compute(frame,now);
-      if(frame)lastSound=now;
-      if(now-lastUpdate<280){highlight(frame?.loud??null);return}
+    function update(input,now,spacing) {
+      const next=compute(input,now,spacing);
+      if(next.signal)lastSound=now;
+      if(now-lastUpdate<280){highlight(next.loud);return}
       lastUpdate=now;
       result=next;
       const best=next.matches[0];
@@ -227,7 +233,8 @@ const SongKey = (() => {
         source='';
       }
       if(mode==='demo')say('Silent demo · Simulated chords in G major.');
-      else if(now-lastSound>1300)say('Waiting for music. Play a song near the microphone.');
+      else if(now-lastSound>1300)say('No clear notes yet. Move closer to the music or try a quieter spot.');
+      else if(next.heard.length>=10)say('Many notes overlap. Try a clearer melody or a shorter section.');
       else if(!key)say('Listening for more notes and chords…');
       else if(!same(key,best)||next.confidence<65)say('Several keys fit. Try another phrase or choose a match.');
       else say('Likely '+title(key)+'. Tap Stop to keep this result.');
@@ -236,7 +243,7 @@ const SongKey = (() => {
     function start(demo) {
       reset();
       mode=demo?'demo':'mic';
-      compute=SongAnalysis.session(windowSize);
+      compute=demo?SongAnalysis.session(windowSize):SongAnalysis.stream(windowSize);
       lastSound=performance.now();
       lastUpdate=-Infinity;
       wins=0;pending=null;
@@ -260,7 +267,7 @@ const SongKey = (() => {
       }else Listening.start(()=>{
         $('skState').textContent='Listening';
         say('Play a song near your microphone.');
-      },(db,time,spacing)=>update(SongAnalysis.spectrum(db,spacing),time),stop,true);
+      },update,stop,true);
     }
     function switchPage(to){
       if(page!==to)stop();
@@ -326,7 +333,7 @@ const SongKey = (() => {
         windowSize=+d.window;
         windows();
         if(mode==='mic'){
-          compute=SongAnalysis.session(windowSize);
+          compute=SongAnalysis.stream(windowSize);
           result=key=previous=null;pending=null;wins=0;source='';
           say('New listening window · Play a few chords.');
           render();
@@ -349,6 +356,11 @@ const SongKey = (() => {
         choose(+g.dataset.root,!!+g.dataset.minor);
       }
     });
+    $('skCompare').onclick=()=>{
+      const other=relative(key);
+      choose(other.root,other.minor);
+      say('Does '+name(other)+' sound like home? Tap the first fingering to hear it.');
+    };
     $('skReset').onclick=reset;
     $('skListen').onclick=()=>mode?stop():start(false);
     $('skDemo').onclick=()=>start(true);

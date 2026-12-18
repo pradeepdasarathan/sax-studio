@@ -152,3 +152,7 @@ main[data-view="Song Key"]:has(#visual[hidden]) #extra {width:min(100%,1180px);m
   .sk-scale {grid-column:2;grid-row:1/3}
   .sk-results {grid-column:1;grid-row:2}
 }
+
+#skCompare {display:inline-flex;align-items:center;padding:0 4px;min-height:44px;background:none;border:0;color:var(--pc-teal);font-size:14px;font-weight:650}
+#skCompare[hidden] {display:none}
+#skCompare:hover {text-decoration:underline}
