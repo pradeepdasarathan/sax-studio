@@ -1,6 +1,21 @@
-# Sax Studio 3.5
+# Sax Studio 3.6
 
-Local review build combining the 3.4 Live Coach and 3.5 Practice work. The earlier Scale at a Glance, desktop layout and Range → Find a note changes are included. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
+Song Key combines microphone-based key estimation and the manual Key Finder. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
+
+## Song Key
+
+Open [Song Key](http://127.0.0.1:4173/sax-studio/#song-key) on the computer running the preview. Choose Try demo for a silent G major progression. For real music, choose Listen, allow microphone access and play music aloud nearby. Keep Sax Studio visible. A separate speaker or second device is useful. The app receives only microphone input and does not read a YouTube stream, link or another app’s audio.
+
+- Start with 20 seconds of a clear verse or chorus. Try 8 seconds to follow changes or Whole song to accumulate evidence since starting. Changing windows starts a new analysis. Stop freezes the display. Reset clears it.
+- The outer wheel shows major keys and the inner wheel shows relative minors. Tap a segment or a match to choose it. The piano shows concert notes. The chart below shows written saxophone fingerings. For example, concert G major becomes A major on B♭ tenor. Listen to a note or scale, open Scales, try pentatonic or send the written scale to Practice. Reference notes reuse the existing instrument samples.
+- Manual offers a concert key, a written key signature or possible keys from known concert notes. Save song stores a name and concert key in this browser’s localStorage under `sax.song-keys.v1`. Changing instrument recalculates written notes. Clearing website data clears saved songs. No audio is stored or sent.
+- The detector in song-analysis.js estimates tuning offset, reduces noise and overtones and weighs pitch classes, bass, chord tones and chord changes across all 24 major and minor keys. Whole song uses fixed-size counters. The confidence and scale-fit indicators are heuristic scores. They cannot establish the true key. Relative keys, modal music, percussion, key changes and short excerpts can be ambiguous. Compare alternatives by ear.
+
+Run `node tests/song-key.cjs`, `node tests/song-accuracy.cjs` and `node tests/song-accuracy.cjs --inversions` from the repository. The two deterministic 432-case stress suites simulate clean, detuned, overtone-rich and noisy chord sequences. The second varies bass and chord order. Results describe synthetic fixtures only. Test live playback on physical devices before drawing conclusions about real recordings.
+
+## Beat
+
+Expand Beat in Tuner for tap tempo, 30–240 BPM, 2–7 beats per bar and subdivisions. The visual pulse can run during tuning. Clicks are optional and may be picked up by the microphone. Practice keeps its own timing controls.
 
 ## Try the app
 
@@ -8,9 +23,9 @@ Serve the folder over HTTPS or a loopback web server. The review ZIP includes a 
 
 ## Responsive layout review
 
-The phone layout pairs the fingering chart with the written note, concert pitch and staff. The diagram, legend and playback controls come before the longer finger descriptions. On tablets the coach sits alongside the exercise. Key Finder centers the current tile in its scrollable list and offers separate Major and Minor buttons. The short label “Melodic minor ↑” keeps the ascending scale name visible. Sound files, pitch detection, transposition and saved progress are unchanged.
+The phone layout pairs the fingering chart with the written note, concert pitch and staff. The diagram, legend and playback controls come before the longer finger descriptions. On tablets the coach sits alongside the exercise. Song Key → Manual centers the current tile in its scrollable list and offers separate Major and Minor buttons. The short label “Melodic minor ↑” keeps the ascending scale name visible. Song Key places the wheel beside the chart on tablets and stacks them on narrow screens.
 
-When checking a layout change, try the lowest note, the alternate B♭ fingering, a 13-note chromatic scale and a long scale name. Rotate the screen with scale settings open. Check the bottom navigation, the last item of each scrollable row, keyboard focus in Key Finder, and Stop during a practice count-in. Small screens may need vertical scrolling for settings and explanations.
+When checking a layout change, try the lowest note, the alternate B♭ fingering, a 13-note chromatic scale and a long scale name. Rotate the screen with scale settings open. Check the bottom navigation, the last item of each scrollable row, keyboard focus in Manual, and Stop during a practice count-in. Small screens may need vertical scrolling for settings and explanations.
 
 ## Visual tuner
 
@@ -43,7 +58,7 @@ The tuner and coach share a local time-domain pitch estimator in listening.js. I
 
 ## Maintenance
 
-Keep index.html, practice.css, practice.js, listening.js, tuner.js, tuner.css, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
+Keep index.html, song-key.css, song-key.js, song-analysis.js, practice.css, practice.js, listening.js, tuner.js, tuner.css, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
 
 Run `node tests/practice.cjs` for the signal and scoring checks. For release testing, try a direct mic start and a denied permission, Stop before granting, and switching instruments while listening. Check low notes on tenor and baritone, octave crossings, and the highest soprano notes. Compare an installed home-screen launch on iPhone with Safari on iPad and Mac. Reopen offline after one online installation and test each instrument. Simulated audio and desktop browser tests do not replace those physical checks.
 

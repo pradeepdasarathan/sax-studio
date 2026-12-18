@@ -162,3 +162,46 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
   .tu-ticks {display:none}
   #tuHint {margin:2px 0 6px}
 }
+
+/* Optional metronome shares the pitch panel. Keep its pulse visible when folded. */
+#beatTools {width:min(100%,440px);margin-top:12px;border-top:1px solid var(--tu-edge);text-align:left}
+#beatTools summary {display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 0 0;list-style:none;font-size:16px;color:#dce6fd}
+#beatTools summary::-webkit-details-marker {display:none}
+#beatTools summary::after {content:"⌄";margin-left:auto;font-size:18px;line-height:1}
+#beatTools[open] summary::after {transform:rotate(180deg)}
+#beatDots {display:flex;gap:5px}
+#beatDots i {height:10px;width:10px;border-radius:50%;background:#465677}
+#beatDots .active {background:var(--pc-gold);box-shadow:0 0 7px #ffca5770}
+#beatNumber {color:var(--pc-gold);font-size:14px}
+.bt-fields,.bt-actions {display:grid;grid-template-columns:1fr .85fr 1.25fr;gap:8px;margin:10px 0}
+.bt-fields label {min-width:0;font-size:13px}
+.bt-fields :is(select,input) {min-width:0;width:100%;font-size:16px;padding:5px}
+.bt-actions {grid-template-columns:1fr 1fr}
+.bt-sound {display:flex;flex-direction:row;align-items:center;min-height:44px;gap:8px;font-size:14px;color:#c8d5f3}
+.bt-sound input {min-height:0;width:20px;height:20px}
+@media(min-width:600px) and (max-height:500px) {
+  #beatTools {grid-column:1/-1;justify-self:center}
+}
+/* Leave both Stop buttons accessible while the metronome is open. */
+#beatTools[open] {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+#beatTools summary,.bt-fields {grid-column:1/-1}
+.bt-actions,.bt-fields {margin:4px 0}
+.bt-sound {gap:4px;font-size:13px}
+.bt-actions button {font-size:14px;padding-inline:4px}
+@media(min-height:501px) {
+  .tu-main:has(#beatTools[open]) .tu-wheel {width:min(100%,clamp(240px,calc(100vh - 620px),365px))}
+  .tu-main:has(#beatTools[open]) #tuHint {margin:6px auto}
+  .tu-main:has(#beatTools[open]) .tu-meter {margin-top:0}
+  #beatTools[open] {margin-top:6px}
+  #beatTools[open] summary {padding:0}
+}
+@media(min-width:740px) and (min-height:501px) and (max-height:810px) {
+  #tunerRoom .tu-main:has(#beatTools[open]) {padding-block:6px 10px}
+  .tu-main:has(#beatTools[open]) .tu-wheel {width:clamp(208px,calc(100vh - 510px),300px)}
+  .tu-main:has(#beatTools[open]) .tu-track {margin-block:7px}
+  .tu-main:has(#beatTools[open]) .tu-actions button {min-height:44px}
+}
+@media(max-width:420px) {
+  .bt-actions {gap:4px}
+  .bt-actions button {font-size:13px}
+}

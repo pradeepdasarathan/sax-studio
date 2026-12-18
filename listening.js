@@ -1,4 +1,4 @@
-// Shared by the free tuner and Live Coach. No recordings or network analysis.
+// Shared by the tuner, Song Key and Live Coach. No recordings or network analysis.
 const Listening = (() => {
   // Cumulative mean normalized difference (YIN). Search complete periods,
   // excluding the short-lag shoulder that used to masquerade as a high note.
@@ -53,7 +53,7 @@ const Listening = (() => {
     stream?.getTracks().forEach(t => t.stop());
     stream = source = null;
   }
-  async function start(ready, update, failed) {
+  async function start(ready, update, failed, spectrum = false) {
     stop();
     const token = generation;
     const fail = message => {
@@ -82,17 +82,24 @@ const Listening = (() => {
       }
       source = ctx.createMediaStreamSource(input);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2**Math.ceil(Math.log2(ctx.sampleRate * .06));
+      analyser.fftSize = Math.min(32768,2**Math.ceil(Math.log2(ctx.sampleRate * (spectrum ? .3 : .06))));
+      if(spectrum)analyser.smoothingTimeConstant=0;
       source.connect(analyser);
-      const buffer = new Float32Array(analyser.fftSize), detect = detector(ctx.sampleRate);
+      const buffer = new Float32Array(spectrum ? analyser.frequencyBinCount : analyser.fftSize);
+      const detect = spectrum ? null : detector(ctx.sampleRate);
       let last = -Infinity;
       ready();
       function read(now) {
         if (token !== generation) return;
-        if (now-last >= 30) {
+        if (now-last >= (spectrum ? 110 : 30)) {
           last = now;
-          analyser.getFloatTimeDomainData(buffer);
-          update(detect(buffer), now);
+          if(spectrum){
+            analyser.getFloatFrequencyData(buffer);
+            update(buffer,now,ctx.sampleRate/analyser.fftSize);
+          } else {
+            analyser.getFloatTimeDomainData(buffer);
+            update(detect(buffer),now);
+          }
         }
         if (token === generation) frame = requestAnimationFrame(read);
       }

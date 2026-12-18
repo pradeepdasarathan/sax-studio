@@ -39,6 +39,65 @@ const Tuner = (() => {
       <path d="M136.7 11.5 A174 174 0 0 1 223.3 11.5 L210.5 60.9 A123 123 0 0 0 149.5 60.9Z"/>
       <text x="180" y="38" text-anchor="middle" transform="rotate(${-i*30} 180 32)">${name}</text></g>`).join('');
   }
+  // Beat has its own clock, independent of tuner and exercise sessions.
+  let stopBeat=()=>{};
+  function setupBeat() {
+    let timer=null, taps=[], pulse=0, next=0;
+    const dots=$('beatDots'), bpm=$('beatTempo');
+    const speed=()=>Math.max(30,Math.min(240,Number(bpm.value)||60));
+    function drawDots(){
+      dots.innerHTML='<i></i>'.repeat(Number($('beatCount').value));
+    }
+    function tick(){
+      const division=+$('beatSub').value;
+      const step=pulse%division;
+      const beat=Math.floor(pulse/division)%dots.children.length;
+      for(const [i,dot] of Array.from(dots.children).entries())dot.classList.toggle('active',i===beat);
+      $('beatNumber').textContent=(beat+1)+(step?' · '+(step+1):'');
+      if($('beatClicks').checked)sound(60,true,beat===0&&step===0);
+      pulse++;
+      next+=60000/speed()/division;
+      const now=performance.now();
+      if(next<now)next=now+60000/speed()/division;
+      timer=setTimeout(tick,next-now);
+    }
+    stopBeat=()=>{
+      clearTimeout(timer);
+      timer=null;
+      $('beatNumber').textContent='';
+      $('beatStart').textContent='Start beat';
+      $('beatStart').setAttribute('aria-pressed','false');
+      drawDots();
+    };
+    function run(){
+      stopBeat();
+      bpm.value=speed();
+      $('beatStart').textContent='Stop beat';
+      $('beatStart').setAttribute('aria-pressed','true');
+      pulse=0;
+      next=performance.now();
+      tick();
+    }
+    $('beatStart').onclick=()=>timer===null?run():stopBeat();
+    $('beatTap').onclick=()=>{
+      const now=performance.now();
+      if(now-taps.at(-1)>2400)taps=[];
+      taps=[...taps.slice(-4),now];
+      if(taps.length>1){
+        bpm.value=Math.round(60000*(taps.length-1)/(now-taps[0]));
+        bpm.value=speed();
+        if(timer!==null)run();
+      }
+    };
+    for(const el of [bpm,$('beatCount'),$('beatSub')])el.onchange=()=>{
+      bpm.value=speed();
+      if(timer!==null)run();else drawDots();
+    };
+    $('beatTools').ontoggle=()=>{
+      if($('beatTools')?.open)$('beatTools').scrollIntoView({block:'nearest'});
+    };
+    drawDots();
+  }
   function open(root) {
     const horn = Number($('horn').value);
     root.innerHTML = `<div id="tunerRoom" data-mode="idle" data-pitch="idle">
@@ -74,6 +133,16 @@ const Tuner = (() => {
             <button id="micstop" class="on" hidden>■ &nbsp; Stop</button>
             <button id="tuDemo">Try demo</button>
           </div>
+          <details id="beatTools">
+            <summary><span>Beat</span><span id="beatDots" aria-hidden="true"></span><span id="beatNumber"></span></summary>
+            <div class="bt-fields">
+              <label>BPM<input type="number" inputmode="numeric" min="30" max="240" id="beatTempo" value="60"></label>
+              <label>Beats<select id="beatCount">${opts([2,3,4,5,6,7])}</select></label>
+              <label>Subdivision<select id="beatSub">${opts([1,2,3,4])}</select></label>
+            </div>
+            <div class="bt-actions"><button id="beatTap">Tap tempo</button><button class="on" aria-pressed="false" id="beatStart">Start beat</button></div>
+            <label class="bt-sound"><input type="checkbox" id="beatClicks">Clicks</label>
+          </details>
         </section>
         <section class="tu-history">
           <div class="tu-row"><h3>Pitch history</h3><small>Last 8 seconds</small></div>
@@ -269,9 +338,11 @@ const Tuner = (() => {
     }
     $('tuLower').onclick=()=>calibrate(-1);
     $('tuRaise').onclick=()=>calibrate(1);
-    dispose=()=>{cancelAnimationFrame(frame);dispose=()=>{}};
+    $('beatCount').value=4;
+    setupBeat();
+    dispose=()=>{stopBeat();stopBeat=()=>{};cancelAnimationFrame(frame);dispose=()=>{}};
     resetHistory();
     changeMode('idle','Play any note and aim for the center');
   }
-  return {open, close:()=>dispose(), reading, wheelNote, tracker};
+  return {open, suspend:()=>{stopBeat();$('micstop').click()}, close:()=>dispose(), reading, wheelNote, tracker};
 })();

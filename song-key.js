@@ -1,0 +1,388 @@
+// Song Key uses concert pitch for detection. The shared scale spelling and
+// fingering functions supply the corresponding written saxophone notes.
+const SongKey = (() => {
+  const storage='sax.song-keys.v1';
+  const fifths=[0,7,2,9,4,11,6,1,8,3,10,5];
+  const name=k=>scaleRoot(k.root,k.minor?'Natural minor':'Major');
+  const title=k=>name(k)+(k.minor?' minor':' major');
+  const short=k=>name(k)+(k.minor?'m':'');
+  const relative=k=>({root:(k.root+(k.minor?3:9))%12,minor:!k.minor});
+  const same=(a,b)=>!!a && !!b && a.root===b.root && a.minor===b.minor;
+  const transposed=(k,horn)=>({root:(k.root+horn)%12,minor:k.minor});
+  function scale(k) {
+    const type=k.minor?'Natural minor':'Major';
+    const midi=[...patterns[type],12].map(n=>60+k.root+n);
+    return {midi,names:spellScale(midi,type),type};
+  }
+  function wheel() {
+    const point=(r,degrees)=>{
+      const a=degrees*Math.PI/180;
+      return [180+r*Math.sin(a),180-r*Math.cos(a)].map(n=>n.toFixed(2)).join(' ');
+    };
+    return [false,true].map(minor=>fifths.map((pc,i)=>{
+      const k={root:(pc+(minor?9:0))%12,minor};
+      const a=i*30,outer=minor?119:175,inner=minor?70:121;
+      const [x,y]=point((outer+inner)/2,a).split(' ');
+      const path='M'+point(outer,a-14.7)+'A'+outer+' '+outer+' 0 0 1 '+point(outer,a+14.7)+
+        ' L'+point(inner,a+14.7)+'A'+inner+' '+inner+' 0 0 0 '+point(inner,a-14.7)+'Z';
+      return `<g role="button" aria-label="Concert ${title(k)}" tabindex="0" data-root="${k.root}" data-minor="${+minor}" class="${minor?'sk-minor':'sk-major'}">
+        <path d="${path}"/><text x="${x}" y="${y}" dy=".35em" text-anchor="middle">${short(k)}</text></g>`;
+    }).join('')).join('');
+  }
+  function piano() {
+    const whites=[0,2,4,5,7,9,11];
+    return N.map((n,i)=>{
+      const white=whites.indexOf(i);
+      const x=white<0?whites.indexOf(i-1)+.7:white;
+      return `<button class="${white<0?'sk-black':'sk-white'}" data-piano="${i}" style="left:${100*x/7}%" aria-label="Concert ${n}"><i></i><span>${n}</span></button>`;
+    }).join('');
+  }
+  const mic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>';
+  function markup() {
+    return `<div id="songRoom">
+      <div class="sk-head"><h2>Song Key</h2>
+        <div class="sk-tabs" role="group" aria-label="Song Key tools">
+          <button data-page="listen">Listen</button><button data-page="manual">Manual</button><button data-page="saved">Saved</button>
+        </div>
+      </div>
+      <div id="skLive">
+        <section class="sk-wheel-card">
+          <div class="sk-bar"><div id="skState">Mic off</div><button id="skReset">↺ Reset</button></div>
+          <div class="sk-wheel">
+            <svg viewBox="0 0 360 360" role="group" aria-label="Concert keys in fifths. Outer major, inner minor.">${wheel()}</svg>
+            <div class="sk-center"><small id="skKind">CONCERT</small><strong id="skRoot">?</strong><span id="skScore">Choose a key</span></div>
+          </div>
+          <div class="sk-window" role="group" aria-label="Listening window">
+            <button data-window="8">8 sec</button><button data-window="20">20 sec</button><button data-window="0">Whole song</button>
+          </div>
+          <div class="sk-controls"><button id="skListen" class="on">${mic}Listen</button><button id="skDemo">Try demo</button></div>
+          <div id="skHint" role="status"></div>
+        </section>
+        <div class="sk-right">
+          <section class="sk-scale">
+            <div class="sk-pair">
+              <div><small>CONCERT KEY</small><h3 id="skConcert">—</h3></div>
+              <span aria-hidden="true">→</span>
+              <div><small id="skHorn"></small><h3 id="skWritten">—</h3></div>
+            </div>
+            <div id="skRelation"></div>
+            <div class="sk-keyboard" role="group" aria-label="Concert piano. Tap to hear a saxophone reference">${piano()}</div>
+            <div class="sk-legend"><span>Scale</span><span>Root</span><span>Heard now</span></div>
+            <div id="skHeard">Concert notes heard · —</div>
+            <div class="sk-subhead"><h3>Written fingerings</h3><button id="skSave" hidden>＋ Save song</button></div>
+            <form id="skForm" hidden><label>Song name<input id="skName" required maxlength="80" autocomplete="off"></label><button class="on">Save</button></form>
+            <p id="skMessage" role="status"></p>
+            <div id="skNotes"></div>
+            <div id="skActions" hidden><button id="skPlay">▶ Play scale</button><button class="on" id="skPractice">Practice scale →</button>
+              <button id="skOpen">Full scale</button><button id="skPenta">Pentatonic</button>
+            </div>
+          </section>
+          <section class="sk-results">
+            <div class="sk-bar"><h3>Top matches</h3><small id="skFit"></small></div>
+            <div id="skMatches"></div>
+          </section>
+        </div>
+      </div>
+      <div id="skManual" hidden></div>
+      <div id="skSaved" hidden><h3>Saved songs</h3><p>Concert keys saved in this browser. Change your instrument to see what to play.</p><div id="skLibrary"></div></div>
+    </div>`;
+  }
+  let current=null, previous=null, windowSize=20;
+  function open(root) {
+    root.innerHTML=markup();
+    const room=$('songRoom'), sectors=[...room.querySelectorAll('.sk-wheel g')];
+    let key=previous, result=null, source=key?'Selected':'', mode='', demoTimer, playback=null;
+    let compute, lastSound, lastUpdate, pending, wins=0, chartKey='', page='listen';
+    let songs=[], storageOK=true;
+    try {
+      const items=JSON.parse(localStorage.getItem(storage)||'[]');
+      songs=items.filter(s=>s && typeof s.label==='string' && typeof s.minor==='boolean' && Number.isInteger(s.root) && s.root>=0 && s.root<12);
+    }catch{storageOK=false}
+    const horn=()=>Number($('horn').value);
+    const written=()=>transposed(key,horn());
+    const say=msg=>{if($('skHint').textContent!==msg)$('skHint').textContent=msg};
+    const message=msg=>{$('skMessage').textContent=msg};
+    const liveHelp='Play music near the mic, or tap a key. Major is outside, minor inside.';
+    function stopScale(){
+      clearTimeout(playback);
+      playback=null;
+      halt();
+      $('skPlay').textContent='▶ Play scale';
+      room.querySelectorAll('.sk-playing').forEach(b=>b.classList.remove('sk-playing'));
+    }
+    function stop(msg) {
+      stopScale();
+      if(mode){
+        clearInterval(demoTimer);
+        Listening.stop();
+        mode='';
+        compute=null;
+        $('skState').textContent='Mic off';
+        $('skListen').innerHTML=mic+'Listen';
+        $('skDemo').hidden=false;
+        room.classList.remove('sk-active');
+        say(msg||'Stopped. Listen again to start a new scan.');
+      }
+      if(msg)say(msg);
+      highlight(null);
+    }
+    function highlight(loud){
+      const transpose=horn();
+      for(const b of room.querySelectorAll('[data-piano]'))b.classList.toggle('sk-loud',+b.dataset.piano===loud);
+      for(const b of room.querySelectorAll('[data-written]'))b.classList.toggle('sk-heard',loud!==null && (+b.dataset.written-transpose)%12===loud);
+    }
+    function renderChart() {
+      const id=(key?short(key):'?')+horn();
+      if(chartKey===id)return;
+      chartKey=id;
+      $('skForm').hidden=true;
+      message('');
+      $('skSave').hidden=$('skActions').hidden=!key;
+      $('skHorn').textContent=$('horn').selectedOptions[0].textContent.toUpperCase()+' · WRITTEN';
+      $('skConcert').textContent=key?title(key):'—';
+      $('skWritten').textContent=key?title(written()):'—';
+      $('skRelation').textContent=key?'Relative key · '+title(relative(key)):'Listen to a song or select its concert key.';
+      const tones=key?scale(key).midi.map(n=>n%12):[];
+      for(const b of room.querySelectorAll('[data-piano]')){
+        const i=+b.dataset.piano;
+        b.classList.toggle('sk-tone',tones.includes(i));
+        b.classList.toggle('sk-home',key?.root===i);
+      }
+      if(!key){
+        $('skNotes').innerHTML='<p>Your saxophone scale will appear here.</p>';
+        return;
+      }
+      const {midi,names}=scale(written());
+      $('skNotes').innerHTML=midi.map((m,i)=>`<button data-written="${m}" aria-label="Hear ${names[i]}. ${defs.filter(d=>fing(m,false).includes(d[0])).map(d=>d[3]).join(', ')||'All keys open'}">
+        <strong>${names[i]}</strong><svg aria-hidden="true" viewBox="12 -4 194 398">${diagram(fing(m,false))}</svg></button>`).join('');
+    }
+    function render(){
+      const matches=result?.matches||[];
+      const automatic=source==='Estimate'||source==='Demo';
+      const confidence=same(key,matches[0]) ? result.confidence+'% confidence' : 'Comparing…';
+      $('skRoot').textContent=key?short(key):'?';
+      $('skKind').textContent=automatic?source.toUpperCase():'CONCERT';
+      $('skScore').textContent=key?(automatic?confidence:source):mode?'Listening…':'Choose a key';
+      for(const g of sectors){
+        const item={root:+g.dataset.root,minor:!!+g.dataset.minor};
+        g.setAttribute('aria-pressed',String(same(item,key)));
+        g.classList.toggle('sk-close',matches.slice(0,3).some(k=>same(k,item)));
+      }
+      $('skHeard').textContent='Concert notes heard · '+(result?.heard.map(i=>N[i]).join('  ')||'—');
+      $('skFit').textContent=matches.length?'Scale fit':'';
+      if(matches.length){
+        for(let i=0;i<matches.length;i++){
+          const m=matches[i];
+          let b=$('skMatches').children[i];
+          if(!b || !b.matches('button')){
+            if(!i)$('skMatches').replaceChildren();
+            b=document.createElement('button');
+            b.innerHTML='<span></span><i></i><strong></strong>';
+            $('skMatches').append(b);
+          }
+          b.dataset.matchIndex=i;
+          b.setAttribute('aria-pressed',String(same(m,key)));
+          b.firstElementChild.textContent=title(m);
+          b.lastElementChild.textContent=m.fit+'%';
+          b.style.setProperty('--fit',m.fit+'%');
+        }
+      }else $('skMatches').innerHTML='<p>Listen for a few chords to compare possible keys.</p>';
+      renderChart();
+      highlight(mode?result?.loud??null:null);
+    }
+    function choose(root,minor,label='Selected') {
+      const returnToWheel=page!=='listen'||$('skConcert').getBoundingClientRect().bottom<0;
+      stop();
+      key=previous={root,minor};
+      source=label;
+      switchPage('listen');
+      say('Tap a fingering to hear it, or try the full scale.');
+      render();
+      if(returnToWheel)$('skConcert').scrollIntoView({block:'nearest'});
+    }
+    function reset(){
+      stop(liveHelp);
+      result=key=previous=null;
+      source='';
+      $('skForm').hidden=true;
+      render();
+    }
+    function update(frame,now) {
+      const next=compute(frame,now);
+      if(frame)lastSound=now;
+      if(now-lastUpdate<280){highlight(frame?.loud??null);return}
+      lastUpdate=now;
+      result=next;
+      const best=next.matches[0];
+      if(best) {
+        wins=same(pending,best)?wins+1:1;
+        pending=best;
+        if(wins>=3 || same(key,best)){
+          if(!same(key,best))key=previous={root:best.root,minor:best.minor};
+          source=mode==='demo'?'Demo':'Estimate';
+        }
+      } else {
+        pending=null;
+        wins=0;
+        key=previous=null;
+        source='';
+      }
+      if(mode==='demo')say('Silent demo · Simulated chords in G major.');
+      else if(now-lastSound>1300)say('Waiting for music. Play a song near the microphone.');
+      else if(!key)say('Listening for more notes and chords…');
+      else if(!same(key,best)||next.confidence<65)say('Several keys fit. Try another phrase or choose a match.');
+      else say('Likely '+title(key)+'. Tap Stop to keep this result.');
+      render();
+    }
+    function start(demo) {
+      reset();
+      mode=demo?'demo':'mic';
+      compute=SongAnalysis.session(windowSize);
+      lastSound=performance.now();
+      lastUpdate=-Infinity;
+      wins=0;pending=null;
+      $('skDemo').hidden=true;
+      $('skListen').textContent='■  Stop';
+      room.classList.add('sk-active');
+      $('skState').textContent=demo?'Demo · Mic off':'Starting…';
+      say(demo?'Silent demo · Simulated chords in G major.':'Waiting for microphone permission. Choose Allow in your browser to listen.');
+      if(demo){
+        // Same ranking pipeline, with synthetic features and no audio or mic.
+        const chords=[[7,11,2],[0,4,7],[2,6,9],[7,11,2],[4,7,11],[9,0,4],[2,6,9],[7,11,2]];
+        let i=0;
+        const step=()=>{
+          const chord=chords[Math.floor(i/9)%chords.length];
+          const notes=N.map((_,j)=>chord.includes(j)?(j===chord[0] ? .46 : .27):0);
+          update({notes,bass:N.map((_,j)=>+(j===chord[0])),loud:chord[Math.floor(i/3)%3]},performance.now());
+          if(++i===72)stop('Demo complete · G major chord progression. Mic off.');
+        };
+        demoTimer=setInterval(step,120);
+        step();
+      }else Listening.start(()=>{
+        $('skState').textContent='Listening';
+        say('Play a song near your microphone.');
+      },(db,time,spacing)=>update(SongAnalysis.spectrum(db,spacing),time),stop,true);
+    }
+    function switchPage(to){
+      if(page!==to)stop();
+      page=to;
+      $('skLive').hidden=to!=='listen';
+      $('skManual').hidden=to!=='manual';
+      $('skSaved').hidden=to!=='saved';
+      for(const b of room.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(b.dataset.page===to));
+      if(to==='manual')finder($('skManual'));
+      if(to==='saved')library();
+    }
+    function library(){
+      const list=$('skLibrary');
+      list.replaceChildren();
+      if(!songs.length)list.textContent=storageOK?'No songs yet. Choose a key and tap Save song.':'Browser storage is unavailable.';
+      songs.forEach((s,i)=>{
+        const row=document.createElement('div');
+        row.innerHTML='<button><strong></strong><span></span></button><button>Remove</button>';
+        row.querySelector('strong').textContent=s.label;
+        row.querySelector('span').textContent=title(s)+' → '+title(transposed(s,horn()))+' written';
+        row.firstChild.onclick=()=>choose(s.root,s.minor,'Saved');
+        row.lastChild.onclick=()=>{
+          if(!confirm('Remove “'+s.label+'” from saved songs?'))return;
+          if(store(songs.filter((_,j)=>i!==j)))library();
+          else row.lastChild.textContent='Remove failed';
+        };
+        list.append(row);
+      });
+    }
+    function store(list){
+      try{localStorage.setItem(storage,JSON.stringify(list));songs=list;storageOK=true;return true}
+      catch{return false}
+    }
+    function openScale(action) {
+      const {root,minor}=written();
+      show('Scales');
+      $('root').value=root;
+      $('scale').value=action==='pentatonic'?(minor?'Minor pentatonic':'Major pentatonic'):(minor?'Natural minor':'Major');
+      regenerate();
+      if(action==='practice')$('coachScale').click();
+      window.scrollTo(0,0);
+    }
+    function play(){
+      if(playback!==null){stopScale();return}
+      stop();
+      const tiles=room.querySelectorAll('[data-written]');
+      let i=0;
+      $('skPlay').textContent='■ Stop scale';
+      function tick(){
+        tiles[i-1]?.classList.remove('sk-playing');
+        if(i===tiles.length){stopScale();return}
+        tiles[i].classList.add('sk-playing');
+        sound(+tiles[i++].dataset.written);
+        playback=setTimeout(tick,675);
+      }
+      tick();
+    }
+    function windows(){
+      room.querySelectorAll('[data-window]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.window===windowSize)));
+    }
+    room.addEventListener('click',e=>{
+      const b=e.target.closest('[data-page],[data-window],.sk-wheel g,[data-piano],[data-written],[data-match-index]');
+      if(!b)return;
+      const d=b.dataset;
+      if(d.page)switchPage(d.page);
+      else if(d.window!==undefined && +d.window!==windowSize){
+        windowSize=+d.window;
+        windows();
+        if(mode==='mic'){
+          compute=SongAnalysis.session(windowSize);
+          result=key=previous=null;pending=null;wins=0;source='';
+          say('New listening window · Play a few chords.');
+          render();
+        }else if(mode==='demo')start(true);
+      }else if(d.minor!==undefined)choose(+d.root,!!+d.minor);
+      else if(d.matchIndex!==undefined){
+        const m=result.matches[+d.matchIndex];choose(m.root,m.minor);
+      }else if(d.piano!==undefined || d.written!==undefined){
+        stop();
+        // Pick the closest playable sax octave for this concert pitch class.
+        const note=d.written!==undefined?+d.written:60+((+d.piano+horn())%12);
+        sound(note);
+        b.classList.add('sk-playing');
+        setTimeout(()=>b.classList.remove('sk-playing'),600);
+      }
+    });
+    sectors.forEach(g=>g.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){
+        e.preventDefault();
+        choose(+g.dataset.root,!!+g.dataset.minor);
+      }
+    });
+    $('skReset').onclick=reset;
+    $('skListen').onclick=()=>mode?stop():start(false);
+    $('skDemo').onclick=()=>start(true);
+    $('skPlay').onclick=play;
+    $('skPractice').onclick=()=>openScale('practice');
+    $('skPenta').onclick=()=>openScale('pentatonic');
+    $('skOpen').onclick=()=>openScale('full');
+    $('skSave').onclick=()=>{
+      stop();
+      $('skForm').hidden=!$('skForm').hidden;
+      if(!$('skForm').hidden){$('skName').value='';$('skName').focus()}
+    };
+    $('skForm').onsubmit=e=>{
+      e.preventDefault();
+      const label=$('skName').value.trim();
+      if(!label){message('Enter a song name.');return}
+      if(store([{label,root:key.root,minor:key.minor},...songs])){
+        message('Saved in this browser.');
+        $('skForm').hidden=true;
+      }else message('Could not save. Check available browser storage.');
+    };
+    current={stop,choose,transpose(){
+      stopScale();
+      if(page==='manual')finder($('skManual'));
+      if(page==='saved')library();
+      render();
+    }};
+    switchPage('listen');
+    windows();render();say(liveHelp);
+  }
+  return {open,transposed,relative,close(){current?.stop();current=null},suspend(){current?.stop()},transpose(){current?.transpose()},pick(root,minor){current.choose(root,minor)}};
+})();

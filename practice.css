@@ -142,13 +142,13 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   #studio .pc-row {grid-template-columns:auto 1fr auto}
   .pc-row>.pc-icon {display:none}
 }
-/* All seven destinations stay reachable when the screen is narrow. */
+/* All six destinations stay reachable when the screen is narrow. */
 #nav svg {display:none}
 @media(max-width:1023px),(max-height:500px) {
   main,main.scales,main.finding {padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   html {scroll-padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   main #topbar {display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-  main #topbar #nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:fixed;top:auto;bottom:0;left:0;right:0;gap:0;overflow:visible;margin:0;padding:5px 0 calc(5px + env(safe-area-inset-bottom));z-index:12;background:#10172e;border-top:1px solid var(--pc-line)}
+  main #topbar #nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;top:auto;bottom:0;left:0;right:0;gap:0;overflow:visible;margin:0;padding:5px 0 calc(5px + env(safe-area-inset-bottom));z-index:12;background:#10172e;border-top:1px solid var(--pc-line)}
   #nav button,#nav button.on {font-size:0;background:none;border:none;border-radius:8px;padding:2px 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#adbcda}
   #nav button.on {color:var(--pc-gold)}
   #nav svg {display:block;width:21px;height:21px}
@@ -199,7 +199,7 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .keytiles {position:relative;scrollbar-width:thin}
 .keytiles button {padding-inline:4px}
 [data-quality] {min-width:90px}
-main[data-view="Key Finder"] .seg button {font-size:clamp(13px,3.6vw,16px)}
+main[data-view="Song Key"] .seg button {font-size:clamp(13px,3.6vw,16px)}
 .keyresult {align-items:start}
 .keyresult>span {align-self:center}
 .keyresult p {margin:0}
@@ -209,18 +209,6 @@ main[data-view="Key Finder"] .seg button {font-size:clamp(13px,3.6vw,16px)}
 [data-pc],[data-tone],[data-match] {padding-inline:2px}
 @media(min-width:680px) {
   #extra .row:has([data-pc]) {grid-template-columns:repeat(12,minmax(0,1fr))}
-}
-
-/* Practice utilities. */
-main[data-view="Metronome"] #extra section {max-width:640px;margin:0 auto 16px;text-align:center;padding:clamp(14px,4vw,40px)}
-main[data-view="Metronome"] h2 {margin:0}
-#beat {font-size:clamp(64px,9vw,86px);font-weight:650;color:var(--pc-gold);margin:18px auto;font-variant-numeric:tabular-nums}
-main[data-view="Metronome"] :is(.meter-fields,.row) {display:grid;grid-template-columns:1.2fr .8fr 1.1fr;gap:8px;margin:18px auto 0}
-main[data-view="Metronome"] .meter-fields label {min-width:0;margin:0;font-size:14px;text-align:left}
-.meter-fields :is(input,select) {width:100%;min-width:0;font-size:16px}
-@media(max-width:420px) {
-  main[data-view="Metronome"] .row button,.meter-fields :is(input,select) {padding-inline:4px}
-  #tap,.meter-fields label {font-size:14px}
 }
 
 /* Range controls stay in reading order even as the columns change. */
@@ -281,7 +269,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #transport button {font-size:13px}
   #extra .row:has([data-tone]) {gap:3px}
   #visual #concert {font-size:15px}
-  main[data-view="Key Finder"] .seg button {padding-inline:0}
+  main[data-view="Song Key"] .seg button {padding-inline:0}
 }
 
 /* Use the space alongside the target note for Live Coach. */
@@ -331,9 +319,6 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #scaleStaff.score {margin:2px 0}
   .scale-caption {margin:4px}
   .scales .score-key .mini {height:clamp(65px,20vh,94px)}
-  main[data-view="Metronome"] #extra section {padding:12px}
-  #beat {font-size:44px;margin-block:4px}
-  main[data-view="Metronome"] :is(.meter-fields,.row) {margin-top:8px}
 }
 @media(min-width:740px) and (max-height:500px) {
   main[data-view="Range"]:not(.finding) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);max-width:100%;column-gap:10px}
