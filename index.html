@@ -386,7 +386,22 @@ main.finding #controls,main.finding #visual,main.finding #extra {display:none}
 #noteLab {scroll-margin-top:64px}
 #noteLab .answer {min-height:81px}
 @media(max-width:355px) {#noteLab .answer {min-height:80px}}
-</style><link rel="stylesheet" href="practice.css"><link rel="stylesheet" href="tuner.css"><link rel="stylesheet" href="song-key.css"></head><body><main><header id="topbar"><h1><svg id="brand" aria-hidden="true" viewBox="0 0 28 38" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="5" fill="currentColor"/><circle cx="12" cy="19" r="5" fill="currentColor"/><circle cx="12" cy="31" r="5"/><circle cx="22" cy="13" r="2.2" fill="currentColor"/></svg>Sax Studio <small>3.6</small></h1><p>Practice room • written notes</p><label id="instrument"><span>Instrument</span><select id="horn" aria-label="Instrument"><option value="14">B♭ Tenor</option><option value="2">B♭ Soprano</option><option value="9">E♭ Alto</option><option value="21">E♭ Baritone</option></select></label><nav id="nav" aria-label="Practice tools"></nav></header><div id="rangeBar" hidden>
+/* Shared header control, available even during silent fingering practice. */
+#keepAwake {display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;margin-left:auto;margin-right:8px;padding:0 11px;height:44px;min-width:44px;font-size:13px;font-weight:600;border-radius:11px;border:1px solid #364564;background:#151f3c;color:#c6d2ed;white-space:nowrap}
+#keepAwake svg {width:21px;height:21px}
+#keepAwake[aria-pressed="true"] {color:#101729;background:#f3c167;border-color:#f3c167}
+#keepAwake[aria-busy="true"] {border-color:#f3c167}
+#wakeStatus:not(:empty) {position:fixed;z-index:22;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 16px;border-radius:14px;color:#fff;background:#233353;box-shadow:0 6px 26px #0006;font-size:15px;text-align:center;pointer-events:none}
+@media(min-width:1024px) and (min-height:501px){
+  #keepAwake {order:1;margin:0}
+  #wakeStatus:not(:empty) {bottom:24px}
+}
+@media(max-width:559px),(min-width:1024px) and (max-width:1300px){
+  #keepAwake {padding:0}
+  #keepAwake span {display:none}
+}
+@media(max-width:389px){#topbar h1 small {display:none}}
+</style><link rel="stylesheet" href="practice.css"><link rel="stylesheet" href="tuner.css"><link rel="stylesheet" href="song-key.css"></head><body><main><header id="topbar"><h1><svg id="brand" aria-hidden="true" viewBox="0 0 28 38" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="5" fill="currentColor"/><circle cx="12" cy="19" r="5" fill="currentColor"/><circle cx="12" cy="31" r="5"/><circle cx="22" cy="13" r="2.2" fill="currentColor"/></svg>Sax Studio <small>3.6</small></h1><p>Practice room • written notes</p><button id="keepAwake" aria-label="Keep screen on" title="Keep screen on" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Keep screen on</span></button><label id="instrument"><span>Instrument</span><select id="horn" aria-label="Instrument"><option value="14">B♭ Tenor</option><option value="2">B♭ Soprano</option><option value="9">E♭ Alto</option><option value="21">E♭ Baritone</option></select></label><nav id="nav" aria-label="Practice tools"></nav></header><div id="rangeBar" hidden>
   <div class="seg" role="group" aria-label="Range mode">
     <button id="walkMode" class="on" aria-pressed="true">Range walker</button>
     <button id="findMode" aria-pressed="false">Find a note</button>
@@ -419,7 +434,7 @@ main.finding #controls,main.finding #visual,main.finding #extra {display:none}
   </section>
 </div>
 <div id="controls"></div><section id="visual"><h2 id="detailTitle" hidden>Fingering detail <button id="backToScale">↑ Full scale</button></h2><div class="row" id="notes"></div><div id="selectedHeader"><h2>Selected note</h2><span id="stepNumber"></span></div>
-<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend">● Pressed · ○ Open · ◌ Rear key<br>Facing the horn — left-hand auxiliary keys on the right.</p><div class="row" id="transport"><button id="prev">← Previous</button><button id="next">Next →</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div></section><div id="extra"></div><p id="error" role="alert"></p><small>Independent practice tool. Standard written B♭3–F♯6 fingerings; high F♯ optional; altissimo excluded. Reference audio uses sampled General MIDI saxophone instruments; Beat uses clicks.</small><noscript>JavaScript is required. Open in Safari via GitHub Pages.</noscript></main><script src="listening.js"></script><script src="tuner.js"></script><script src="song-analysis.js"></script><script src="song-key.js"></script><script src="practice.js"></script><script>
+<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend">● Pressed · ○ Open · ◌ Rear key<br>Facing the horn — left-hand auxiliary keys on the right.</p><div class="row" id="transport"><button id="prev">← Previous</button><button id="next">Next →</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div></section><div id="extra"></div><p id="error" role="alert"></p><small>Independent practice tool. Standard written B♭3–F♯6 fingerings; high F♯ optional; altissimo excluded. Reference audio uses sampled General MIDI saxophone instruments; Beat uses clicks.</small><noscript>JavaScript is required. Open in Safari via GitHub Pages.</noscript></main><div role="status" id="wakeStatus"></div><script src="listening.js"></script><script src="tuner.js"></script><script src="song-analysis.js"></script><script src="song-key.js"></script><script src="practice.js"></script><script>
 'use strict';const $=id=>document.getElementById(id), N=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'], natural=[0,2,4,5,7,9,11],letters='CDEFGAB',patterns={Major:[0,2,4,5,7,9,11], 'Natural minor':[0,2,3,5,7,8,10], 'Harmonic minor':[0,2,3,5,7,8,11], 'Melodic minor (ascending)':[0,2,3,5,7,9,11], 'Major pentatonic':[0,2,4,7,9], 'Minor pentatonic':[0,3,5,7,10],Blues:[0,3,5,6,7,10],Dorian:[0,2,3,5,7,9,10],Mixolydian:[0,2,4,5,7,9,10],Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11]};const pitch=m=>N[(m%12+12)%12]+(Math.floor(m/12)-1), range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i), opts=(a,fn=x=>x)=>a.map(x=>`<option value="${x}">${fn(x)}</option>`).join(''), noteOpts=()=>opts(range(58,90),pitch);let tab='Fingerings',seq=[60],idx=0,timer=null,ctx,alternate=false;const base=[['B','A','G','F','E','D','C'],['B','A','G','F','E','D','C','Cs'],['B','A','G','F','E','D'],['B','A','G','F','E','D','Eb'],['B','A','G','F','E'],['B','A','G','F'],['B','A','G','E'],['B','A','G'],['B','A','G','Gs'],['B','A'],['B','bis'],['B']];function fing(m,useSide=alternate){let p=m%12;if(m===58)return [...base[0],'Bb'];if(m===59)return [...base[0],'lowB'];if(m===72||m===84)return [...(m===84?['oct']:[]),'A'];if(m===73||m===85)return m===85?['oct']:[];if(m===90)return ['oct','pD','pEb','pF','sideE','highFs'];if(m>=86)return ['oct','pD',...(m>=87?['pEb']:[]),...(m>=88?['sideE']:[]),...(m>=89?['pF']:[])];if(p===10&&useSide)return ['B','A','sideBb',...(m>=74?['oct']:[])];return [...base[p],...(m>=74?['oct']:[])];}
 const defs=[['oct',42,66,'Octave key','Left thumb','Rear lever beside the thumb rest.'],['pEb',159,20,'Palm E♭','Left palm','Add to palm D for high E♭.'],['pD',180,57,'Palm D','Left palm','Used with octave lever for high D.'],['pF',159,94,'Palm F','Left palm','Used in high F fingering.'],['front',110,25,'Front F','Left index','Auxiliary high-note touchpiece above B.'],['B',110,65,'B pearl','Left index','First main pearl; alone gives B.'],['bis',110,92,'Bis B♭','Left index','Roll onto this and B together for B♭.'],['A',110,119,'A pearl','Left middle','With B gives A; alone gives middle C.'],['G',110,161,'G pearl','Left ring','With B and A gives G.'],['Gs',150,190,'G♯','Left pinky','Adds G♯ to the three upper pearls.'],['lowB',150,212,'Low B','Left pinky','Bell key for low B.'],['Bb',168,219,'Low B♭','Left pinky','Bell key for the lowest standard note.'],['Cs',180,192,'Low C♯','Left pinky','Hold low C with the right pinky and add this outer key for low C♯.'],['sideE',48,190,'Side E','Right index / knuckle','Use with the palm keys for high E, F and keyed F♯.'],['sideC',48,213,'Side C','Right index','With B gives alternate C.'],['sideBb',48,236,'Side B♭','Right index','With B and A gives alternate B♭.'],['highFs',70,262,'High F♯','Right hand','Optional key on some instruments.'],['F',110,228,'F pearl','Right index','Upper three plus this gives F.'],['E',110,270,'E pearl','Right middle','Add to F for E; without F gives fork F♯.'],['D',110,312,'D pearl','Right ring','All six main pearls give D.'],['Eb',70,350,'Low E♭','Right pinky','Upper right-pinky touchpiece.'],['C',70,375,'Low C','Right pinky','Lower right-pinky touchpiece.']];
 function diagram(f){const shapes={front:'<path d="M89 42 Q73 35 92 27 Q103 23 109 10 Q115 12 111 29 Q109 44 89 42Z"/>',oct:'<path d="M47 76 Q34 68 34 55 Q25 78 36 84 Q48 88 51 99 Q59 84 47 76Z" stroke-dasharray="4 3"/>',pEb:'<path d="M147 10 Q141 2 145 2 Q151 2 153 15 L163 42 Q168 58 157 60 Q145 60 148 44Z"/>',pD:'<path d="M175 35 Q169 27 173 27 Q179 27 181 40 L191 67 Q196 83 185 85 Q173 85 176 69Z"/>',pF:'<path d="M131 50 Q125 42 129 42 Q135 42 137 55 L147 82 Q152 98 141 100 Q129 100 132 84Z"/>',Gs:'<path d="M145 170 Q145 156 168 156 Q191 156 191 170 Q191 174 187 174 H149 Q145 174 145 170Z"/>',lowB:'<rect x="145" y="179" width="21" height="27" rx="5"/>',Cs:'<rect x="170" y="179" width="21" height="27" rx="5"/>',Bb:'<path d="M145 211 H191 Q191 228 168 228 Q145 228 145 211Z"/>',sideE:'<rect x="43" y="171" width="16" height="29" rx="4"/>',sideC:'<rect x="43" y="205" width="16" height="29" rx="4"/>',sideBb:'<rect x="43" y="239" width="16" height="29" rx="4"/>',highFs:'<rect x="60" y="273" width="15" height="24" rx="6"/>',Eb:'<path d="M23 354 A23 23 0 0 1 69 354Z"/>',C:'<path d="M23 362 H69 A23 23 0 0 1 23 362Z"/>'};const pearls={B:[100,69,20],bis:[120,94,7],A:[100,119,20],G:[100,169,20],F:[100,236,20],E:[100,286,20],D:[100,336,20]};return '<path d="M80 202 H120" stroke="#7884aa" stroke-width="1.5"/>'+defs.map(([k,x,y,l])=>{const on=f.includes(k),p=pearls[k];return `<g fill="${on?'#dfa638':'#171d37'}" stroke="${on?'#ffd17c':'#647095'}" stroke-width="1.8" stroke-linejoin="round"><title>${l}</title>${p?`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}"/>`:shapes[k]}</g>`}).join('')}
@@ -608,11 +623,144 @@ function selectScoreNote() {
 function staff(ms,selected,spelling){let w=Math.max(180,65+ms.length*39),s=range(0,4).map(i=>`<path d="M8 ${50+i*10}H${w-8}" stroke="#465174"/>`).join('')+'<text x="10" y="88" fill="#f5f1e8" font-size="48">𝄞</text>';ms.forEach((m,i)=>{let n=spelling?spelling.slice(0,-1):N[m%12],step=(spelling?Number(spelling.slice(-1))-4:Math.floor(m/12)-5)*7+letters.indexOf(n[0]),y=100-step*5,x=ms.length===1?w/2:60+i*39,c=m===selected?'#efbd61':'#f5f1e8';for(let j=100;j<=y;j+=10)s+=`<path d="M${x-10} ${j}h20" stroke="#a1abc8"/>`;for(let j=40;j>=y;j-=10)s+=`<path d="M${x-10} ${j}h20" stroke="#a1abc8"/>`;s+=`<g data-midi="${m}"><text x="${x-18}" y="${y+4}" fill="${c}" font-size="15">${n.slice(1)}</text><ellipse cx="${x}" cy="${y}" rx="6.5" ry="4.5" fill="${c}" transform="rotate(-18 ${x} ${y})"/><path d="M${x+(y<70?-6:6)} ${y}v${y<70?27:-27}" stroke="${c}" stroke-width="1.5"/></g>`});return `<svg viewBox="0 0 ${w} 145" aria-label="Written musical notes">${s}</svg>`}
 function draw(m){let f=fing(m);$('keys').innerHTML=diagram(f);showFingers(f);$('fingers').textContent=defs.filter(d=>f.includes(d[0])).map(d=>d[3]+' — '+d[4]).join(' · ')||'All keys released';const spelling=tab==='Scales'?writtenScale[idx]:null;$('note').textContent=spelling||pitch(m);$('concert').textContent='Sounds '+pitch(m-+$('horn').value);$('staff').innerHTML=staff([m],m,spelling);if($('scrub')){$('scrub').max=seq.length-1;$('scrub').value=idx;$('progress').textContent=(idx+1)+' / '+seq.length}if(tab==='Scales'){selectScoreNote()}else if($('scaleStaff')){let nearby=tab==='Range'?seq.slice(Math.max(0,idx-4),Math.max(0,idx-4)+9):seq;$('scaleStaff').innerHTML=staff(nearby,m);$('scaleStaff').querySelectorAll('[data-midi]').forEach(g=>g.onclick=()=>{halt();idx=seq.indexOf(+g.dataset.midi);render()})}}
 function guide(){return '<details><summary>Key map guide · 22 touchpieces</summary><p>Facing the horn: left-hand auxiliary keys are on the right. Dashed outline marks the rear octave lever.</p>'+defs.map(d=>`<div class="guide"><svg viewBox="0 0 220 410">${diagram([d[0]])}</svg><div><strong>${d[3]}</strong><p class="gold">${d[4]}</p><p>${d[5]}</p></div></div>`).join('')+'</details>'}
-function render(){if(!seq.length)return;idx=Math.min(idx,seq.length-1);if(tab==='Fingerings'){$('pick').value=seq[idx];$('altrow').hidden=![70,82].includes(seq[idx]);if($('altrow').hidden){$('alt').checked=false;alternate=false}}draw(seq[idx]);if(tab==='Scales')return;let scroll=$('notes').scrollLeft;$('notes').innerHTML=(tab==='Range'?[]:seq).map((m,i)=>`<button data-i="${i}" class="${i===idx?'on':''}">${pitch(m).slice(0,-1)}<small>${pitch(m).slice(-1)}</small></button>`).join('');$('notes').querySelectorAll('button').forEach(b=>b.onclick=()=>{halt();idx=+b.dataset.i;render()});$('notes').scrollLeft=scroll;let active=$('notes').querySelector('.on');if(active){let strip=$('notes');if(active.offsetLeft<strip.scrollLeft||active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth)active.scrollIntoView({block:'nearest',inline:'center'})}} const samples=new Map();let voices=[],audioGeneration=0;function sound(m,click=false,accent=false,duration=.65,concertA=440){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();if(click){let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=accent?1500:850;g.gain.setValueAtTime(.1,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.07);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.08);return}let horn=+$('horn').value,n=m-horn,base=Math.round(n/3)*3,url=`audio/${horn}-${base}.mp3`;const generation=audioGeneration;let play=buf=>{if(generation!==audioGeneration)return;let v=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime;v.buffer=buf;v.playbackRate.value=(concertA/440)*2**((n-base)/12);v.connect(g).connect(ctx.destination);g.gain.setValueAtTime(.8,t);g.gain.setValueAtTime(.8,t+Math.max(.05,duration-.09));g.gain.linearRampToValueAtTime(0,t+duration);v.start();v.stop(t+duration);voices.push(v);v.onended=()=>voices=voices.filter(x=>x!==v)};if(samples.has(url))samples.get(url).then(play).catch(audioError);else{let q=fetch(url).then(r=>{if(!r.ok)throw Error('Missing sax audio');return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b));samples.set(url,q);q.then(play).catch(e=>{samples.delete(url);if(generation===audioGeneration)audioError(e)})}}catch(e){audioError(e)}}function audioError(e){$('error').textContent='Audio unavailable: '+e.message}function halt(){audioGeneration++;scalePlaying(false);clearTimeout(timer);timer=null;voices.forEach(v=>{try{v.stop()}catch(e){}});voices=[]}function cleanup(){halt();SongKey.close();Practice.close();Tuner.close();Listening.stop()}const tempo=()=>+($('bpm')?.value||60);function walk(){halt();if(!seq.length)return;scalePlaying(true);let dir=$('direction')?.value||'up',order=range(0,seq.length-1);if(dir==='down')order.reverse();if(dir==='both')order.push(...order.slice(0,-1).reverse());let j=0;function tick(){if(j===order.length){timer=null;scalePlaying(false);return}
-idx=order[j++];render();
-const beat=60000/Math.min(240,Math.max(30,tempo()));
-sound(seq[idx],false,false,Math.min(.65,beat*.0009));
-timer=setTimeout(tick,beat)}tick()}
+function render(){if(!seq.length)return;idx=Math.min(idx,seq.length-1);if(tab==='Fingerings'){$('pick').value=seq[idx];$('altrow').hidden=![70,82].includes(seq[idx]);if($('altrow').hidden){$('alt').checked=false;alternate=false}}draw(seq[idx]);if(tab==='Scales')return;let scroll=$('notes').scrollLeft;$('notes').innerHTML=(tab==='Range'?[]:seq).map((m,i)=>`<button data-i="${i}" class="${i===idx?'on':''}">${pitch(m).slice(0,-1)}<small>${pitch(m).slice(-1)}</small></button>`).join('');$('notes').querySelectorAll('button').forEach(b=>b.onclick=()=>{halt();idx=+b.dataset.i;render()});$('notes').scrollLeft=scroll;let active=$('notes').querySelector('.on');if(active){let strip=$('notes');if(active.offsetLeft<strip.scrollLeft||active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth)active.scrollIntoView({block:'nearest',inline:'center'})}}
+const samples=new Map();
+let voices=[],audioGeneration=0,phraseBus=null;
+function audioError(e){$('error').textContent='Audio unavailable: '+e.message}
+function resumeAudio(){
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+  return ctx.resume();
+}
+function sampleFor(m,concertA=440){
+  const horn=+$('horn').value,n=m-horn,base=Math.round(n/3)*3;
+  const url=`audio/${horn}-${base}.mp3`;
+  if(!samples.has(url)){
+    const loading=fetch(url).then(r=>{
+      if(!r.ok)throw Error('Missing sax audio');
+      return r.arrayBuffer();
+    }).then(bytes=>ctx.decodeAudioData(bytes)).catch(e=>{samples.delete(url);throw e});
+    samples.set(url,loading);
+  }
+  const rate=(concertA/440)*2**((n-base)/12);
+  return samples.get(url).then(buffer=>({buffer,rate}));
+}
+function voice({buffer,rate},output){
+  const source=ctx.createBufferSource(),gain=ctx.createGain();
+  source.buffer=buffer;
+  source.playbackRate.value=rate;
+  source.connect(gain).connect(output);
+  voices.push(source);
+  source.onended=()=>{voices=voices.filter(v=>v!==source)};
+  return {source,level:gain.gain};
+}
+async function sound(m,click=false,accent=false,duration=.65,concertA=440){
+  const generation=audioGeneration;
+  try{
+    const ready=resumeAudio();
+    if(click){
+      ready.catch(audioError);
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.frequency.value=accent?1500:850;
+      g.gain.setValueAtTime(.1,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.07);
+      o.connect(g).connect(ctx.destination);
+      o.start();o.stop(ctx.currentTime+.08);
+      return;
+    }
+    const [sample]=await Promise.all([sampleFor(m,concertA),ready]);
+    if(generation!==audioGeneration)return;
+    const {source,level}=voice(sample,ctx.destination),t=ctx.currentTime;
+    level.setValueAtTime(.8,t);
+    level.setValueAtTime(.8,t+Math.max(.05,duration-.09));
+    level.linearRampToValueAtTime(0,t+duration);
+    source.start(t);source.stop(t+duration);
+  }catch(e){if(generation===audioGeneration)audioError(e)}
+}
+function halt(){
+  audioGeneration++;
+  scalePlaying(false);
+  clearTimeout(timer);
+  timer=null;
+  // Soften an interrupted phrase, including notes already queued on the audio clock.
+  const end=phraseBus ? ctx.currentTime+.014 : 0;
+  if(phraseBus){
+    phraseBus.gain.setValueAtTime(1,ctx.currentTime);
+    phraseBus.gain.linearRampToValueAtTime(0,end);
+    phraseBus=null;
+  }
+  voices.forEach(v=>{try{v.stop(end)}catch{}});
+  voices=[];
+}
+function cleanup(){halt();SongKey.close();Practice.close();Tuner.close();Listening.stop()}
+const tempo=()=>+($('bpm')?.value||60);
+
+// Start the phrase with a natural attack. Subsequent notes enter on the
+// sustained part of the sample, with equal-power fades across each beat.
+function legatoNote(sample,bus,at,beat,first,last){
+  const {source,level}=voice(sample,bus);
+  const half=.022, start=first?at:at-half, boundary=at+beat;
+  const end=last?boundary:boundary+half;
+  if(first)level.setValueAtTime(.8,start);
+  else {
+    level.setValueAtTime(0,start);
+    level.linearRampToValueAtTime(.8*Math.SQRT1_2,at);
+    level.linearRampToValueAtTime(.8,at+half);
+  }
+  level.setValueAtTime(.8,last?end-Math.min(.18,beat*.45):boundary-half);
+  if(!last)level.linearRampToValueAtTime(.8*Math.SQRT1_2,boundary);
+  level.linearRampToValueAtTime(0,end);
+  source.start(start,first?0:.15);
+  source.stop(end);
+}
+async function playPhrase(notes,seconds,onNote,done){
+  const generation=audioGeneration;
+  timer=-1; // Stop remains available while the samples decode.
+  function fail(error){
+    if(generation!==audioGeneration)return;
+    halt();done();audioError(error);
+  }
+  try{
+    const ready=resumeAudio();
+    const [tones]=await Promise.all([Promise.all(notes.map(m=>sampleFor(m))),ready]);
+    if(generation!==audioGeneration)return;
+    const bus=phraseBus=ctx.createGain();
+    bus.connect(ctx.destination);
+    let next=0, at=ctx.currentTime+.035;
+    const cues=[];
+    // Schedule the next transition ahead of time. The UI follows the audio
+    // clock, so drawing a diagram never adds time to a beat.
+    function tick(){
+      if(generation!==audioGeneration)return;
+      try{
+        const now=ctx.currentTime;
+        if(next<tones.length && at-now<.16){
+          const beat=seconds();
+          at=Math.max(at,now+.025);
+          legatoNote(tones[next],bus,at,beat,next===0,next===tones.length-1);
+          cues.push({at,index:next++});
+          at+=beat;
+        }
+        while(cues.length && cues[0].at<=now)onNote(cues.shift().index);
+        if(next===tones.length && now>=at){
+          timer=null;phraseBus=null;bus.disconnect();done();return;
+        }
+        const deadline=cues[0]?.at??(next<tones.length?at-.15:at);
+        timer=setTimeout(tick,Math.max(5,Math.min(100,(deadline-now)*1000)));
+      }catch(error){fail(error)}
+    }
+    tick();
+  }catch(error){fail(error)}
+}
+function walk(){
+  halt();
+  if(!seq.length)return;
+  scalePlaying(true);
+  const dir=$('direction')?.value||'up',order=range(0,seq.length-1);
+  if(dir==='down')order.reverse();
+  if(dir==='both')order.push(...order.slice(0,-1).reverse());
+  playPhrase(order.map(i=>seq[i]),()=>60/Math.min(240,Math.max(30,tempo())),
+    i=>{idx=order[i];render()},()=>scalePlaying(false));
+}
 const rootSelect=()=>`<label>Root<select id="root">${opts(range(0,11),x=>N[x])}</select></label>`, scaleSelect=()=>`<label>Scale<select id="scale">${opts(Object.keys(patterns),type=>type==='Melodic minor (ascending)'?'Melodic minor ↑':type)}</select></label>`, pace=()=>`<label>BPM<input id="bpm" type="number" min="30" max="240" value="60"></label><label>Direction<select id="direction"><option value="up">Ascending</option><option value="down">Descending</option><option value="both">Up and down</option></select></label>`;
 function rangeError() {
   return +$('lo').value>+$('hi').value
@@ -838,4 +986,84 @@ window.addEventListener('pagehide',()=>{if(tab==='Tuner')Tuner.suspend();if(tab=
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tab==='Tuner')Tuner.suspend();if(tab==='Song Key')SongKey.suspend()}});
 
 if('serviceWorker' in navigator&&window.isSecureContext&&['http:','https:'].includes(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// Keep the display awake only while this page is visible. The system may
+// revoke a grant at any time, so the gold state follows the actual sentinel.
+(function setupScreenLock(){
+  const button=document.getElementById('keepAwake');
+  const status=document.getElementById('wakeStatus');
+  const storageKey='sax.keep-awake.v1';
+  let wanted=false, active=null, pending=false, version=0, timer;
+  function tell(message){
+    clearTimeout(timer);
+    status.textContent=message;
+    timer=setTimeout(()=>{status.textContent=''},4200);
+  }
+  function render(){
+    const held=!!active && !active.released;
+    button.setAttribute('aria-pressed',String(held));
+    button.setAttribute('aria-busy',String(pending));
+    button.title=held?'Screen stays on. Tap to allow sleep.':'Keep screen on';
+    button.querySelector('span').textContent=held?'Screen on':'Keep screen on';
+  }
+  function prefer(value){
+    wanted=value;
+    try{localStorage.setItem(storageKey,value?'1':'0')}catch{}
+  }
+  function suspend(){
+    version++;
+    pending=false;
+    const old=active;
+    active=null;
+    if(old && !old.released)old.release().catch(()=>{});
+    render();
+  }
+  function interrupted(){
+    if(document.hidden)return;
+    prefer(false);
+    render();
+    tell('Screen may sleep. Check power settings and tap the sun to retry.');
+  }
+  async function acquire(){
+    if(!wanted || active || pending || document.hidden)return;
+    const token=++version;
+    pending=true;
+    render();
+    try{
+      const lock=await navigator.wakeLock.request('screen');
+      if(token!==version || document.hidden){
+        await lock.release();
+        return;
+      }
+      pending=false;
+      if(lock.released)return interrupted();
+      active=lock;
+      lock.addEventListener('release',()=>{
+        if(active!==lock)return;
+        active=null;
+        render();
+        interrupted();
+      },{once:true});
+      render();
+      tell('Screen stays on while Sax Studio is visible.');
+    }catch{
+      if(token!==version)return;
+      pending=false;
+      interrupted();
+    }
+  }
+  if(!navigator.wakeLock?.request){
+    button.onclick=()=>tell('Keep screen on is unavailable here. Try an updated browser over HTTPS.');
+    return;
+  }
+  try{wanted=localStorage.getItem(storageKey)==='1'}catch{}
+  button.onclick=()=>{
+    prefer(!wanted);
+    if(wanted)acquire();
+    else {suspend();tell('Normal screen sleep restored.')}
+  };
+  document.addEventListener('visibilitychange',()=>document.hidden?suspend():acquire());
+  window.addEventListener('pagehide',suspend);
+  window.addEventListener('pageshow',acquire);
+  acquire();
+})();
 </script></body></html>

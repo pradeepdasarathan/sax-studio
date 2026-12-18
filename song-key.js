@@ -104,7 +104,6 @@ const SongKey = (() => {
     const message=msg=>{$('skMessage').textContent=msg};
     const liveHelp='Play music near the mic, or tap a key. Major is outside, minor inside.';
     function stopScale(){
-      clearTimeout(playback);
       playback=null;
       halt();
       $('skPlay').textContent='▶ Play scale';
@@ -308,16 +307,12 @@ const SongKey = (() => {
       if(playback!==null){stopScale();return}
       stop();
       const tiles=room.querySelectorAll('[data-written]');
-      let i=0;
+      playback=true;
       $('skPlay').textContent='■ Stop scale';
-      function tick(){
+      playPhrase(Array.from(tiles,b=>+b.dataset.written),()=>.675,i=>{
         tiles[i-1]?.classList.remove('sk-playing');
-        if(i===tiles.length){stopScale();return}
         tiles[i].classList.add('sk-playing');
-        sound(+tiles[i++].dataset.written);
-        playback=setTimeout(tick,675);
-      }
-      tick();
+      },stopScale);
     }
     function windows(){
       room.querySelectorAll('[data-window]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.window===windowSize)));

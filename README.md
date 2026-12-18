@@ -2,6 +2,18 @@
 
 Song Key combines microphone-based key estimation and the manual Key Finder. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
 
+## Connected playback
+
+Walk in Fingerings and Range, Play scale in Scales, and Song Key scale playback use a legato phrase. The first note has a natural attack. Later notes use the sustained sound of the selected instrument, with a 44 ms crossfade centered on the beat and a gradual release on the final note. The player preloads each required sample once and uses the Web Audio clock for note changes and diagram cues. Stop cancels pending playback and fades out active notes. Single-note references, the tuner, metronome and graded practice exercises keep their own timing. The sample library and licenses are unchanged.
+
+Run `node tests/legato.cjs` to exercise the sample assignments, timing, directions and cancellation with a simulated audio clock. Listen on a real device to check the result.
+
+## Keep the screen on
+
+Tap the sun beside the instrument in any section. Gold means the browser granted a screen wake lock. Tap again to allow normal sleep. The preference is saved locally for this site and browser under `sax.keep-awake.v1` and is off initially. Sax Studio releases the lock in the background and asks for it again on return. A visible interruption or denial turns the control off and displays a retry message. The browser or device can refuse the request to conserve power. This does not change system Auto-Lock settings.
+
+Use HTTPS or localhost. For a Home Screen web app on iPhone or iPad, use iOS or iPadOS 18.4 or newer ([WebKit release notes](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/)). Run `node tests/screen-awake.cjs` for lifecycle checks. For a physical test, leave a scale visible past the normal idle timeout, switch apps and return, then check the gold sun and turn it off.
+
 ## Song Key
 
 Open [Song Key](http://127.0.0.1:4173/sax-studio/#song-key) on the computer running the preview. Choose Try demo for a silent G major progression. For real music, choose Listen, allow microphone access and play music aloud nearby. Keep Sax Studio visible. A separate speaker or second device is useful. The app receives only microphone input and does not read a YouTube stream, link or another app’s audio.
