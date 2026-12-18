@@ -1,2 +1,36 @@
-# sax-studio
-sax-studio
+# Sax Studio 3.5
+
+Local review build combining the 3.4 Live Coach and 3.5 Practice work. The earlier Scale at a Glance, desktop layout and Range → Find a note changes are included. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
+
+## Try the app
+
+Serve the folder over HTTPS or a loopback web server. The review ZIP includes a Mac launcher and a Python 3 server. With the ZIP extracted, run the launcher in the parent directory or run `python3 local_server.py` there. Open [Practice](http://127.0.0.1:4173/sax-studio/#practice). The server binds only to the current machine. For GitHub Pages, the static files in this folder use relative paths. No build, remote API or account is needed. The service worker needs to finish installing online before offline use.
+
+## Practice
+
+- Today offers 5, 10, 15, 30 and 45 minute routines. The default is 15 minutes. One complete round checks off an exercise. Times are suggested practice allocations. Enable repeat rounds for a playing exercise to fill its remaining allocation. The last round finishes in full. The count-in is extra. The quiz runs for ten questions. A completed exercise can be repeated at any time.
+- Today looks at the last eight microphone rounds in eligible routine exercises from previous days. It uses the latest take per exercise and brings the lowest in-tune result under 80% to the front. This simple rule is a suggestion. All exercises remain available.
+- Exercises includes long tones, register changes, a fingering quiz, echoes, scales and short phrases. Scales → Practice scale sends the selected written sequence, spelling, direction and tempo to the coach. Practice tempo runs from 30 to 180 bpm.
+- Wait for me advances after a sustained match. A wrong pitch shows the detected note and waits. Skip note leaves the target ungraded. The report measures the final hold. In time advances on the beat after a four-click count-in. Play along demonstrates each note and then gives you a turn with the mic off. Headphones reduce sound leaking into the mic in listening exercises.
+- Tap a result for the expected fingering, note changes, sound and pitch graph. Practice this part reopens the note with its neighbors at a slower tempo. Progress shows per-note in-tune counts over up to 20 live rounds. Tap a note there for a long-tone drill.
+
+## Measurements and privacy
+
+The tuner and coach share a local time-domain pitch estimator in listening.js. It uses a normalized difference function, a local minimum and fractional-lag interpolation. The app requests audio input only after a microphone action. Stop, navigation, instrument changes and hiding the page release the stream. Late permission grants are discarded. Free tuning is ungraded.
+
+- Play one note at a time. The estimator assumes A4 = 440 Hz and transposes concert pitch into written notes for the selected instrument. For B♭ tenor, written G4 sounds concert F3.
+- In time evaluates the longest stable pitch run in each note window. At least three readings over 60 ms are needed. Unknown notes are excluded from accuracy, and an entirely unclear take is discarded. Partial results do not finish a routine item.
+- A correct note matches the nearest written semitone. In tune also requires the median offset within 20 cents. The shaded band in the graph marks this tolerance. The report trace is relative to the detected note. Hold and pitch variation summarize correct pitches only. Variation measures deviation around each note’s median in cents.
+- The time to first stable pitch includes device latency, analysis and a short guard interval. It cannot establish an exact attack time or distinguish early starts. The app does not infer finger placement, breath pressure or embouchure from audio.
+- This is a practice aid. Results can vary with room noise, strong harmonics, microphone processing and vibrato. Validate on a physical sax before relying on the numbers.
+- No recordings are saved or uploaded. The last 300 round summaries per instrument and the chosen routine length are kept in localStorage for this browser and origin. Clearing browser data clears history. Ungraded play-alongs log guided time separately from microphone accuracy. Count-ins are excluded. Listening and rest intervals count toward guided time. Wait mode credits up to the written length for each turn. Quiz time covers the questions. Interrupted rounds do not count.
+
+## Maintenance
+
+Keep index.html, practice.css, practice.js, listening.js, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
+
+Run `node tests/practice.cjs` for the signal and scoring checks. For release testing, try a direct mic start and a denied permission, Stop before granting, and switching instruments while listening. Check low notes on tenor and baritone, octave crossings, and the highest soprano notes. Compare an installed home-screen launch on iPhone with Safari on iPad and Mac. Reopen offline after one online installation and test each instrument. Simulated audio and desktop browser tests do not replace those physical checks.
+
+## Audio credits
+
+The existing 46 saxophone MP3s and the TimGM6mb.sf2 SoundFont are unchanged. The included [upstream notice](audio/NOTICE.txt) credits Tim Brechbill and David Bolton and lists GPL version 2 for the SoundFont. The [license text](audio/LICENSE.txt) and the [SoundFont](audio/TimGM6mb.sf2) remain in the source package. The project describes the samples as TimGM6mb-derived. The original MP3 rendering recipe is unavailable. Playback uses the selected horn's samples, pitch-shifted to the desired concert note. Oscillators are used only for metronome clicks.

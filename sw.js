@@ -1,1 +1,38 @@
-const CACHE='sax-studio-v3.3';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./audio/14-45.mp3','./audio/14-48.mp3','./audio/14-51.mp3','./audio/14-54.mp3','./audio/14-57.mp3','./audio/14-60.mp3','./audio/14-63.mp3','./audio/14-66.mp3','./audio/14-69.mp3','./audio/14-72.mp3','./audio/14-75.mp3','./audio/2-57.mp3','./audio/2-60.mp3','./audio/2-63.mp3','./audio/2-66.mp3','./audio/2-69.mp3','./audio/2-72.mp3','./audio/2-75.mp3','./audio/2-78.mp3','./audio/2-81.mp3','./audio/2-84.mp3','./audio/2-87.mp3','./audio/21-36.mp3','./audio/21-39.mp3','./audio/21-42.mp3','./audio/21-45.mp3','./audio/21-48.mp3','./audio/21-51.mp3','./audio/21-54.mp3','./audio/21-57.mp3','./audio/21-60.mp3','./audio/21-63.mp3','./audio/21-66.mp3','./audio/21-69.mp3','./audio/9-48.mp3','./audio/9-51.mp3','./audio/9-54.mp3','./audio/9-57.mp3','./audio/9-60.mp3','./audio/9-63.mp3','./audio/9-66.mp3','./audio/9-69.mp3','./audio/9-72.mp3','./audio/9-75.mp3','./audio/9-78.mp3','./audio/9-81.mp3'])).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('sax-studio-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(fetch(e.request).catch(()=>caches.match(e.request).then(r=>r|| (e.request.mode==='navigate'?caches.match('./index.html'):Response.error()))))});
+// Bump the release whenever a shell file or a sample changes.
+const CACHE='sax-studio-v3.5-practice-2';
+const SHELL=['./','./index.html','./practice.js','./practice.css','./listening.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const AUDIO=[];
+for(const [horn,lo,hi] of [[14,45,75],[2,57,87],[9,48,81],[21,36,69]]) {
+  for(let m=lo;m<=hi;m+=3) AUDIO.push('./audio/'+horn+'-'+m+'.mp3');
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  await cache.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})));
+  // A missing sample should not prevent the app shell from working offline.
+  for(let i=0;i<AUDIO.length;i+=6) {
+    await Promise.allSettled(AUDIO.slice(i,i+6).map(url=>cache.add(url)));
+  }
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  await Promise.all((await caches.keys()).filter(k=>k.startsWith('sax-studio-')&&k!==CACHE).map(k=>caches.delete(k)));
+  await self.clients.claim();
+})()));
+const samples=new Set(AUDIO.map(file=>new URL(file,self.location.href).href));
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(req);
+    if(samples.has(req.url)&&cached)return cached;
+    try {
+      const response=await fetch(req);
+      if(response.ok && samples.has(req.url))await cache.put(req,response.clone()).catch(()=>{});
+      if(response.status>=500 && cached)return cached;
+      return response;
+    } catch {
+      return cached || (req.mode==='navigate' && await cache.match('./index.html')) || Response.error();
+    }
+  })());
+});
