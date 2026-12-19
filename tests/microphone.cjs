@@ -39,7 +39,7 @@ const meter=mic.levelMeter('test');
   let value,error;
   const start=options=>mic.start(meter.show,x=>value=x,msg=>error=msg,{meter,...options});
   request=({audio})=>{
-    assert.equal(audio.echoCancellation,false);
+    assert.equal(audio,true);
     return stream(first);
   };
   await start();
@@ -66,7 +66,7 @@ const meter=mic.levelMeter('test');
     assert.equal(audio,true);
     return stream(second);
   };
-  await start({retry:true,spectrum:true});
+  await start({spectrum:true});
   assert.equal(first.readyState,'ended');
   assert.equal(original.state,'closed');
   assert.notEqual(original,env.ctx);
@@ -82,6 +82,19 @@ const meter=mic.levelMeter('test');
   second.onended();
   assert.match(error,/disconnected/);
   assert.equal(frame,null);
+  // Returning from Key Finder to Live Coach should also open a fresh input.
+  const prior=env.ctx,coach=track();
+  request=({audio})=>{
+    assert.equal(audio,true);
+    return stream(coach);
+  };
+  await start();
+  assert.equal(prior.state,'closed');
+  assert.notEqual(env.ctx,prior);
+  frame(3200);
+  assert(Math.abs(value.hz-220)<1);
+  mic.stop();
+  assert.equal(coach.readyState,'ended');
   let grant;
   request=()=>new Promise(resolve=>grant=resolve);
   const pending=start();
