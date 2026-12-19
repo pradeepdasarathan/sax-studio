@@ -172,7 +172,8 @@ const SongKey = (() => {
     function render(){
       const matches=result?.matches||[];
       const automatic=source==='Estimate'||source==='Demo';
-      const confidence=same(key,matches[0]) ? result.confidence+'% confidence' : 'Comparing…';
+      const holding=automatic && key && !same(key,matches[0]);
+      const confidence=holding?'Last match':result?.confidence+'% confidence';
       const hearing=mode==='mic' && !key && result?.loud!=null;
       room.classList.toggle('sk-hearing',hearing);
       $('skRoot').textContent=key?short(key):hearing?N[result.loud]:'?';
@@ -204,6 +205,7 @@ const SongKey = (() => {
       }else $('skMatches').innerHTML='<p>Listen for a few chords to compare possible keys.</p>';
       renderChart();
       if(!key)$('skRelation').textContent='Listen to a song or select its concert key.';
+      else if(holding)$('skRelation').textContent='Showing the last stable key.';
       else if(automatic && result?.home!=null)
         $('skRelation').textContent='Possible home note · concert '+N[result.home]+'. Compare the relative key.';
       else $('skRelation').textContent='Relative key · Same notes, different home note';
@@ -249,10 +251,9 @@ const SongKey = (() => {
           source=mode==='demo'?'Demo':'Estimate';
         }
       } else {
+        // A gap breaks the candidate streak, not the last confirmed chart.
         pending=null;
         wins=0;
-        key=previous=null;
-        source='';
       }
       if(mode==='demo')say('Silent demo · Simulated chords in G major.');
       else if(issue)say(issue);
@@ -260,7 +261,8 @@ const SongKey = (() => {
       else if(now-lastSound>1300)say(inputState==='Quiet'?'Very quiet. Move closer to the music.':'Sound detected. Play a clear melody or a few chords.');
       else if(next.heard.length>=10)say('Many notes overlap. Try a clearer melody or a shorter section.');
       else if(!key)say('Listening for more notes and chords…');
-      else if(!same(key,best)||next.confidence<65)say('Several keys fit. Try another phrase or choose a match.');
+      else if(!same(key,best))say('Keeping '+title(key)+' while listening for a new key.');
+      else if(next.confidence<65)say('Several keys fit. Try another phrase or choose a match.');
       else say('Likely '+title(key)+'. Tap Stop to keep this result.');
       render();
     }
@@ -365,7 +367,7 @@ const SongKey = (() => {
         windows();
         if(mode==='mic'){
           compute=SongAnalysis.stream(windowSize);
-          result=key=previous=null;pending=null;wins=0;source='';
+          result=null;pending=null;wins=0;
           say('New listening window · Play a few chords.');
           render();
         }else if(mode==='demo')start(true);
