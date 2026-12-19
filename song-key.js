@@ -264,7 +264,7 @@ const SongKey = (() => {
       else say('Likely '+title(key)+'. Tap Stop to keep this result.');
       render();
     }
-    function start(demo,retry=false) {
+    function start(demo) {
       reset();
       mode=demo?'demo':'mic';
       compute=demo?SongAnalysis.session(windowSize):SongAnalysis.stream(windowSize);
@@ -297,7 +297,7 @@ const SongKey = (() => {
         stop(msg);
         $('skListen').hidden=true;
         $('skRetry').hidden=false;
-      },{spectrum:true,retry,meter});
+      },{spectrum:true,meter});
     }
     function switchPage(to){
       if(page!==to)stop();
@@ -394,7 +394,7 @@ const SongKey = (() => {
     };
     $('skReset').onclick=reset;
     $('skListen').onclick=()=>mode?stop():start(false);
-    $('skRetry').onclick=()=>start(false,true);
+    $('skRetry').onclick=()=>start(false);
     $('skDemo').onclick=()=>start(true);
     $('skPlay').onclick=play;
     $('skPractice').onclick=()=>openScale('practice');

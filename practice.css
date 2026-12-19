@@ -72,6 +72,13 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .pc-work:has(#pcRun:not([hidden])) .pc-strip .pc-keys {height:55px}
 .pc-work:has(#pcRun:not([hidden])) .pc-strip button:not([aria-pressed=true]) {opacity:.68}
 #pcRun {text-align:center;padding:20px 0}
+#pcInput {margin:10px auto 0;max-width:440px}
+#pcRetry {color:var(--pc-gold);border-color:#796443}
+#pcRun .pc-actions button {padding-inline:5px}
+@media(max-width:360px) {
+  #studio #pcRun .pc-actions button {font-size:14px;padding-inline:2px}
+  #pcInput {margin-top:5px}
+}
 #studio #pcRun #pcPhase {font-size:clamp(30px,2.75vw,42px)}
 #pcDots {display:flex;gap:9px;justify-content:center;margin:19px 0}
 #pcDots i {display:block;height:7px;width:40px;border-radius:5px;background:#344260}

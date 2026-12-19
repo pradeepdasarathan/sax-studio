@@ -105,7 +105,7 @@ const Listening = (() => {
     stream?.getTracks().forEach(t => {t.onended = null; t.stop()});
     stream = source = null;
   }
-  async function start(ready, update, failed, {spectrum = false, retry = false, meter} = {}) {
+  async function start(ready, update, failed, {spectrum = false, meter} = {}) {
     stop();
     const token = generation;
     const fail = message => {
@@ -115,17 +115,13 @@ const Listening = (() => {
     };
     try {
       if (!navigator.mediaDevices?.getUserMedia) return fail('Open Sax Studio on localhost or HTTPS to use the microphone.');
-      // Retry from the tap itself so the new audio context has user activation.
-      if (ctx && (retry || ctx.state === 'closed')) {
-        if (ctx.state !== 'closed') ctx.close().catch(()=>{});
-        ctx = null;
-      }
-      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      // First tap and Retry share the input path that worked on iPad.
+      // A previous playback context may still be tied to a different audio route.
+      if (ctx && ctx.state !== 'closed') ctx.close().catch(()=>{});
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
       // Request both while the Start button still has user activation.
       ctx.resume().catch(()=>fail('Audio could not start. Please try again.'));
-      const input = await navigator.mediaDevices.getUserMedia({audio:retry ? true : {
-        echoCancellation:false, noiseSuppression:false, autoGainControl:false
-      }});
+      const input = await navigator.mediaDevices.getUserMedia({audio:true});
       if (token !== generation) {
         input.getTracks().forEach(t => t.stop());
         return;

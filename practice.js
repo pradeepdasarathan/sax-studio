@@ -287,7 +287,8 @@ const Practice = (() => {
         action('begin',mode==='guide'?'Start play-along':'Start microphone','on pc-primary')+
         '<small>'+(mode==='guide'?'Ungraded practice':'Pitch estimates only. Audio stays on this device and is never saved.')+'</small></div>'+
         '<div hidden id="pcRun"><h3 id="pcPhase" role="status"></h3><div id="pcDots"></div><div id="pcRead"></div><div id="pcPlot"></div>'+
-        '<p id="pcCue"></p><div class="pc-actions">'+action('skip','Skip note')+action('stop','Stop','on')+'</div></div></div></div>','setup',!keepPosition);
+        '<p id="pcCue"></p><div class="mic-input" id="pcInput" hidden></div>'+
+        '<div class="pc-actions">'+action('skip','Skip note')+'<button id="pcRetry" hidden>Retry mic</button>'+action('stop','Stop','on')+'</div></div></div></div>','setup',!keepPosition);
       previewState(false);
       root.querySelector('[data-do="staff"]').setAttribute('aria-expanded',String(notation));
       if(d.type){
@@ -334,7 +335,9 @@ const Practice = (() => {
       let rounds=0, used=0;
       const beat=60000/bpm, duration=d.beats*beat, echo=d.icon==='ear', free=mode==='guide';
       const nextPhase=()=>free||echo?'listen':'play';
-      cancel=()=>{cancelAnimationFrame(frame);skip.onclick=null};
+      const retry=$('pcRetry');
+      const meter=free?null:Listening.levelMeter('pc');
+      cancel=()=>{cancelAnimationFrame(frame);skip.onclick=retry.onclick=null};
       function enter(key,now) {
         state=key;
         lastBeat=-1;
@@ -428,7 +431,9 @@ const Practice = (() => {
           reading.textContent=pitch(Math.round(written))+' · '+(matched?(Math.abs(cents)<=20?'In tune':cents<0?'Flat':'Sharp')+' '+signed(cents)+'¢':'Aim for '+name(d,index));
           reading.className=matched&&Math.abs(cents)<=20?'pc-good':'pc-alert';
         } else {
-          reading.textContent='Listening…'; reading.className='';
+          reading.textContent=meter.state==='Paused'?'Mic paused':meter.state==='No signal'?'No sound received':
+            meter.state==='Quiet'?'Move closer to the mic':'Listening…';
+          reading.className='';
         }
         if(mode==='wait') {
           if(lastMatch!==null && now-lastMatch>110) {
@@ -464,7 +469,30 @@ const Practice = (() => {
         const loop=now=>{tick(null,now); if(active) frame=requestAnimationFrame(loop)};
         frame=requestAnimationFrame(loop);
         sound(0,true,true);lastBeat=0;dots(4,0);
-      } else Listening.start(ready,tick,message=>{stop();setup(message)});
+      } else {
+        // Repeat only the current target. Completed notes and rounds stay intact.
+        function connect() {
+          const resting=state==='rest';
+          if(state) {
+            halt();
+            meter.hide();
+            skip.hidden=retry.hidden=true;
+            phase.textContent='Reconnecting…';
+            reading.textContent=cue.textContent=graph.textContent='';
+            $('pcDots').replaceChildren();
+            delete $('pcDots').dataset.key;
+          }
+          Listening.start(()=>{
+            meter.show();
+            retry.hidden=false;
+            // A note is already scored when its rest begins. Never score it twice.
+            if(resting)enter('rest',performance.now());
+            else ready();
+          },tick,message=>{stop();setup(message)},{meter});
+        }
+        retry.onclick=connect;
+        connect();
+      }
     }
     function after() {
       const next=guided && plan.find(x=>!done(x.id)&&x.id!==d.id);

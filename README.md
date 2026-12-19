@@ -24,13 +24,13 @@ Tap the sun beside the instrument in any section. Gold means the browser granted
 
 Use HTTPS or localhost. For a Home Screen web app on iPhone or iPad, use iOS or iPadOS 18.4 or newer ([WebKit release notes](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/)). Run `node tests/screen-awake.cjs` for lifecycle checks. For a physical test, leave a scale visible past the normal idle timeout, switch apps and return, then check the gold sun and turn it off.
 
-## Microphone input in Tuner and Key Finder
+## Microphone input in Tuner, Key Finder and Live Coach
 
-After you allow microphone access, **Mic level** shows input before pitch and key detection. **Quiet** means a weak signal is reaching the app. **Active** can include room noise. For **No signal** or **Paused**, tap **Retry mic** to release the previous input and reconnect with the browser’s default audio settings. Retrying starts a fresh scan or tuning session. If permission was denied, allow microphone access in site settings first.
+Each microphone start opens a fresh connection using the browser’s default input settings. After you allow microphone access, **Mic level** shows input before pitch and key detection. **Quiet** means a weak signal is reaching the app. **Active** can include room noise. For **No signal** or **Paused**, tap **Retry mic** to release the previous input and reconnect with the browser’s default audio settings. Retrying starts a fresh scan or tuning session. In Live Coach, Retry mic repeats the current target after a count-in and keeps the earlier notes in the round. During a rest it repeats the rest. Play along leaves the microphone off. If permission was denied, allow microphone access in site settings first.
 
 In Key Finder, a teal **Note heard** shows a prominent concert note while the app listens for a key. One sustained note can move the meter without establishing a major or minor key. Play a few chords or a clear melody to see a key estimate in gold.
 
-Run `node tests/microphone.cjs` for simulated input and recovery checks. On iPhone and iPad, check Safari and the installed app separately. Start with a quiet room, hum a steady note in Tuner, then use music from a nearby speaker in Key Finder. Check Retry, Stop and switching tabs. No microphone audio is saved.
+Run `node tests/microphone.cjs` for simulated input and recovery checks. On iPhone and iPad, check Safari and the installed app separately. Start with a quiet room, hum a steady note in Tuner, try Wait for me and In time in Practice, then use music from a nearby speaker in Key Finder. Check Retry, Stop and switching tabs. No microphone audio is saved.
 
 ## Key Finder
 
