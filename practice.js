@@ -743,7 +743,7 @@ const Practice = (() => {
         if(state!=='play'||free) return;
         // Ignore the previous sound at the boundary of a listening or click cue.
         const valid=sample && sample.confidence>=.81 && t>=55;
-        const m=d.notes[index], written=valid?sample.midi+horn:null;
+        const m=d.notes[index], written=valid?sample.midi-Tuning.offset+horn:null;
         const matched=valid && Math.round(written)===m;
         if(valid) {
           PracticeTracker.note(written,now,m);

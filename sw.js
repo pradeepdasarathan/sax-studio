@@ -1,5 +1,5 @@
 // Bump the release whenever a shell file or a sample changes.
-const CACHE='sax-studio-v3.8-daily-mix-1';
+const CACHE='sax-studio-v3.8-pitch-match-1';
 const SHELL=['./','./index.html','./practice.js','./practice.css','./tracking.js','./dashboard.js','./tracking.css','./listening.js','./song-key.js','./song-analysis.js','./song-key.css','./tuner.js','./tuner.css','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const AUDIO=[];
 for(const [horn,lo,hi] of [[14,45,75],[2,57,87],[9,48,81],[21,36,69]]) {

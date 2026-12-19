@@ -3,11 +3,11 @@ const SongAnalysis = (() => {
   const empty=()=>Array(12).fill(0);
   const sum=a=>a.reduce((s,x)=>s+x,0);
   const normalize=a=>{const total=sum(a);return a.map(x=>total?x/total:0)};
-  const midi=hz=>69+12*Math.log2(hz/440);
+  const midi=(hz,a)=>69+12*Math.log2(hz/a);
 
   // Keep resolved peaks, interpolate between FFT bins, and discount the
   // upper partials of stronger, lower tones. Use a separate bass estimate.
-  function spectrum(db, spacing, live=false) {
+  function spectrum(db, spacing, live=false, concertA=440) {
     const peaks=[];
     for(let i=Math.max(1,Math.ceil(55/spacing));i<Math.min(db.length-1,1800/spacing);i++){
       const [a,b,c]=[db[i-1],db[i],db[i+1]];
@@ -58,11 +58,11 @@ const SongAnalysis = (() => {
       frequencies=resolved.slice(0,6).map(p=>p.hz);
       if(resolved.length===1)selected=resolved;
     }
-    // Estimate the common offset from A440 on a circular semitone scale.
+    // Estimate the common offset from concert A on a circular semitone scale.
     // Avoid forcing a correction onto percussion or poorly resolved pitches.
     let x=0,y=0,total=0;
     for(const p of selected){
-      p.m=midi(p.hz);
+      p.m=midi(p.hz,concertA);
       p.energy=10**((p.db-top)/26);
       x+=p.energy*Math.cos(2*Math.PI*p.m);
       y+=p.energy*Math.sin(2*Math.PI*p.m);
@@ -136,11 +136,11 @@ const SongAnalysis = (() => {
   }
   // Two consecutive FFTs must support a pitch. A single strong transient
   // remains silent. Use the geometric mean so isolated peaks fade quickly.
-  function stream(seconds){
+  function stream(seconds,concertA=440){
     const scan=session(seconds);
     let last=null,time=-Infinity,active=-Infinity,stable=[];
     return (db,now,spacing)=>{
-      const raw=spectrum(db,spacing,true);
+      const raw=spectrum(db,spacing,true,concertA);
       let frame=null;
       if(raw && last && now-time<400){
         const shared=raw.notes.map((n,i)=>Math.sqrt(n*last.notes[i]));

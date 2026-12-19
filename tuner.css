@@ -19,7 +19,7 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 .tu-head {gap:14px;margin-bottom:var(--tu-gap)}
 #tuStatus {display:flex;align-items:center;gap:7px;font-size:14px;color:var(--tu-sub);font-weight:550}
 #tuStatus::before {content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-#tunerRoom[data-mode="live"] #tuStatus {color:var(--tu-mint)}
+#tunerRoom:is([data-mode="live"],[data-mode="match"]) #tuStatus {color:var(--tu-mint)}
 #tunerRoom[data-mode="demo"] #tuStatus {color:var(--pc-gold)}
 .tu-a {margin-left:auto;border:1px solid var(--tu-edge);border-radius:14px;background:#131c36;font-size:14px;font-weight:600}
 #tunerRoom .tu-a button,.tu-step button {border:0;background:none;color:var(--tu-sub);font-size:21px;width:44px;padding:0}
@@ -71,8 +71,8 @@ button.mic-stop::before {
 #tuRetry {flex:1;font-weight:650;color:var(--pc-gold);border-color:#796443}
 #tunerRoom[data-mode="idle"] #tuRetry {background:var(--pc-gold);color:#10172c}
 @media(max-width:739px) {
-  #tunerRoom[data-mode="live"] .tu-wheel {max-width:40vh}
-  #tunerRoom[data-mode="live"] #tuHint {margin-block:6px}
+  #tunerRoom:is([data-mode="live"],[data-mode="match"]) .tu-wheel {max-width:40vh}
+  #tunerRoom:is([data-mode="live"],[data-mode="match"]) #tuHint {margin-block:6px}
 }
 .tu-scale strong {color:var(--tu-color);font-size:21px}
 .tu-track {position:relative;height:10px;border-radius:9px;margin:12px 5px 8px;background:linear-gradient(90deg,#6995c7,#384969 37%,#384969 63%,#c77b6e)}
@@ -262,4 +262,17 @@ button.mic-stop::before {
   #tuDiagram {height:clamp(233px,29vh,376px)}
   #tuNote {font-size:var(--heading)}
   #tuHelp,.tu-foot {font-size:var(--reading)}
+}
+
+/* Keep free tuning and matching in one row. The demo is a secondary action. */
+#tuMatch {color:var(--tu-mint);border-color:#396965;background:#163339}
+#tunerRoom .tu-actions button {padding-inline:clamp(5px,1vw,12px)}
+#tunerRoom #tuDemo {background:none;border:none;color:var(--pc-gold);font-size:inherit;padding:0 4px;min-height:44px}
+@media (min-width:740px) and (orientation:portrait) and (max-width:999px) {
+  #tunerRoom .tu-actions {flex-wrap:nowrap;gap:6px}
+  #tunerRoom .tu-actions button {font-size:clamp(15px,1.9vw,18px);padding-inline:6px}
+  #tunerRoom .tu-actions .tu-long {display:none}
+}
+@media(max-width:370px) {
+  #tunerRoom .tu-actions #mic svg {display:none}
 }

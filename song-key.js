@@ -294,7 +294,7 @@ const SongKey = (() => {
     function start(demo) {
       reset();
       mode=demo?'demo':'mic';
-      compute=demo?SongAnalysis.session(windowSize):SongAnalysis.stream(windowSize);
+      compute=demo?SongAnalysis.session(windowSize):SongAnalysis.stream(windowSize,Tuning.a);
       lastSound=performance.now();
       lastUpdate=-Infinity;
       wins=0;pending=null;
@@ -390,7 +390,7 @@ const SongKey = (() => {
         windowSize=+d.window;
         windows();
         if(mode==='mic'){
-          compute=SongAnalysis.stream(windowSize);
+          compute=SongAnalysis.stream(windowSize,Tuning.a);
           result=null;pending=null;wins=0;
           say('New listening window · Play a few chords.');
           render();

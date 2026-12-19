@@ -644,14 +644,29 @@ function draw(m){let f=fing(m);$('keys').innerHTML=diagram(f);showFingers(f);$('
 function guide(){return '<details><summary>Key map guide · 22 touchpieces</summary><p>Facing the horn: left-hand auxiliary keys are on the right. Dashed outline marks the rear octave lever.</p>'+defs.map(d=>`<div class="guide"><svg viewBox="0 0 220 410">${diagram([d[0]])}</svg><div><strong>${d[3]}</strong><p class="gold">${d[4]}</p><p>${d[5]}</p></div></div>`).join('')+'</details>'}
 function render(){if(!seq.length)return;idx=Math.min(idx,seq.length-1);if(tab==='Fingerings'){$('pick').value=seq[idx];$('altrow').hidden=![70,82].includes(seq[idx]);if($('altrow').hidden){$('alt').checked=false;alternate=false}}draw(seq[idx]);if(tab==='Scales')return;let scroll=$('notes').scrollLeft;$('notes').innerHTML=(tab==='Range'?[]:seq).map((m,i)=>`<button data-i="${i}" aria-pressed="${i===idx}" class="${i===idx?'on':''}">${pitch(m).slice(0,-1)}<small>${pitch(m).slice(-1)}</small></button>`).join('');$('notes').querySelectorAll('button').forEach(b=>b.onclick=()=>{halt();idx=+b.dataset.i;render()});$('notes').scrollLeft=scroll;let active=$('notes').querySelector('.on');if(active){let strip=$('notes');if(active.offsetLeft<strip.scrollLeft||active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth)active.scrollIntoView({block:'nearest',inline:'center'})}}
 const samples=new Map();
+// One session-wide tuning reference. Detectors report raw MIDI relative to 440.
+const Tuning={
+  a:440,
+  get offset(){return 12*Math.log2(this.a/440)}
+};
+// Measured cents above each MP3's nominal concert pitch, every third semitone.
+// Correct the steady portion at playback, retaining the original attack and tone.
+const sampleOffsets={
+  14:{first:45,cents:[3.42,3.37,3.75,3.46,3.49,2.46,2.30,3.17,3.30,2.76,2.77]},
+  9:{first:48,cents:[2.61,5.47,2.88,2.32,-4.53,3.39,2.13,-4.03,0.86,6.01,1.61,-1.27]},
+  2:{first:57,cents:[-2.00,1.16,-2.49,-1.72,-1.54,-0.24,1.09,0.19,2.22,0.69,0.54]},
+  21:{first:36,cents:[22.89,23.26,4.87,2.87,2.65,11.14,-1.19,3.84,4.10,-0.63,3.14,3.16]}
+};
 let voices=[],audioGeneration=0,phraseBus=null;
 function audioError(e){$('error').textContent='Audio unavailable: '+e.message}
 function resumeAudio(){
   ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
   return ctx.resume();
 }
-function sampleFor(m,concertA=440){
-  const horn=+$('horn').value,n=m-horn,base=Math.round(n/3)*3;
+function sampleFor(m){
+  const horn=+$('horn').value,n=m-horn;
+  // Alto 81 wanders by over 15 cents during a hold. Extend the steadier 78.
+  const nearest=Math.round(n/3)*3, base=horn===9 && nearest===81?78:nearest;
   const url=`audio/${horn}-${base}.mp3`;
   if(!samples.has(url)){
     const loading=fetch(url).then(r=>{
@@ -660,7 +675,8 @@ function sampleFor(m,concertA=440){
     }).then(bytes=>ctx.decodeAudioData(bytes)).catch(e=>{samples.delete(url);throw e});
     samples.set(url,loading);
   }
-  const rate=(concertA/440)*2**((n-base)/12);
+  const {first,cents}=sampleOffsets[horn];
+  const rate=(Tuning.a/440)*2**((n-base-cents[(base-first)/3]/100)/12);
   return samples.get(url).then(buffer=>({buffer,rate}));
 }
 function voice({buffer,rate},output){
@@ -672,7 +688,7 @@ function voice({buffer,rate},output){
   source.onended=()=>{voices=voices.filter(v=>v!==source)};
   return {source,level:gain.gain};
 }
-async function sound(m,click=false,accent=false,duration=.65,concertA=440){
+async function sound(m,click=false,accent=false,duration=.65){
   const generation=audioGeneration;
   try{
     const ready=resumeAudio();
@@ -686,13 +702,14 @@ async function sound(m,click=false,accent=false,duration=.65,concertA=440){
       o.start();o.stop(ctx.currentTime+.08);
       return;
     }
-    const [sample]=await Promise.all([sampleFor(m,concertA),ready]);
+    const [sample]=await Promise.all([sampleFor(m),ready]);
     if(generation!==audioGeneration)return;
     const {source,level}=voice(sample,ctx.destination),t=ctx.currentTime;
     level.setValueAtTime(.8,t);
     level.setValueAtTime(.8,t+Math.max(.05,duration-.09));
     level.linearRampToValueAtTime(0,t+duration);
     source.start(t);source.stop(t+duration);
+    return source;
   }catch(e){if(generation===audioGeneration)audioError(e)}
 }
 function halt(){

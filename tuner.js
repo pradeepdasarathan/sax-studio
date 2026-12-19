@@ -1,12 +1,12 @@
 // The live chart is transient. The detector and sampled instruments are shared with Practice.
 const Tuner = (() => {
   let dispose = () => {};
-  let calibration = 440, tolerance = 10, reference = 67;
+  let tolerance = 10, reference = 67;
   const hzFor = (midi, a) => a * 2 ** ((midi-69)/12);
-  function reading(midi, horn, a) {
+  function reading(midi, horn, a, target=null) {
     const adjusted = midi - 12*Math.log2(a/440);
     const concert = Math.round(adjusted);
-    return {concert, written:concert+horn, cents:Math.round((adjusted-concert)*100), hz:hzFor(midi,440)};
+    return {concert, written:concert+horn, cents:Math.round((adjusted-(target===null?concert:target-horn))*100), hz:hzFor(midi,440)};
   }
   function wheelNote(selected, pc) {
     const m = selected - selected%12 + pc;
@@ -17,7 +17,8 @@ const Tuner = (() => {
     let shown=null, pending=null, since=0;
     return (cents,limit,now)=>{
       if(cents==null){pending=null;return shown}
-      const next=Math.abs(cents)<=limit?'center':cents<0?'flat':'sharp';
+      const next=cents < -50?'below':cents > 50?'above':
+        Math.abs(cents)<=limit?'center':cents<0?'flat':'sharp';
       if(next!==pending){pending=next;since=now}
       if(!shown || now-since>=300)shown=next;
       return shown;
@@ -145,10 +146,10 @@ const Tuner = (() => {
           </div>
           <div id="tuHint" role="status"></div>
           <div class="tu-actions">
-            <button id="mic" class="on">${micIcon}Start microphone</button>
+            <button id="mic" class="on" aria-label="Start microphone">${micIcon}<span>Start mic<span class="tu-long">rophone</span></span></button>
             <button id="micstop" class="on" hidden>■ &nbsp; Stop</button>
             <button id="tuRetry" hidden>Retry mic</button>
-            <button id="tuDemo">Try demo</button>
+            <button id="tuMatch">Match my pitch</button>
           </div>
           <details id="beatTools">
             <summary><span>Beat</span><span id="beatDots" aria-hidden="true"></span><span id="beatNumber"></span></summary>
@@ -185,10 +186,11 @@ const Tuner = (() => {
           </div>
         </section>
       </div>
-      <p class="tu-foot">The written note matches your sax. Concert pitch is what a piano plays. The ring fills after two seconds in tune. Audio stays on this device.</p>
+      <p class="tu-foot">The written note matches your sax. Concert pitch is what a piano plays. The ring fills after two seconds in tune. Audio stays on this device. <button id="tuDemo">Try demo</button></p>
     </div>`;
     PracticeTracker.tunerOptions();
     const room=$('tunerRoom'), buttons=[...room.querySelectorAll('[data-tone-index]')];
+    let retryMatch=false;
     let mode='idle', frame, samples=[], track, displayed, lastChart, lastPlot=-Infinity;
     const set=(id,value)=>{if($(id).textContent!==value) $(id).textContent=value};
     function chart(m) {
@@ -204,7 +206,7 @@ const Tuner = (() => {
       $('tuNext').disabled=!valid || m>=90;
       $('tuListen').disabled=!valid;
       $('tuListen').querySelector('span').textContent='Hear '+pitch(m);
-      set('tuHelp',!valid?'Outside the standard sax range.':mode==='idle'?'Tap the wheel to hear another note.':'Hearing a reference stops the tuner.');
+      set('tuHelp',mode==='match'?'Hear it again, then match the note.':!valid?'Outside the standard sax range.':mode==='idle'?'Tap the wheel to hear another note.':'Hearing a reference stops the tuner.');
       for (const [i,b] of buttons.entries()) {
         b.setAttribute('aria-label','Hear written '+pitch(wheelNote(reference,i)));
         b.setAttribute('aria-pressed',String(i===m%12));
@@ -224,15 +226,16 @@ const Tuner = (() => {
       label=pitchLabel();
       lastReading=-Infinity;
       displayed=null;
-      set('tuKind',mode==='idle'?'Reference':'Written');
-      set('tuned',mode==='idle'?pitch(reference):'—');
-      set('tuConcert',mode==='idle'?'Concert '+pitch(reference-horn):'Concert —');
-      set('tuFrequency',mode==='idle'?hzFor(reference-horn,calibration).toFixed(1)+' Hz':'— Hz');
+      const showTarget=mode==='idle'||mode==='match';
+      set('tuKind',mode==='match'?'Target':mode==='idle'?'Reference':'Written');
+      set('tuned',showTarget?pitch(reference):'—');
+      set('tuConcert',showTarget?'Concert '+pitch(reference-horn):'Concert —');
+      set('tuFrequency',showTarget?hzFor(reference-horn,Tuning.a).toFixed(1)+' Hz':'— Hz');
       set('cents','— cents');
       $('tuMarker').hidden=true;
       feedback('idle',message);
       chart(reference);
-      if(mode!=='idle') {
+      if(!showTarget) {
         buttons.forEach(b=>b.setAttribute('aria-pressed','false'));
         lastChart=null;
       }
@@ -263,9 +266,9 @@ const Tuner = (() => {
       if(!sample) {
         // A breath or one dropped pitch sample shouldn't clear the whole display.
         label(null);
-        const paused=mode==='live' && meter.state==='Paused';
+        const paused=meter.state==='Paused' && mode!=='demo';
         if(paused || now-lastReading>=400) {
-          const hint=paused?'Mic paused':'Listening…';
+          const hint=paused?'Mic paused':mode==='match'?'Play '+pitch(reference):'Listening…';
           if(displayed!==null)standby(hint);
           else set('tuHint',hint);
         }
@@ -277,21 +280,28 @@ const Tuner = (() => {
       if(samples.length>5)samples.shift();
       if(samples.length<3)return;
       const median=[...samples].sort((a,b)=>a-b)[Math.floor(samples.length/2)];
-      const r=reading(median,horn,calibration);
-      if(mode==='live')PracticeTracker.note(r.written+r.cents/100,now);
+      const matching=mode==='match';
+      const r=reading(median,horn,Tuning.a,matching?reference:null);
+      if(mode==='live'||matching)PracticeTracker.note(median-Tuning.offset+horn,now,matching?reference:null);
       const stats=track(r,now);
       displayed=r.written;
-      if(displayed>=58 && displayed<=90)reference=displayed;
-      chart(displayed);
+      if(matching)set('tuKind','Target '+pitch(reference));
+      else {
+        if(displayed>=58 && displayed<=90)reference=displayed;
+        chart(displayed);
+      }
       set('tuned',pitch(displayed));
       set('tuConcert','Concert '+pitch(r.concert));
       set('tuFrequency',r.hz.toFixed(1)+' Hz');
       set('cents',(r.cents>0?'+':'')+r.cents+(Math.abs(r.cents)===1?' cent':' cents'));
       $('tuMarker').hidden=false;
-      $('tuMarker').style.left=(50+r.cents)+'%';
+      $('tuMarker').style.left=Math.max(0,Math.min(100,50+r.cents))+'%';
       lastReading=now;
       const state=label(r.cents,tolerance,now);
-      feedback(state,state==='center'?'In tune':state==='flat'?'Flat':'Sharp',stats.held);
+      if(state==='below'||state==='above'){
+        const low=state==='below';
+        feedback(low?'flat':'sharp',(low?'Play higher':'Play lower')+' · Aim for '+pitch(reference));
+      }else feedback(state,state==='center'?'In tune':state==='flat'?'Flat':'Sharp',stats.held);
       plot(stats,now);
     }
     const meter=Listening.levelMeter('tu',$('micstop'));
@@ -307,11 +317,12 @@ const Tuner = (() => {
       $('mic').hidden=!idle;
       $('micstop').hidden=idle;
       $('tuDemo').hidden=!idle;
+      $('tuMatch').hidden=!idle;
       meter.hide();
-      $('tuLower').disabled=!idle || calibration<=430;
-      $('tuRaise').disabled=!idle || calibration>=450;
-      set('tuHz','A4 = '+calibration+' Hz');
-      set('tuRefTitle',idle?'Reference note':'Fingering');
+      $('tuLower').disabled=!idle || Tuning.a<=430;
+      $('tuRaise').disabled=!idle || Tuning.a>=450;
+      set('tuHz','A4 = '+Tuning.a+' Hz');
+      set('tuRefTitle',mode==='match'?'Target fingering':idle?'Reference note':'Fingering');
       set('tuStatus',idle?'Mic off':mode==='demo'?'Demo · Mic off':'Starting…');
       if(!idle || previous==='demo')resetHistory();
       standby(message);
@@ -320,23 +331,40 @@ const Tuner = (() => {
       changeMode('idle',message);
     }
     $('micstop').onclick=()=>stopTuner();
-    function startMic(retry) {
-      changeMode('live',retry?'Reconnecting…':'Starting mic…');
+    async function playTarget() {
+      set('tuStatus','Mic on');
+      set('tuHint','Listen to '+pitch(reference)+'…');
+      const source=await sound(reference,false,false,1.4);
+      if(!source)return false;
+      // Use the audio completion event so decoding time cannot cut the cue short.
+      return new Promise(resolve=>{
+        const timeout=setTimeout(()=>resolve(false),5000);
+        source.addEventListener('ended',()=>{
+          clearTimeout(timeout);
+          setTimeout(()=>resolve(true),250);
+        },{once:true});
+      });
+    }
+    function startMic(retry,matching=false) {
+      retryMatch=matching;
+      if(matching)stopBeat();
+      changeMode(matching?'match':'live',retry?'Reconnecting…':'Starting mic…');
       Listening.start(()=>{
         meter.show();
         set('tuStatus','Mic on');
-        standby('Listening…');
+        standby(matching?'Play '+pitch(reference):'Listening…');
       },update,message=>{
         stopTuner(message);
         $('mic').hidden=true;
         $('tuRetry').hidden=false;
-      },{meter,session:PracticeTracker.tunerMeta()});
+      },{meter,session:PracticeTracker.tunerMeta(),beforeListen:matching?playTarget:null});
     }
     $('mic').onclick=()=>startMic(false);
-    $('tuRetry').onclick=()=>startMic(true);
+    $('tuMatch').onclick=()=>startMic(false,true);
+    $('tuRetry').onclick=()=>startMic(true,retryMatch||mode==='match');
     $('tuDemo').onclick=()=>{
       changeMode('demo','Listening…');
-      const origin=performance.now(), midi=reference-horn+12*Math.log2(calibration/440);
+      const origin=performance.now(), midi=reference-horn+Tuning.offset;
       // A silent example with a flat attack, centered hold, sharp drift and recovery.
       function animate(now) {
         const t=((now-origin)/1000)%12;
@@ -350,8 +378,9 @@ const Tuner = (() => {
     function select(m,play) {
       if(m<58||m>90)return;
       reference=m;
-      changeMode('idle','Play any note and aim for the center');
-      if(play) sound(reference,false,false,1.4,calibration);
+      retryMatch=false;
+      changeMode('idle','Choose a note or play freely');
+      if(play) sound(reference,false,false,1.4);
     }
     buttons.forEach((b,i)=>{
       b.onclick=()=>select(wheelNote(reference,i),true);
@@ -362,15 +391,15 @@ const Tuner = (() => {
     });
     $('tuPrev').onclick=()=>select(reference-1,false);
     $('tuNext').onclick=()=>select(reference+1,false);
-    $('tuListen').onclick=()=>select(reference,true);
+    $('tuListen').onclick=()=>mode==='match'?startMic(false,true):select(reference,true);
     for(const b of room.querySelectorAll('[data-limit]')) b.onclick=()=>{
       if(tolerance===+b.dataset.limit)return;
       tolerance=+b.dataset.limit;
       resetHistory();
-      if(mode!=='idle')standby('Listening…');
+      if(mode!=='idle')standby(mode==='match'?'Play '+pitch(reference):'Listening…');
     };
     function calibrate(delta) {
-      calibration=Math.min(450,Math.max(430,calibration+delta));
+      Tuning.a=Math.min(450,Math.max(430,Tuning.a+delta));
       resetHistory();
       select(reference,false);
     }
@@ -380,7 +409,7 @@ const Tuner = (() => {
     setupBeat();
     dispose=()=>{stopBeat();stopBeat=()=>{};cancelAnimationFrame(frame);dispose=()=>{}};
     resetHistory();
-    changeMode('idle','Play any note and aim for the center');
+    changeMode('idle','Choose a note or play freely');
   }
   return {open, suspend:()=>{stopBeat();$('micstop').click()}, close:()=>dispose(), reading, wheelNote, tracker, pitchLabel};
 })();

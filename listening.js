@@ -122,7 +122,7 @@ const Listening = (() => {
     stream?.getTracks().forEach(t => {t.onended = null; t.stop()});
     stream = source = null;
   }
-  async function start(ready, update, failed, {spectrum = false, meter, session} = {}) {
+  async function start(ready, update, failed, {spectrum = false, meter, session, beforeListen} = {}) {
     stop();
     const token = generation;
     const fail = message => {
@@ -151,6 +151,13 @@ const Listening = (() => {
         await Promise.race([ctx.resume(),new Promise(resolve=>setTimeout(resolve,3000))]);
         if(token!==generation)return;
         if(ctx.state!=='running')return fail('Audio is paused. Please try again.');
+      }
+      // A reference can use the freshly activated audio route. Attach neither
+      // the analyser nor practice tracking until playback and its tail end.
+      if(beforeListen) {
+        const played=await beforeListen();
+        if(token!==generation)return;
+        if(!played)return fail('Reference audio unavailable. Try again.');
       }
       source = ctx.createMediaStreamSource(input);
       const analyser = ctx.createAnalyser();

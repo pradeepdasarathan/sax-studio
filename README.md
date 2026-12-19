@@ -94,11 +94,13 @@ Run `node tests/tracking.cjs` for session boundaries, note grouping, persistence
 
 ## Visual tuner
 
-Open Tuner or use the `#tuner` link. Tap a wheel segment to hear a written reference note using the selected saxophone samples. The − and + buttons beside the note change it one semitone at a time. The concert A buttons adjust the tuner from 430 to 450 Hz. Practice remains at A4 = 440 Hz. Settings last until the page reloads.
+Open Tuner or use the `#tuner` link. Tap a wheel segment to hear a written reference note using the selected saxophone samples. The − and + buttons beside the note change it one semitone at a time. Sax Studio starts at A4 = 440 Hz. The concert A buttons set 430–450 Hz across all reference playback, Tuner, Live Coach scoring and Key Finder’s live analysis. The setting lasts until the page reloads.
+
+**Match my pitch** keeps the chosen written note and fingering fixed. Allow microphone access, hear the sample, then play when the prompt changes. The audio analyser and session tracking start 250 ms after the playback ends. The center shows the note heard and the target above it. Signed cents show the distance from the target even when you play a different note or octave. The needle and history stop at ±50 cents. Tap **Hear** to restart the comparison or **Stop** to finish. To tune freely, use **Start microphone** instead.
 
 Start microphone listens for one note at a time. In Tuner, both Start microphone and Retry mic open a fresh audio connection using the browser’s default input settings. The middle of the dial shows written and concert pitch. The needle follows pitch immediately. After the initial reading, the label changes between Flat, In tune and Sharp only after 300 ms of consistent feedback. Brief gaps under 400 ms keep the display steady without adding time to your in-tune score. The face smiles inside the selected range and a ring fills over two seconds on the same note. Choose ±20 cents for a wider target, ±10 for the default or ±5 for a tighter target. The graph shows the last eight seconds relative to the nearest note. Time in tune is the share of detected playing time inside the target. Best hold is the longest continuous in-tune stretch on one note. Silence and note changes break a hold. Starting again or changing the target resets these statistics.
 
-The free tuner does not log rounds or record audio. Try demo uses a silent simulated pitch, with no microphone access or practice credit. Playing a reference ends listening so the app cannot grade its own sound. Outside the standard written range the tuner can display pitch without a fingering chart.
+The free tuner does not log rounds or record audio. Try demo uses a silent simulated pitch, with no microphone access or practice credit. Tapping the wheel ends listening before playing a reference. Outside the standard written range the tuner can display pitch without a fingering chart.
 
 Run `node tests/tuner.cjs` to check pitch calibration, transposition, note selection and hold measurements.
 
@@ -148,7 +150,7 @@ Walk stays recessed in Fingerings and Range until playback finishes or stops. Na
 
 The tuner and coach share a local time-domain pitch estimator in listening.js. It uses a normalized difference function, a local minimum and fractional-lag interpolation. The app requests audio input only after a microphone action. Stop, navigation, instrument changes and hiding the page release the stream. Late permission grants are discarded. Free tuning can contribute to the daily pitch summary when tracking is enabled.
 
-- Play one note at a time. The estimator assumes A4 = 440 Hz and transposes concert pitch into written notes for the selected instrument. For B♭ tenor, written G4 sounds concert F3.
+- Play one note at a time. The estimator measures pitch relative to A440. Tuner and Live Coach adjust for the selected concert A and transpose into written notes for the selected instrument. For B♭ tenor, written G4 sounds concert F3.
 - In time evaluates the longest stable pitch run in each note window. At least three readings over 60 ms are needed. Unknown notes are excluded from accuracy, and an entirely unclear take is discarded. Partial results do not finish a routine item.
 - A correct note matches the nearest written semitone. In tune also requires the median offset within 20 cents. The shaded band in the graph marks this tolerance. The report trace is relative to the detected note. Hold and pitch variation summarize correct pitches only. Variation measures deviation around each note’s median in cents.
 - The time to first stable pitch includes device latency, analysis and a short guard interval. It cannot establish an exact attack time or distinguish early starts. The app does not infer finger placement, breath pressure or embouchure from audio.
@@ -160,6 +162,12 @@ The tuner and coach share a local time-domain pitch estimator in listening.js. I
 Keep index.html, song-key.css, song-key.js, song-analysis.js, practice.css, practice.js, tracking.css, tracking.js, dashboard.js, listening.js, tuner.js, tuner.css, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
 
 Run `node tests/practice.cjs` for the signal and scoring checks. For release testing, try a direct mic start and a denied permission, Stop before granting, and switching instruments while listening. Check low notes on tenor and baritone, octave crossings, and the highest soprano notes. Compare an installed home-screen launch on iPhone with Safari on iPad and Mac. Reopen offline after one online installation and test each instrument. Simulated audio and desktop browser tests do not replace those physical checks.
+
+## Sample tuning
+
+The player corrects pitch at playback using the signed offsets in `sampleOffsets` in index.html. For each of the 46 original files, measure harmonics 1–9 from 0.15–1.20 s with a Hann window, interpolate spectral peaks near their expected frequencies, then average the cents offsets weighted by peak power. Subtract the offset from the required pitch shift before applying the concert A setting. The two highest alto notes use the more stable 78 sample because the 81 sample drifts during long notes.
+
+Run `node tests/legato.cjs`, `node tests/tuner.cjs` and `node tests/microphone.cjs` for playback rates, target comparison, reference isolation and cancellation. To check the audio itself, render written MIDI 58–90 through the app’s sample player for each saxophone and compare the steady pitches to the expected sounding frequencies. Attacks and vibrato can still vary within a note.
 
 ## Audio credits
 
