@@ -1,4 +1,4 @@
-// Tuner sessions are transient. The detector and sampled instruments are shared with Practice.
+// The live chart is transient. The detector and sampled instruments are shared with Practice.
 const Tuner = (() => {
   let dispose = () => {};
   let calibration = 440, tolerance = 10, reference = 67;
@@ -116,6 +116,10 @@ const Tuner = (() => {
         <div class="tu-a"><button id="tuLower" aria-label="Lower concert A by one hertz">−</button>
         <span id="tuHz"></span><button id="tuRaise" aria-label="Raise concert A by one hertz">+</button></div>
       </div>
+      <div id="tuTracking" hidden>
+        <select id="tuScale" aria-label="Written scale to track"><option value="">Free play</option></select>
+        <span id="tuTracked"></span>
+      </div>
       <div class="tu-layout">
         <section class="tu-main" aria-label="Live pitch">
           <div class="tu-wheel">
@@ -183,6 +187,7 @@ const Tuner = (() => {
       </div>
       <p class="tu-foot">The written note matches your sax. Concert pitch is what a piano plays. The ring fills after two seconds in tune. Audio stays on this device.</p>
     </div>`;
+    PracticeTracker.tunerOptions();
     const room=$('tunerRoom'), buttons=[...room.querySelectorAll('[data-tone-index]')];
     let mode='idle', frame, samples=[], track, displayed, lastChart, lastPlot=-Infinity;
     const set=(id,value)=>{if($(id).textContent!==value) $(id).textContent=value};
@@ -273,6 +278,7 @@ const Tuner = (() => {
       if(samples.length<3)return;
       const median=[...samples].sort((a,b)=>a-b)[Math.floor(samples.length/2)];
       const r=reading(median,horn,calibration);
+      if(mode==='live')PracticeTracker.note(r.written+r.cents/100,now);
       const stats=track(r,now);
       displayed=r.written;
       if(displayed>=58 && displayed<=90)reference=displayed;
@@ -324,7 +330,7 @@ const Tuner = (() => {
         stopTuner(message);
         $('mic').hidden=true;
         $('tuRetry').hidden=false;
-      },{meter});
+      },{meter,session:PracticeTracker.tunerMeta()});
     }
     $('mic').onclick=()=>startMic(false);
     $('tuRetry').onclick=()=>startMic(true);

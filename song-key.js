@@ -273,6 +273,7 @@ const SongKey = (() => {
         if(wins>=3 || same(key,best)){
           if(!same(key,best))key=previous={root:best.root,minor:best.minor};
           source=mode==='demo'?'Demo':'Estimate';
+          if(mode==='mic')PracticeTracker.match(title(key));
         }
       } else {
         // A gap breaks the candidate streak, not the last confirmed chart.
@@ -322,7 +323,7 @@ const SongKey = (() => {
         stop(msg);
         $('skListen').hidden=true;
         $('skRetry').hidden=false;
-      },{spectrum:true,meter});
+      },{spectrum:true,meter,session:{source:'Key Finder'}});
     }
     function switchPage(to){
       if(page!==to)stop();
@@ -358,7 +359,7 @@ const SongKey = (() => {
     }
     function openScale(action) {
       const {root,minor}=written();
-      show('Scales');
+      navigateToTab('Scales');
       $('root').value=root;
       $('scale').value=action==='pentatonic'?(minor?'Minor pentatonic':'Major pentatonic'):(minor?'Natural minor':'Major');
       regenerate();
@@ -440,7 +441,8 @@ const SongKey = (() => {
       }else message('Could not save. Check available browser storage.');
     };
     current={stop,choose,transpose(){
-      stopScale();
+      if(mode==='mic')stop();
+      else stopScale();
       if(page==='manual')finder($('skManual'));
       if(page==='saved')library();
       render();

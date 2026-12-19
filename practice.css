@@ -149,17 +149,25 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   #studio .pc-row {grid-template-columns:auto 1fr auto}
   .pc-row>.pc-icon {display:none}
 }
-/* All six destinations stay reachable when the screen is narrow. */
+/* All seven destinations stay reachable when the screen is narrow. */
 #nav svg {display:none}
 @media((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))),(max-height:500px) {
   main,main.scales,main.finding {padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   html {scroll-padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   main #topbar {display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-  main #topbar #nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;top:auto;bottom:0;left:0;right:0;gap:0;overflow:visible;margin:0;padding:5px 0 calc(5px + env(safe-area-inset-bottom));z-index:12;background:#10172e;border-top:1px solid var(--pc-line)}
+  main #topbar #nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:fixed;top:auto;bottom:0;left:0;right:0;gap:0;overflow:visible;margin:0;padding:5px 0 calc(5px + env(safe-area-inset-bottom));z-index:12;background:#10172e;border-top:1px solid var(--pc-line)}
   #nav button,#nav button.on {font-size:0;background:none;border:none;border-radius:8px;padding:2px 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#adbcda}
   #nav button.on {color:var(--pc-gold)}
   #nav svg {display:block;width:21px;height:21px}
   #nav button::after {content:attr(data-short);font-size:clamp(10px,3.05vw,14px);font-weight:550;line-height:1.1}
+  @media(max-width:575px) {
+    main #topbar #nav {grid-template-columns:1fr 1fr 1fr 1.33fr 1fr 1.12fr 1.43fr}
+    #nav button::after {font-size:clamp(10px,2.9vw,14px);letter-spacing:-.02em;white-space:nowrap}
+    @media(max-width:359px) {
+      main #topbar #nav {grid-template-columns:repeat(5,1fr) 1.08fr 1.32fr}
+      #nav [aria-label="Key Finder"]::after {content:"Finder"}
+    }
+  }
   #noteLab #resultCard {top:0}
   .pc-target {scroll-margin-top:12px}
   .pc-work:has(#pcRun:not([hidden])) .pc-target {min-height:155px}

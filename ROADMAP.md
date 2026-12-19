@@ -44,7 +44,8 @@
 
 ## 3. Make each practice session more useful
 
-- [ ] **Progress over time.** Show seven- and thirty-day trends for practice minutes, intonation and notes that repeatedly need work. Separate microphone scores, quizzes and ungraded play-alongs.
+- [x] **Daily summary.** Track microphone sessions by instrument, show seven days of mic practice, compare scales and review individual pitches. Separate Key Finder listening from personal scores.
+- [ ] **Progress over time.** Add 30-day trends and identify notes that repeatedly need work. Include tracked sessions in backup and restore.
 - [ ] **Session review.** Open a saved round, see the target and heard notes, and retry the hardest passage. If detailed graphs are saved later, explain the storage cost and include them in backups.
 - [ ] **Range Walker.** Add loop boundaries, adjustable note length and rest time. Keep the active note, staff, fingering and sound together on every repeat.
 - [ ] **Fingering accuracy.** Add a high F♯ availability setting per instrument, optional key labels and more verified alternate fingerings. Use one tested fingering source across Explorer, reverse lookup, Scales, Tuner and Practice.

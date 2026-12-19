@@ -92,20 +92,26 @@ const Practice = (() => {
     return '<svg class="pc-graph" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Pitch over time. Middle band within 20 cents."><rect y="30" width="300" height="40" fill="#53cdb5" opacity=".1"/><path d="M0 50H300" stroke="#629393" stroke-dasharray="4 4"/><polyline fill="none" stroke="#60dfcc" stroke-width="2.5" vector-effect="non-scaling-stroke" points="'+xy+'"/></svg>';
   }
 
+  const review = m => ({...drill('hold'),id:'review',title:'Long tones · '+pitch(m),
+    hint:'Hold for four beats and rest for four.',notes:[m,m,m]});
+  function readState(horn) {
+    try {
+      const state=JSON.parse(localStorage.getItem('sax.practice.v1.'+horn)||'{}');
+      const minutes=Object.hasOwn(lengths,state.minutes)?Number(state.minutes):15;
+      return {minutes,history:state.history,saved:true};
+    } catch { return {minutes:15,saved:false}; }
+  }
   let dispose = () => {};
   function open(root, custom) {
     dispose();
     const horn = Number($('horn').value), storeKey = 'sax.practice.v1.'+horn;
-    let history = [], minutes = 15, saved=true, view='today', d, guided=false;
+    let {minutes,saved,history}=readState(horn);
+    let view='today', d, guided=false;
     let mode='wait', bpm=60, notation=false, active=false, cancel=()=>{}, results=[], selected=0;
     let today = day(new Date()), plan, answerQuiz, loop=false;
     const targetSeconds=()=>guided ? plan.find(x=>x.id===d.id).time*60 : 0;
     const drillSeconds=()=>todays().filter(r=>r.id===d.id).reduce((s,r)=>s+r.seconds,0);
-    try {
-      const state = JSON.parse(localStorage.getItem(storeKey)||'{}');
-      if (Array.isArray(state.history)) history=state.history.filter(r=>r && Number.isFinite(r.at) && Number.isFinite(r.seconds) && typeof r.id==='string');
-      if (Object.hasOwn(lengths,state.minutes)) minutes=Number(state.minutes);
-    } catch { saved=false; }
+    history=Array.isArray(history)?history.filter(r=>r && Number.isFinite(r.at) && Number.isFinite(r.seconds) && typeof r.id==='string'):[];
     function save() {
       try { localStorage.setItem(storeKey, JSON.stringify({minutes,history})); saved=true; }
       catch { saved=false; }
@@ -213,17 +219,18 @@ const Practice = (() => {
       return '<div class="pc-card"><h3>Notes to revisit</h3><p>In-tune counts from up to 20 recent microphone rounds. Tap a note to practice it.</p><div class="pc-strip">'+
         rows.map(([m,v])=>action('review-'+m,pitch(m)+'<small class="'+(v.good===v.count?'pc-good':'pc-alert')+'">'+v.good+' / '+v.count+'</small>')).join('')+'</div></div>';
     }
-    function showHistory() {
+    function showHistory(scroll=true) {
       const live=history.filter(r=>r.kind==='live'), quizzes=history.filter(r=>r.kind==='quiz');
       const total=history.reduce((s,r)=>s+r.seconds,0);
       const stat=(a,b)=>'<div><b>'+a+'</b><small>'+b+'</small></div>';
       const accuracy=arr=>arr.length?percent(arr.reduce((s,x)=>s+x.good,0)/arr.reduce((s,x)=>s+x.count,0)):'—';
       const entries=history.map(r=>'<div class="pc-log"><div><strong>'+esc(r.title)+'</strong><small>'+new Date(r.at).toLocaleString()+' · '+formatTime(r.seconds)+'</small></div><span>'+
         (r.kind==='guide'?'Play along · ungraded':r.kind==='quiz'?r.good+'/10 correct':r.good+'/'+r.count+' in tune · '+r.bpm+' bpm')+'</span></div>').join('');
-      display('<div class="pc-card"><h3>'+$('horn').selectedOptions[0].textContent+' · Recent practice</h3><div class="pc-stats">'+
+      display('<div class="pc-heading"><h3>Exercise progress</h3>'+action('dashboard','Dashboard →','pc-link')+'</div>'+
+        '<div class="pc-card"><h3>'+$('horn').selectedOptions[0].textContent+' · Recent practice</h3><div class="pc-stats">'+
         stat(formatTime(total),'Practice time')+stat(live.length,'Mic rounds')+stat(accuracy(live),'Notes in tune')+stat(accuracy(quizzes),'Quiz accuracy')+
         '</div><p>Saved in this browser for each instrument. The last 300 rounds include play-alongs. Only microphone rounds count toward tuning.</p></div>'+
-        noteTrends(live)+'<div class="pc-card"><h3>History</h3>'+(entries||'<p>Your first finished exercise will appear here.</p>'+action('library','Choose an exercise','on'))+'</div>','history');
+        noteTrends(live)+'<div class="pc-card"><h3>History</h3>'+(entries||'<p>Your first finished exercise will appear here.</p>'+action('library','Choose an exercise','on'))+'</div>','history',scroll);
     }
     function choose(exercise,inPlan=false,pace=60) {
       stop();
@@ -263,7 +270,7 @@ const Practice = (() => {
     }
     function changeScale(rootNote,type,direction,focus){
       stopPreview();
-      d=scaleExercise(rootNote,type,direction,d.id);
+      d={...scaleExercise(rootNote,type,direction,d.id),source:d.source};
       results=[];
       setup('',true);
       root.querySelector(focus)?.focus({preventScroll:true});
@@ -303,7 +310,7 @@ const Practice = (() => {
     }
     function demo() {
       previewState(true);
-      if(d.type){
+      if(d.type || d.source==='Range'){
         playPhrase(d.notes,()=>60/bpm,focusNote,()=>previewState(false));
         return;
       }
@@ -426,6 +433,7 @@ const Practice = (() => {
         const m=d.notes[index], written=valid?sample.midi+horn:null;
         const matched=valid && Math.round(written)===m;
         if(valid) {
+          PracticeTracker.note(written,now,m);
           points.push({t,m:written});
           const cents=Math.round((written-m)*100);
           reading.textContent=pitch(Math.round(written))+' · '+(matched?(Math.abs(cents)<=20?'In tune':cents<0?'Flat':'Sharp')+' '+signed(cents)+'¢':'Aim for '+name(d,index));
@@ -498,7 +506,8 @@ const Practice = (() => {
             reading.textContent=graph.textContent='';
             $('pcDots').replaceChildren();
             delete $('pcDots').dataset.key;
-          },{meter});
+          },{meter,session:{source:d.source||'Practice',title:d.title,
+            scale:d.type?{root:d.root,type:d.type}:null,bpm,mode}});
         }
         retry.onclick=connect;
         connect();
@@ -573,18 +582,18 @@ const Practice = (() => {
       const key=event.target.closest('[data-do]')?.dataset.do;
       if(!key) return;
       const [what,n]=key.split('-');
+      if(key==='dashboard')return navigateToTab('Dashboard');
       if(['today','library','history'].includes(key)) return dashboard(key);
       if(key==='back') return dashboard(guided?'today':'library');
       if(what==='time') {minutes=Number(n); save();return dashboard('today',false)}
-      if(what==='review') return choose({...drill('hold'),id:'review',title:'Long tones · '+pitch(+n),
-        hint:'Hold for four beats and rest for four.',notes:[+n,+n,+n]});
+      if(what==='review') return choose(review(+n));
       if(what==='drill') return choose(drill(n),view==='today');
       if(key==='quick') return choose(drill('steps'));
       if(key==='start'||key==='next') {
         const next=plan.find(x=>!done(x.id)&&(key==='start'||x.id!==d.id))||plan[0];
         return choose(drill(next.id),true);
       }
-      if(key==='stop') {stop();return setup('Stopped. Only finished rounds are saved.')}
+      if(key==='stop') {stop();return setup('Stopped. Only finished rounds count toward your routine.')}
       if(active) return;
       if(what==='answer'||key==='question') {halt();return answerQuiz(key)}
       const wasPlaying=key==='demo' && event.target.closest('button').getAttribute('aria-pressed')==='true';
@@ -613,8 +622,9 @@ const Practice = (() => {
           names:d.names?.slice(a,b),icon:'steps'},false,Math.max(30,bpm-10));
       }
     };
-    if(custom) choose(custom,false,custom.bpm);
+    if(custom?.progress) dashboard('history');
+    else if(custom) choose(custom,false,custom.bpm);
     else dashboard();
   }
-  return {open, close:()=>dispose(), summarize, scaleExercise};
+  return {open, close:()=>dispose(), summarize, scaleExercise, review, goal:horn=>readState(horn).minutes};
 })();

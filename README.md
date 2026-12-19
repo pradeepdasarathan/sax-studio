@@ -8,7 +8,7 @@ Note names, concert pitches, finger instructions and playback controls scale wit
 
 ## Tablet portrait layout
 
-Portrait tablets use bottom navigation across all six tabs. Above 1100 CSS pixels, the portrait layout stays active when the device reports a coarse pointer such as a touchscreen. This covers wider iPad display settings and zoomed-out Safari pages. Fingerings and Scales pair a larger diagram with written and concert pitch. Range puts the staff beside the scrubber. Key Finder shows the selected scale across one row below the wheel and piano. Tuner pairs the dial with the meter, and Practice places the routine beside its exercise list.
+Portrait tablets use bottom navigation across all seven tabs. Above 1100 CSS pixels, the portrait layout stays active when the device reports a coarse pointer such as a touchscreen. This covers wider iPad display settings and zoomed-out Safari pages. Fingerings and Scales pair a larger diagram with written and concert pitch. Range puts the staff beside the scrubber. Key Finder shows the selected scale across one row below the wheel and piano. Tuner pairs the dial with the meter, and Practice places the routine beside its exercise list.
 
 Check Practice on both sides of 1100 CSS pixels, including 1138 × 1464 with touch enabled. The navigation should stay at the bottom and the exercise rows should fill the available height. To check rotation, open Scales, tap Change, rotate to landscape and back, and verify that the key, tempo and direction remain available. Try a complete walk in Range and use Try demo in Key Finder to check positioning with live results. Longer exercises, key guides and additional settings can scroll.
 
@@ -79,6 +79,19 @@ The phone layout pairs the fingering chart with the written note, concert pitch 
 
 When checking a layout change, try the lowest note, the alternate B♭ fingering, a 13-note chromatic scale and a long scale name. Rotate the screen with scale settings open. Check the bottom navigation, the last item of each scrollable row, keyboard focus in Manual, and Stop during a practice count-in. Small screens may need vertical scrolling for settings and explanations.
 
+## Track practice and daily summary
+
+Turn on **Track practice** in the header. The switch is off by default and remembered in this browser. It never starts the microphone. Green indicates a connected session. Start listening in Tuner, Key Finder or Live Coach. Scales → Practice scale and Range → Practice range open Live Coach with the selected notes. In Tuner, choose a written scale before starting or leave Free play selected.
+
+Open **Dashboard** from the main navigation or use `#dashboard` to move between days and see the last seven days, notes, intonation, holds and the next suggested exercise. Practice → Progress still shows completed exercises and quiz scores. The ring uses your current Today routine length as the goal. Expand Notes played for the pitch and duration of each detected note. Switching horns shows separate histories. A Key Finder entry shows listening time and the last confirmed concert key when available. It never adds personal practice minutes or scores.
+
+- A session requires at least 15 seconds of connected, unmuted mic time. This includes breaths, count-ins and rests. Personal sessions need at least one detected written note between B♭3 and F♯6. The clock starts on connection or when you opt in during a session. Stop, leaving the screen, disconnection or switching tracking off ends the session. Retry starts another interval. The day is the local date the interval began.
+- A note needs at least three readings over 120 ms. Same-note gaps up to 160 ms can merge. Each entry contains written pitch, mean cents, duration, pitch spread and any coach target. Count-ins, rests and reference cues do not feed the note list. Pitch by note shows the median offset across events. Steady notes have an average within 10 cents and standard deviation up to 5 cents. The daily report uses fixed limits so changing Tuner sensitivity does not shift the comparison.
+- Scale progress compares the selected day's played notes with the latest session for the same written scale before that day. A hit means within 10 cents and matching the prompted note in Coach or belonging to the selected scale in Tuner. This measures played notes, not scale completion. Free play does not infer a scale. Live Coach keeps its own finished-round scoring and saves completed rounds even when tracking is off.
+- Storage is local to this browser and site. The preference uses `sax.track.v1`. Sessions use `sax.sessions.v1.<horn>` and retain the latest 300 sessions per instrument or about 18,000 notes, whichever fills first. The newest session stays whole. Clearing site data removes results. Nothing is uploaded. No raw audio is retained.
+
+Run `node tests/tracking.cjs` for session boundaries, note grouping, persistence and daily totals.
+
 ## Visual tuner
 
 Open Tuner or use the `#tuner` link. Tap a wheel segment to hear a written reference note using the selected saxophone samples. The − and + buttons beside the note change it one semitone at a time. The concert A buttons adjust the tuner from 430 to 450 Hz. Practice remains at A4 = 440 Hz. Settings last until the page reloads.
@@ -93,7 +106,7 @@ Run `node tests/tuner.cjs` to check pitch calibration, transposition, note selec
 
 Choose **Practice → Exercises → Scale practice** for a written scale on the selected saxophone. The same picker is available in the daily scale drill, Scale echo and Scale walk. Choose one of twelve roots, then Major, Minor (natural minor), or More scales for the other eight patterns. The concert root is shown in teal. Up, Down and Up & down set the order for both the preview and Live Coach. Down reverses the displayed pattern, including the ascending melodic minor pattern.
 
-Tap a fingering to hear its note, or choose **Hear scale** for a connected preview at the selected tempo. Stop ends the preview. Only finished rounds are logged. The history records the scale title and the routine counts it toward the chosen exercise. Run `node tests/practice-scales.cjs` to check the generated notes, spelling, order and sample availability.
+Tap a fingering to hear its note, or choose **Hear scale** for a connected preview at the selected tempo. Stop ends the preview. Only finished rounds enter the exercise log. The history records the scale title and the routine counts it toward the chosen exercise. Run `node tests/practice-scales.cjs` to check the generated notes, spelling, order and sample availability.
 
 Walk stays recessed in Fingerings and Range until playback finishes or stops. Navigation labels keep their selection and keyboard focus indicators without a flash on tap. Reduced motion keeps the inset shading and skips the movement.
 
@@ -105,7 +118,7 @@ Walk stays recessed in Fingerings and Range until playback finishes or stops. Na
 
 ## Measurements and privacy
 
-The tuner and coach share a local time-domain pitch estimator in listening.js. It uses a normalized difference function, a local minimum and fractional-lag interpolation. The app requests audio input only after a microphone action. Stop, navigation, instrument changes and hiding the page release the stream. Late permission grants are discarded. Free tuning is ungraded.
+The tuner and coach share a local time-domain pitch estimator in listening.js. It uses a normalized difference function, a local minimum and fractional-lag interpolation. The app requests audio input only after a microphone action. Stop, navigation, instrument changes and hiding the page release the stream. Late permission grants are discarded. Free tuning can contribute to the daily pitch summary when tracking is enabled.
 
 - Play one note at a time. The estimator assumes A4 = 440 Hz and transposes concert pitch into written notes for the selected instrument. For B♭ tenor, written G4 sounds concert F3.
 - In time evaluates the longest stable pitch run in each note window. At least three readings over 60 ms are needed. Unknown notes are excluded from accuracy, and an entirely unclear take is discarded. Partial results do not finish a routine item.
@@ -116,7 +129,7 @@ The tuner and coach share a local time-domain pitch estimator in listening.js. I
 
 ## Maintenance
 
-Keep index.html, song-key.css, song-key.js, song-analysis.js, practice.css, practice.js, listening.js, tuner.js, tuner.css, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
+Keep index.html, song-key.css, song-key.js, song-analysis.js, practice.css, practice.js, tracking.css, tracking.js, dashboard.js, listening.js, tuner.js, tuner.css, sw.js, manifest.webmanifest, icons and audio together. Update the cache name in sw.js for each release. Shell installation is mandatory. A failed audio fetch does not prevent installation. A later successful playback fetch restores that sample. No new runtime dependencies were added.
 
 Run `node tests/practice.cjs` for the signal and scoring checks. For release testing, try a direct mic start and a denied permission, Stop before granting, and switching instruments while listening. Check low notes on tenor and baritone, octave crossings, and the highest soprano notes. Compare an installed home-screen launch on iPhone with Safari on iPad and Mac. Reopen offline after one online installation and test each instrument. Simulated audio and desktop browser tests do not replace those physical checks.
 

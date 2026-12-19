@@ -1,0 +1,137 @@
+/* One switch for every microphone entry point. Teal means enabled, green means live. */
+#topbar #trackPractice {
+  order:1; display:inline-flex; align-items:center; justify-content:center; flex:none; gap:8px;
+  padding:0 11px; height:44px; min-width:44px; margin-left:auto;
+  background:#151f3c; color:#c6d2ed; border:1px solid #364564; border-radius:11px;
+  font-size:clamp(14px,1.65vw,17px); font-weight:600; white-space:nowrap
+}
+#topbar #trackPractice i {position:relative;width:35px;height:21px;border-radius:16px;background:#53617f}
+#trackPractice i:after {content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:white}
+#topbar #trackPractice[aria-checked=true] {background:#142e38;color:#73dfcb;border-color:#3f817b}
+#topbar #trackPractice[aria-checked=true] i {background:#62d5be}
+#trackPractice[aria-checked=true] i:after {left:17px;background:#102237}
+#topbar #trackPractice.recording i:after {background:#82ffb7;box-shadow:inset 0 0 0 3px #132b36}
+#topbar #trackPractice.recording {border-color:#66cd91;color:#90edb6}
+#trackingStatus:not(:empty) {
+  position:fixed;z-index:24;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:90vw;padding:12px 16px;border-radius:14px;color:white;background:#233353;
+  box-shadow:0 6px 26px #0006;text-align:center;pointer-events:none
+}
+#tuTracking:not([hidden]) {display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 0 12px;color:var(--pc-teal);font-weight:600;font-size:clamp(14px,2vw,20px);font-variant-numeric:tabular-nums}
+#tuTracking select {appearance:none;background:#1b2945 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f4c56d' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center / 10px;padding:8px 27px 8px 12px;border:1px solid #425474;border-radius:11px;max-width:55%;font:inherit;color:var(--pc-gold);min-height:44px}
+#tuTracking select:disabled {opacity:1}
+#coachRange {min-height:44px;color:var(--pc-gold);font-weight:600;grid-column:2/-1}
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px) {
+  main[data-view] #topbar {gap:clamp(10px,1vw,20px)}
+  #topbar #trackPractice {font-size:14px}
+  #topbar #instrument>span {display:none}
+  #topbar #nav {gap:clamp(8px,1.2vw,26px)}
+  @media(max-width:1220px) {#trackPractice span span {display:none}}
+}
+@media(max-width:1023px),(orientation:portrait) and (max-width:1100px),(orientation:portrait) and (any-pointer:coarse),(max-height:500px) {
+  #topbar #trackPractice {order:0;margin-right:8px;height:clamp(44px,4.6vw,54px)}
+  #topbar #keepAwake {margin-left:0}
+}
+@media(max-width:740px) {
+  #trackPractice span span,#topbar #keepAwake span,main #topbar h1 small {display:none}
+  #topbar #keepAwake {padding:0}
+}
+@media(max-width:520px) {
+  #topbar #trackPractice {padding:0 6px;margin-right:4px;gap:5px}
+  #topbar #keepAwake {margin-right:4px}
+  main #topbar h1,main.scales #topbar h1 {font-size:clamp(17px,5vw,22px);letter-spacing:-.7px;white-space:nowrap}
+  main #topbar #horn {max-width:30vw;font-size:14px;padding-left:5px;padding-right:18px;background-position:right 4px center}
+}
+@media(max-width:359px) {#trackPractice>span {display:none}}
+@media(max-width:355px) {#topbar #trackPractice {padding:0}#tuTracking select {max-width:47%}}
+
+#dailySummary {
+  display:grid;gap:clamp(12px,1.8vw,20px);margin-bottom:22px;font-size:clamp(16px,1.95vw,20px);
+  line-height:1.35;color:#b2c1df;font-variant-numeric:tabular-nums;--pad:clamp(15px,2.5vw,26px)
+}
+#dailySummary>* {min-width:0}
+#dailySummary h3 {font-size:1.34em;color:#f5f7ff;margin:0;letter-spacing:-.035em}
+#dailySummary p {margin:6px 0 0;color:#b5c3dd;font-size:.96em;line-height:1.45}
+#dailySummary article {min-width:0;background:#141e37;border-radius:21px;border:1px solid #304164;padding:var(--pad)}
+:where(#dailySummary) :is(.ds-date,.ds-hero,.ds-chart>div,.ds-scale>div:first-child,.ds-markers,.ds-tip) {display:flex;align-items:center;justify-content:space-between}
+#dailySummary :is(.ds-date,.ds-tip) small {color:var(--pc-teal);letter-spacing:.1em;font-weight:700;text-transform:uppercase;font-size:.8em;margin-bottom:4px}
+#dailySummary .ds-date h2 {font-size:1.75em}
+#dailySummary .ds-date div+div {display:flex;background:#151f39;border:1px solid #394b69;border-radius:15px}
+#dailySummary .ds-date button {border:0;background:transparent;padding:4px 12px;min-width:44px;font-size:1em}
+#dailySummary .ds-date button[aria-label] {font-size:1.55em}
+#dailySummary button:disabled {opacity:.4}
+#dailySummary .ds-hero {background:radial-gradient(ellipse at 10% 0,#23375b 0,transparent 72%),#141e37;gap:2.5%}
+.ds-ring {width:22%;position:relative;display:grid;place-items:center;flex:none}
+.ds-ring svg {width:100%;height:auto}
+.ds-ring>div {position:absolute;display:grid;text-align:center;font-size:.92em}
+.ds-ring strong {font-size:clamp(30px,4.4vw,51px);color:white;line-height:1;letter-spacing:-.04em;margin-bottom:6px}
+.ds-stats {flex:1}
+#dailySummary .ds-stats h3 {margin-bottom:9px}
+.ds-stats b {display:block;color:var(--pc-teal);margin-top:16px;font-weight:600;font-size:.97em}
+.ds-chart {width:39%;padding-left:3.5%;border-left:1px solid #354666;font-size:.92em}
+.ds-chart b {color:#f5f7ff}
+.ds-bars {min-height:calc(113px + 1.35em);margin-top:18px;text-align:center;font-size:.92em}
+#dailySummary .ds-bars {align-items:flex-end;background:repeating-linear-gradient(to top,#2b3a59 0 1px,transparent 1px 34px);background-position:0 0;background-size:100% 104px;background-repeat:no-repeat}
+.ds-bars i {display:block;width:clamp(14px,2.3vw,24px);border-radius:6px 6px 1px 1px;background:#6584b7;margin:0 auto 9px}
+.ds-bars>div:last-child i {background:var(--pc-gold)}
+.ds-bars>div:last-child {color:var(--pc-gold)}
+.ds-cols {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit}
+#dailySummary .ds-cols small {text-align:right;margin:16px 0 10px}
+.ds-cols button {margin-top:16px}
+.ds-scale strong,.ds-note b {font-size:1.08em;color:#f3f6ff;font-weight:620}
+.ds-scale span {font-size:.94em;white-space:nowrap;margin-left:8px}
+.ds-scale b {color:white;font-size:1.16em;margin-left:6px}
+.ds-scale+.ds-scale {margin-top:1.6em}
+.ds-gauge {height:10px;border-radius:8px;background:#2d3c59;margin-top:12px;position:relative}
+.ds-gauge i {display:block;height:100%;border-radius:8px;background:var(--pc-teal)}
+.ds-gauge u {position:absolute;top:-4px;height:18px;width:3px;border-radius:4px;background:#e9efff;box-shadow:0 0 0 2px #10193077}
+.ds-markers {margin:20px 3.6em 8px 3em;font-size:.88em}
+.ds-markers span:nth-child(2) {color:var(--pc-teal)}
+.ds-note {display:grid;grid-template-columns:2.7em 1fr 3.3em;align-items:center;min-height:2.1em}
+.ds-note span {text-align:right;color:var(--pc-teal);font-size:.95em;font-weight:600}
+.ds-lane {background:linear-gradient(90deg,transparent 30%,#204049 30% 70%,transparent 70%);height:100%;display:flex;align-items:center;position:relative}
+.ds-lane:before,.ds-lane:after {content:"";background:#3b4b68;height:1px;position:absolute;inset-inline:0}
+.ds-lane:after {width:1px;height:100%;left:50%;background:#58aa9e}
+.ds-lane i {position:absolute;background:var(--pc-teal);width:13px;height:13px;border-radius:100%;transform:translateX(-50%);z-index:1;box-shadow:0 0 0 3px #141e37}
+.ds-out b,.ds-out span {color:var(--pc-gold)}
+.ds-out i {background:var(--pc-gold)}
+#dailySummary .ds-tip {gap:20px;padding-block:16px;background:linear-gradient(105deg,#1c2c48,#141e37);border-color:#435674}
+.ds-tip>div {flex:1}
+#dailySummary .ds-tip svg {width:4em;height:auto;flex:none}
+#dailySummary .ds-tip small {color:var(--pc-gold)}
+#dailySummary .ds-tip button {font-size:1em;font-weight:650;padding:14px;border-radius:14px}
+#dailySummary details {margin-top:10px}
+#dailySummary summary {padding:10px 0;cursor:pointer;font-size:.95em;color:var(--pc-teal)}
+#dailySummary .ds-log>small {margin-top:12px}
+#dailySummary .pc-log strong {overflow-wrap:anywhere}
+@media(max-width:730px) {
+  #dailySummary .ds-hero {flex-wrap:wrap;row-gap:18px;column-gap:4%}
+  .ds-chart {width:100%;padding:12px 0 0;border-left:none;border-top:1px solid #354666}
+  .ds-ring {width:min(40%,150px)}
+  .ds-ring strong {font-size:clamp(25px,7vw,38px)}
+  .ds-ring>div {font-size:.8em}
+  .ds-cols {grid-template-columns:1fr}
+  #dailySummary article.ds-tip {display:grid;grid-template-columns:3.6em 1fr;gap:10px}
+  #dailySummary .ds-tip svg {width:100%;max-width:3.6em}
+  .ds-tip button {grid-column:1/-1}
+  #dailySummary .ds-date h2 {font-size:clamp(18px,5vw,26px)}
+  #dailySummary .ds-date button {padding-inline:7px}
+  #dailySummary .ds-date small {font-size:.72em;letter-spacing:.06em}
+}
+@media(max-width:380px) {
+  #dailySummary .ds-date {flex-wrap:wrap;gap:8px}
+  #dailySummary .ds-stats {font-size:14px}
+}
+
+@media (min-width:740px) and (orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)) {
+  main[data-view="Range"] #extra section:has(#coachRange) h2 {display:none}
+  main[data-view="Range"] #coachRange {grid-area:1/2; font-size:var(--action);padding:6px}
+}
+
+#dailySummary .ds-log .pc-log {align-items:start}
+#dailySummary .pc-log details {margin:0}
+#dailySummary .ds-events {max-height:12em;overflow:auto;line-height:1.8}
+
+main[data-view="Dashboard"] #extra {width:min(100%,1120px)}
+#dailySummary .ds-date h2 {color:#f5f7ff;line-height:1.2}
+#dailySummary article>p+button {margin-top:16px}

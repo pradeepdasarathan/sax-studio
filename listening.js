@@ -110,8 +110,11 @@ const Listening = (() => {
   }
 
   let generation = 0, source, stream, frame, silentOutput;
+  let tracking;
   function stop() {
     generation++;
+    tracking?.disconnect();
+    tracking = null;
     cancelAnimationFrame(frame);
     source?.disconnect();
     silentOutput?.disconnect();
@@ -119,7 +122,7 @@ const Listening = (() => {
     stream?.getTracks().forEach(t => {t.onended = null; t.stop()});
     stream = source = null;
   }
-  async function start(ready, update, failed, {spectrum = false, meter} = {}) {
+  async function start(ready, update, failed, {spectrum = false, meter, session} = {}) {
     stop();
     const token = generation;
     const fail = message => {
@@ -164,6 +167,10 @@ const Listening = (() => {
       const buffer = new Float32Array(spectrum ? analyser.frequencyBinCount : analyser.fftSize);
       const detect = spectrum ? null : detector(ctx.sampleRate);
       let last = -Infinity;
+      if (session) {
+        tracking = PracticeTracker;
+        tracking.connect(session);
+      }
       ready();
       function read(now) {
         if (token !== generation) return;
@@ -171,6 +178,7 @@ const Listening = (() => {
           last = now;
           if (track.readyState === 'ended') return fail('Microphone disconnected. Reconnect it and try again.');
           const paused = track.muted || track.enabled === false || ctx.state !== 'running';
+          tracking?.tick(now,paused);
           // Reuse the same buffer for time samples and frequency bins.
           if (!spectrum || meter) {
             if (paused) buffer.fill(0);
