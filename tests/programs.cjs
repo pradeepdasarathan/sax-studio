@@ -46,5 +46,39 @@ assert.equal(plan('intermediate',1,[take])[0].review,false);
 assert.equal(plan('advanced',0,[take])[0].review,false);
 assert.equal(plan('intermediate',0,[{...take,good:5},take])[0].review,false);
 assert.equal(plan('beginner',0,[{at:1,kind:'live',id:'scale',good:1,count:5}])[0].id,'scale');
-assert.equal(plan('advanced',3,[])[2].id,'changes');
+assert(plan('advanced',3,[]).some(d=>d.id==='changes'));
+
+// Reloading should keep the exact music, even when changing duration.
+// New days rotate the opening task unless a past result needs review.
+const ids=rows=>rows.map(x=>x.id);
+const today='2026-12-18',tomorrow='2026-12-19';
+for(const [level,lessons] of Object.entries(programs))for(const [lesson,unit] of lessons.entries()){
+  for(const horn of [2,9,14,21]){
+    const long=dailyPlan(level,lesson,45,[],today,horn);
+    const order=ids(long).concat(unit.ids.filter(id=>!ids(long).includes(id)));
+    assert.notEqual(long[0].id,dailyPlan(level,lesson,45,[],tomorrow,horn)[0].id);
+    for(const minutes of [5,10,15,30,45]){
+      const rows=dailyPlan(level,lesson,minutes,[],today,horn);
+      assert.deepEqual(rows,dailyPlan(level,lesson,minutes,[],today,horn));
+      assert.deepEqual(ids(rows),ids(long).slice(0,rows.length));
+      assert.deepEqual(rows.map(x=>x.phrase),long.slice(0,rows.length).map(x=>x.phrase));
+      assert(unit.core.every(id=>ids(rows).slice(0,3).includes(id)));
+      const finished=new Set([rows[1].id]);
+      const next=Practice.shuffleRoutine(unit,order,rows.length,finished,()=>.99);
+      assert.equal(next[1],order[1]);
+      assert.notDeepEqual(next.slice(0,rows.length),ids(rows));
+      assert.deepEqual(next.slice().sort(),order.slice().sort());
+      assert(unit.core.every(id=>next.slice(0,3).includes(id)));
+      const mix={date:today,order:next,draw:1};
+      assert.deepEqual(ids(dailyPlan(level,lesson,minutes,[],today,horn,mix)),next.slice(0,rows.length));
+      assert.deepEqual(dailyPlan(level,lesson,minutes,[],tomorrow,horn,mix),dailyPlan(level,lesson,minutes,[],tomorrow,horn));
+      assert.equal(Practice.shuffleRoutine(unit,order,rows.length,new Set(ids(rows))),order);
+    }
+  }
+}
+const melody=dailyPlan('beginner',1,10,[],today).find(x=>x.id==='melody');
+const result={level:'beginner',lesson:1,id:'melody',at:new Date(2026,11,18,12).getTime(),phrase:melody.phrase,complete:true};
+const saved={date:today,draw:2,order:programs.beginner[1].ids};
+assert.deepEqual(dailyPlan('beginner',1,10,[result],today,14,saved)[1].phrase,melody.phrase);
+assert.deepEqual(dailyPlan('beginner',1,10,[],today,14,{...saved,order:['bad']}),dailyPlan('beginner',1,10,[],today));
 console.log('Passed',count,'program routines, written ranges, samples, review and lesson isolation');
