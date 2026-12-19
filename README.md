@@ -108,6 +108,10 @@ Run `node tests/tuner.cjs` to check pitch calibration, transposition, note selec
 
 Go to **Practice → Today**, choose a level, then tap a numbered lesson. Each lesson has its own written notes, suggested tempo and musical goal. The five-minute version uses three exercises. Longer routines include up to eight. All lessons are available from the start.
 
+Each local day brings a fresh routine for your instrument, level and lesson. The first three exercises cover the lesson goal. A note or exercise that needs review can come first. The list and generated phrases stay the same when you leave and return that day. Increasing the time adds exercises to the same list.
+
+Choose **Shuffle** beside **Today’s routine** for a different mix of unfinished exercises. Completed rows keep their places. The button appears when at least two unfinished exercises can be rearranged. Your choice is saved in this browser for the day. Use **New phrase** inside a melody or arpeggio to change just that exercise.
+
 | Program | Lessons | Starting tempos |
 | --- | --- | --- |
 | Beginner | Steady sound, Your first phrases, Across the octave, Build a chord | 60–68 bpm |

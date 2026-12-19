@@ -673,3 +673,15 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #studio .pc-program .pc-switch button {font-size:clamp(12px,3.6vw,15px);padding-inline:2px}
   #studio .pc-program .pc-switch button:nth-child(2) {flex-grow:1.24}
 }
+
+.pc-plan .pc-heading {gap:6px;margin-bottom:12px}
+#studio .pc-plan .pc-heading em {display:block;margin-top:4px}
+#studio .pc-plan .pc-mix {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;
+  color:var(--pc-teal);background:#162f40;border:1px solid #39626c;
+  border-radius:12px;min-height:44px;padding:8px 14px
+}
+@media(max-width:380px) {
+  #studio .pc-plan .pc-mix {gap:4px;padding-inline:7px;font-size:14px}
+  #studio .pc-plan h3 {font-size:18px}
+}
