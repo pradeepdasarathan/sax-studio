@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 let frame, request, amplitude=0, output;
 const track=()=>({readyState:'live',stop(){this.readyState='ended'}});
 const stream=t=>({getAudioTracks:()=>[t],getTracks:()=>[t]});
-const label={}, bar={firstElementChild:{style:{}},setAttribute(_,n){this.value=n}};
+const retry={hidden:true}, label={}, bar={firstElementChild:{style:{}},setAttribute(_,n){this.value=n}};
 const row={querySelector:s=>s==='strong'?label:bar};
 const node=()=>({connect(){},disconnect(){}});
 class AudioContext {
@@ -28,7 +28,7 @@ class AudioContext {
 const env={
   ctx:null,window:{AudioContext},performance:{now:()=>0},
   navigator:{mediaDevices:{getUserMedia:options=>request(options)}},
-  document:{getElementById:()=>row},
+  document:{getElementById:id=>id==='testRetry'?retry:row},
   requestAnimationFrame:f=>{frame=f},cancelAnimationFrame:()=>{frame=null}
 };
 const mic=runInNewContext(readFileSync('listening.js','utf8')+'\nListening',env);
@@ -47,10 +47,12 @@ const meter=mic.levelMeter('test');
   assert.equal(meter.state,'Checking');
   frame(1600);
   assert.equal(meter.state,'No signal');
+  assert(retry.hidden);
   assert.equal(bar.value,0);
   amplitude=.003;
   frame(1800);
   assert.equal(meter.state,'Quiet');
+  assert(retry.hidden);
   assert(bar.value>0);
   assert.equal(value,null);
   amplitude=.1;
@@ -61,6 +63,10 @@ const meter=mic.levelMeter('test');
   frame(2200);
   assert.equal(meter.state,'Paused');
   assert.equal(value,null);
+  assert(!retry.hidden);
+  first.muted=false;
+  frame(2300);
+  assert(retry.hidden);
   const original=env.ctx;
   request=({audio})=>{
     assert.equal(audio,true);
@@ -78,6 +84,7 @@ const meter=mic.levelMeter('test');
   frame(2800);
   assert.equal(meter.state,'Paused');
   assert.equal(value[0],-Infinity);
+  assert(!retry.hidden);
   assert.equal(error,undefined);
   second.onended();
   assert.match(error,/disconnected/);
@@ -91,6 +98,7 @@ const meter=mic.levelMeter('test');
   await start();
   assert.equal(prior.state,'closed');
   assert.notEqual(env.ctx,prior);
+  assert(retry.hidden);
   frame(3200);
   assert(Math.abs(value.hz-220)<1);
   mic.stop();
