@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {runInNewContext} = require('node:vm');
-const {reading, wheelNote, tracker} = runInNewContext(readFileSync('tuner.js','utf8')+'\nTuner');
+const {reading, wheelNote, tracker, pitchLabel} = runInNewContext(readFileSync('tuner.js','utf8')+'\nTuner');
 
 for (const horn of [14,2,9,21]) {
   for (let m=58; m<=90; m++) {
@@ -42,3 +42,20 @@ t({written:67,cents:6},0);
 t({written:67,cents:-5},50);
 assert.equal(t({written:67,cents:4},100).percent,50);
 console.log('Passed tuner calibration, transposition, reference wheel, holds, scoring and graph expiry');
+
+// The coaching label should resist brief excursions but track sustained changes.
+for(const limit of [5,10,20]){
+  const label=pitchLabel();
+  assert.equal(label(0,limit,0),'center');
+  for(let time=40;time<=2000;time+=40)
+    assert.equal(label(-limit+4*Math.sin(time/80),limit,time),'center');
+  assert.equal(label(null),'center'); // A brief gap cancels the pending change.
+  assert.equal(label(-limit-5,limit,2100),'center');
+  assert.equal(label(-limit-5,limit,2400),'flat');
+  assert.equal(label(limit+3,limit,2500),'flat');
+  assert.equal(label(limit+3,limit,2799),'flat');
+  assert.equal(label(limit+3,limit,2800),'sharp');
+  assert.equal(label(0,limit,2900),'sharp');
+  assert.equal(label(0,limit,3200),'center');
+}
+console.log('Passed pitch label stability at all tolerances');
