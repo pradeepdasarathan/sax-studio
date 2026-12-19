@@ -59,3 +59,24 @@ for(const limit of [5,10,20]){
   assert.equal(label(0,limit,3200),'center');
 }
 console.log('Passed pitch label stability at all tolerances');
+
+// A perfectly tuned wrong note cannot replace the target or count as a match.
+for(const horn of [14,2,9,21])for(const a of [430,440,442,450]){
+  const target=67;
+  const hold=tracker(10);
+  for(const delta of [-1200,-100,-24,0,22,100,1200]){
+    const result=reading(target-horn+12*Math.log2(a/440)+delta/100,horn,a,target);
+    assert(result.cents===delta);
+    assert.equal(result.written,target+Math.round(delta/100));
+    const now=(delta+1200)*20;
+    hold(result,now);
+    assert.equal(hold(result,now+60).held,delta===0?60:0);
+  }
+}
+const guide=pitchLabel();
+assert.equal(guide(-1200,10,0),'below');
+assert.equal(guide(1200,10,60),'below');
+assert.equal(guide(1200,10,370),'above');
+assert.equal(guide(0,10,380),'above');
+assert.equal(guide(0,10,700),'center');
+console.log('Passed fixed targets, wrong notes and octaves across all four instruments');

@@ -103,6 +103,24 @@ const meter=mic.levelMeter('test');
   assert(Math.abs(value.hz-220)<1);
   mic.stop();
   assert.equal(coach.readyState,'ended');
+  // Don't analyze or track the reference. Stop while it plays must win.
+  for(const cancel of [false,true]){
+    const cueTrack=track();
+    request=()=>stream(cueTrack);
+    let finishCue,connected=false;
+    env.PracticeTracker={connect(){connected=true},disconnect(){connected=false},tick(){}};
+    const cue=start({session:{source:'Tuner'},beforeListen:()=>new Promise(resolve=>finishCue=resolve)});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(frame,null);
+    assert.equal(connected,false);
+    if(cancel)mic.stop();
+    finishCue(true);
+    await cue;
+    assert.equal(typeof frame==='function',!cancel);
+    assert.equal(connected,!cancel);
+    mic.stop();
+    assert.equal(cueTrack.readyState,'ended');
+  }
   let grant;
   request=()=>new Promise(resolve=>grant=resolve);
   const pending=start();

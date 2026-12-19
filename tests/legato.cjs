@@ -29,7 +29,7 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       return {ok:true,arrayBuffer:()=>delay?new Promise(resolve=>decode=resolve):url};
     }
   };
-  vm.runInNewContext(code,env);
+  const {offsets,tuning}=vm.runInNewContext(code+'\n;({offsets:sampleOffsets,tuning:Tuning})',env);
   if(rhythm){
     playing=true;
     env.playPhrase(seq,i=>rhythm[i]*60/bpm,i=>cues.push([i,ctx.currentTime]),()=>{playing=false});
@@ -39,7 +39,7 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
     ctx.currentTime+=ms/1000;
     timer=null;fn();
   }
-  return {env,cues,nodes,ctx,controls,tick,done:()=>!timer&&!playing,load:()=>decode('audio')};
+  return {env,cues,nodes,ctx,controls,tick,offsets,tuning,done:()=>!timer&&!playing,load:()=>decode('audio')};
 }
 (async()=>{
   for(const horn of [2,9,14,21])for(const bpm of [30,60,240])for(const dir of ['up','down','both']){
@@ -61,8 +61,11 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       if(i)assert(Math.abs(s.nodes[i-1].v.end-at-.044)<1e-6);
       assert.equal(offset,i?.15:0);
       const pitch=notes[indices[i]]-horn;
-      assert.equal(v.buffer,'audio/'+horn+'-'+Math.round(pitch/3)*3+'.mp3');
-      assert(Math.abs(12*Math.log2(v.playbackRate.value)+3*Math.round(pitch/3)-pitch)<1e-6);
+      const base=horn===9 && pitch>=80 ? 78 : Math.round(pitch/3)*3;
+      assert.equal(v.buffer,'audio/'+horn+'-'+base+'.mp3');
+      const {first,cents}=s.offsets[horn];
+      const measured=base+cents[(base-first)/3]/100;
+      assert(Math.abs(12*Math.log2(v.playbackRate.value)+measured-pitch)<1e-6);
     });
     assert(Math.abs(s.nodes.at(-1).v.end-(.035+indices.length*60/bpm))<1e-6);
   }
@@ -82,6 +85,32 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       expected+=rhythm[i]*60/bpm;
     });
     assert(Math.abs(s.nodes.at(-1).v.end-(.035+12*60/bpm))<1e-6);
+  }
+  // Check every sampled anchor, including alto 81 retained for compatibility.
+  const settings=setup(14,60,'up',[67]);
+  await flush();
+  const {env,tuning,offsets}=settings;
+  assert.equal(tuning.a,440);
+  assert.equal(offsets[14].cents[3],3.46);
+  assert.equal(offsets[21].cents[0],22.89);
+  const files=fs.readdirSync('audio').filter(f=>f.endsWith('.mp3'));
+  assert.equal(files.length,46);
+  for(const file of files){
+    const [h,base]=file.slice(0,-4).split('-').map(Number);
+    const {first,cents}=offsets[h];
+    assert(Number.isFinite(cents[(base-first)/3]));
+  }
+  for(const horn of [2,9,14,21])for(const m of range(58,90)){
+    settings.controls.horn.value=horn;
+    tuning.a=440;
+    const original=await env.sampleFor(m);
+    for(const a of [430,442,450]){
+      tuning.a=a;
+      const sample=await env.sampleFor(m);
+      assert.equal(sample.buffer,original.buffer);
+      assert(Math.abs(sample.rate/original.rate-a/440)<1e-9);
+      assert(Math.abs(tuning.offset-12*Math.log2(a/440))<1e-9);
+    }
   }
   const pending=setup(14,60,'up',[60],true);
   await flush();pending.env.halt();pending.load();await flush();
