@@ -8,28 +8,33 @@ const Melody=(()=>{
   const fit=m=>m<58?m+12*Math.ceil((58-m)/12):m>90?m-12*Math.ceil((m-90)/12):m;
   let draft=null, tempo=80, clicks=false;
 
-  function transcribe(frames,bpm){
-    const unit=30000/bpm, spans=[];
+  // The live trail and score use the same accepted notes. Keep spans only,
+  // so a long take never has to reprocess previous microphone frames.
+  function capture(bpm){
+    const unit=30000/bpm, stable=[];
     let active;
-    // Ignore momentary scoops across a semitone and bridge short detector gaps.
-    for(const {time,midi} of frames){
-      if(midi==null||time<0)continue;
-      const note=Math.round(midi);
+    function add(time,midi){
+      if(midi==null||time<0)return;
       const gap=time-(active?.last??-Infinity);
       if(gap<115 && Math.abs(midi-active.m)<.68){
         active.last=time;
       }else{
-        active={m:note,start:time,last:time};
-        spans.push(active);
+        active={m:Math.round(midi),start:time,last:time};
       }
-    }
-    const stable=[];
-    for(const s of spans){
-      if(s.last-s.start<Math.min(90,unit*.36))continue;
+      if(active.last-active.start<Math.min(90,unit*.36))return;
       const prev=stable.at(-1);
-      if(prev?.m===s.m && s.start-prev.last<125)prev.last=s.last;
-      else stable.push(s);
+      if(prev?.m===active.m && active.start-prev.last<125)prev.last=time;
+      else stable.push(active);
+      return active.m;
     }
+    return {add,stable,score:()=>quantize(stable,unit)};
+  }
+  function transcribe(frames,bpm){
+    const take=capture(bpm);
+    for(const f of frames)take.add(f.time,f.midi);
+    return take.score();
+  }
+  function quantize(stable,unit){
     if(!stable.length)return [];
     // Snap absolute boundaries, so rounding errors never accumulate over a song.
     const out=[];
@@ -54,19 +59,28 @@ const Melody=(()=>{
     const folded=lo+shift<58||hi+shift>90;
     return {shift,folded,notes:raw.map(m=>m===null?null:fit(m+shift))};
   }
-  function suggestion(events,offset){
+  function matches(events,offset){
     const weights=Array(12).fill(0),home=weights.slice();
     const sounded=events.filter(e=>e.m!==null);
     for(const e of sounded)weights[e.m%12]+=e.n;
-    if(weights.filter(Boolean).length<3)return null;
+    const distinct=weights.filter(Boolean).length;
+    if(distinct<3)return [];
     home[sounded.at(-1).m%12]+=.09;
     home[sounded[0].m%12]+=.04;
-    const key=SongAnalysis.rank(weights,Array(12).fill(0),[],[],home)[0];
-    const root=(key.root+offset)%12,type=key.minor?'Natural minor':'Major';
-    const coverage=patterns[type].reduce((sum,d)=>sum+weights[(key.root+d)%12],0);
-    if(coverage<weights.reduce((a,b)=>a+b)*.85)return null;
-    return {root,type,concert:key.root};
+    const total=weights.reduce((a,b)=>a+b);
+    const options=[];
+    for(const k of SongAnalysis.rank(weights,Array(12).fill(0),[],[],home)){
+      const type=k.minor?'Natural minor':'Major';
+      const heard=patterns[type].map(d=>weights[(k.root+d)%12]);
+      const count=heard.filter(Boolean).length;
+      if(heard.reduce((a,b)=>a+b)<total*.85||count<Math.ceil(distinct*.8))continue;
+      options.push({root:(k.root+offset)%12,type,concert:k.root,count,distinct});
+    }
+    // Prefer scales that explain every pitch. Keep the musical ranking for ties.
+    return options.sort((a,b)=>b.count-a.count).slice(0,3);
   }
+  function suggestion(events,offset){return matches(events,offset)[0]||null}
+
   // The score and MusicXML share duration splitting and bar boundaries.
   function measures(events,notes){
     const bars=[];
@@ -158,13 +172,14 @@ const Melody=(()=>{
   }
 
   function open(root){
-    let recording=false, playing=false, frames=[], startTime, meter;
+    let recording=false, playing=false, take, startTime, meter;
     let selected=-1, page=0, speed=1, loop=false, first=1, last=1, bars=[], written, key;
-    let notice='', failed=false;
+    let notice='', failed=false, choices=[], choice=0, undo=null;
     const get=id=>root.querySelector('#hm'+id);
     const say=text=>{notice=text;if(get('Notice'))get('Notice').textContent=text};
     function load(events,bpm,name='',id=null){
       draft={events,bpm,name,id};
+      choice=0;undo=null;
       selected=-1; page=0; speed=1; loop=false; first=1;last=Math.ceil(events.reduce((a,e)=>a+e.n,0)/8);
       notice='';failed=false;
     }
@@ -199,20 +214,50 @@ const Melody=(()=>{
         say('Saved on this device. Open Saved to play it again.');
       }catch{say('Could not save locally. Export the sheet to keep it.')}
     }
+    function remember(label){
+      undo={label,snapshot:{...draft,events:draft.events.slice()}};
+    }
     function record(){
       halt();
-      recording=true;failed=false;notice='';frames=[];startTime=null;
+      recording=true;failed=false;notice='';take=capture(tempo);startTime=null;
       root.innerHTML=`<div class="hm-card hm-capture">
         <div class="hm-kicker" id="hmStatus">Starting microphone…</div>
-        <div id="hmLive">–</div>
-        <div id="hmPulse">${[1,2,3,4].map(n=>'<b>'+n+'</b>').join('')}</div>
-        <p>${tempo} BPM · Hum after four clicks. Leave a little space between repeated notes.</p>
-        <div id="hmInput" class="mic-input" hidden></div>
-        <div class="hm-line"><button id="hmStop" data-hm="stop">■ Stop</button>
-        <button id="hmRetry" data-hm="retry" hidden>Retry mic</button></div></div>`;
+        <div class="hm-stage">
+          <div class="hm-wheel">
+            <svg viewBox="0 0 360 360" aria-hidden="true">${SongKey.pitchWheel()}</svg>
+            <div class="hm-center"><span id="hmCaption">Ready</span><strong id="hmLive">–</strong><span id="hmConcert">${tempo} BPM</span></div>
+          </div>
+          <div class="hm-monitor">
+            <div id="hmPulse">${[1,2,3,4].map(n=>'<b>'+n+'</b>').join('')}</div>
+            <div class="hm-trail-head">Written notes <span id="hmCount">0</span></div>
+            <div id="hmTrail" aria-label="Recent written notes"><span>Hum after four clicks</span></div>
+            <div id="hmInput" class="mic-input" hidden></div>
+            <div class="hm-line"><button id="hmStop" data-hm="stop">■ Stop</button>
+              <button id="hmRetry" data-hm="retry" hidden>Retry mic</button></div>
+            <p>Leave a small gap between repeated notes.</p>
+          </div>
+        </div></div>`;
       meter=Listening.levelMeter('hm',get('Stop'));
-      const step=60000/tempo;
-      let lastTick=-Infinity,lastName='',candidate='',hits=0;
+      const step=60000/tempo,offset=horn(),sectors=root.querySelectorAll('[data-pc]');
+      let lastTick=-Infinity,live=null,heardAt=-Infinity,low=Infinity,high=-Infinity,shift=0;
+      function display(m){
+        live=m;
+        const note=m===null?null:fit(m+offset+shift);
+        get('Caption').textContent='Written';
+        get('Live').textContent=note===null?'–':pitch(note);
+        get('Concert').textContent=note===null?'Listening':'Concert '+pitch(m);
+        for(const el of sectors)el.classList.toggle('hm-on',note!==null && +el.dataset.pc===note%12);
+      }
+      function trail(m){
+        low=Math.min(low,m);high=Math.max(high,m);
+        // Apply the same octave adjustment as the final score as range expands.
+        shift=transpose([{m:low},{m:high}],offset).shift;
+        const strip=get('Trail');
+        const recent=take.stable.slice(-16);
+        strip.innerHTML=recent.map(s=>`<b>${pitch(fit(s.m+offset+shift))}</b>`).join('');
+        strip.scrollLeft=strip.scrollWidth;
+        get('Count').textContent=take.stable.length;
+      }
       Listening.start(()=>{
         meter.show();
         startTime=performance.now()+4*step;
@@ -225,21 +270,24 @@ const Melody=(()=>{
           [...get('Pulse').children].forEach((el,i)=>el.classList.toggle('hm-on',i===count));
           if(tick<0||clicks)sound(0,true,count===0);
           if(tick<0)get('Live').textContent=count+1;
-          if(!tick)get('Live').textContent='Hum now';
+          if(!tick){display(null);get('Trail').firstChild.textContent='Hum now'}
         }
         if(time<0)return;
         const midi=sample&&sample.confidence>=.8?sample.midi-Tuning.offset:null;
-        frames.push({time,midi});
-        const name=midi===null?'–':pitch(fit(Math.round(midi)+horn()));
-        if(candidate!==name){candidate=name;hits=0}
-        if(++hits>=3&&name!==lastName){lastName=name;get('Live').textContent=name}
+        const count=take.stable.length;
+        const m=take.add(time,midi);
+        if(m!==undefined){
+          heardAt=time;
+          if(count!==take.stable.length)trail(m);
+          if(m!==live)display(m);
+        }else if(live!==null && time-heardAt>190)display(null);
         if(time>=600000)finish('Ten minutes captured. Save this draft before starting another.');
       },msg=>finish(msg,true),{meter,session:{source:'Key Finder'}});
     }
     function finish(message='',error=false){
       Listening.stop();meter.hide();recording=false;
-      const events=transcribe(frames,tempo);
-      frames=[];
+      const events=take.score();
+      take=null;
       if(events.length)load(events,tempo);
       failed=error;
       notice=message||(!events.length?'No clear notes yet. Hum a little closer after the count-in.':'');
@@ -302,7 +350,28 @@ const Melody=(()=>{
         <label>Written note<select id="hmPitch"><option value="">Rest</option>${range(58,90).map(v=>`<option value="${v}" ${v===m?'selected':''}>${pitch(v)}</option>`).join('')}</select></label>
         <label>Length<select id="hmLength">${[...new Set([...range(1,8),e.n])].map(n=>`<option value="${n}" ${n===e.n?'selected':''}>${beats(n)}</option>`).join('')}</select></label>
         <button data-hm="insert">+ Note</button><button data-hm="delete" ${draft.events.length===1?'disabled':''}>Delete</button>
-        <button data-hm="done">Done</button></div>`;
+        <button data-hm="done">Done</button></div>
+        <div class="hm-line"><button data-hm="before" ${selected===0?'disabled':''}>Trim before</button>
+        <button data-hm="after" ${selected===draft.events.length-1?'disabled':''}>Trim after</button></div>`;
+    }
+    function scalePanel(disabled){
+      if(!key){
+        const few=new Set(written.notes.filter(m=>m!==null).map(m=>m%12)).size<3;
+        return `<p class="hm-tip">${few?'Hum at least three different notes to compare scales.':'No clear major or minor match. Try a phrase that ends on the home note.'}</p>`;
+      }
+      const name=(root,k)=>scaleRoot(root,k.type)+(k.type==='Major'?' major':' minor');
+      const options=choices.map((k,i)=>`<button data-hm="choose" data-option="${i}" aria-pressed="${i===choice}" ${disabled}>${name(k.root,k)}<small>Concert ${name(k.concert,k)}</small></button>`).join('');
+      const scale=patterns[key.type].map(n=>60+key.root+n);
+      const heard=new Set(written.notes.filter(m=>m!==null).map(m=>m%12));
+      const labels=spellScale(scale,key.type).map((s,i)=>{
+        const hit=heard.has(scale[i]%12);
+        return `<b class="${hit?'hm-hit':''}" aria-label="${s.slice(0,-1)}${hit?', heard':''}">${s.slice(0,-1)}</b>`;
+      }).join('');
+      return `<div class="hm-tip">
+        <div class="hm-tools"><strong>Possible scales · Written</strong><span>${key.count} of ${key.distinct} pitches fit</span></div>
+        <div class="hm-choices">${options}</div>
+        <div class="hm-tools"><div class="hm-pitches">${labels}</div><button data-hm="scale" ${disabled}>Explore scale →</button></div>
+        <p>Gold marks notes you played. ${choices.length>1?'More than one scale could fit. Tap a match to compare.':''}</p></div>`;
     }
     function render(){
       if(recording)return;
@@ -313,10 +382,11 @@ const Melody=(()=>{
         <div class="hm-line"><button data-hm="slower" aria-label="Decrease tempo">−</button>
         <strong id="hmTempo">${tempo} BPM</strong><button data-hm="faster" aria-label="Increase tempo">+</button>
         <button data-hm="clicks" title="Keep clicking while you hum" aria-pressed="${clicks}">Beat ${clicks?'on':'off'}</button></div>
-        <div class="hm-line"><button class="hm-main" data-hm="record">● ${failed?'Retry mic':draft?'Record again':'Record melody'}</button>
-        ${draft?'':'<button data-hm="demo">Try example</button>'}</div></div></div>
+        <div class="hm-line"><button class="hm-main" data-hm="record">● ${failed?'Retry mic':draft?'Try again':'Record melody'}</button>
+        ${draft?'<button data-hm="discard">Discard</button>':'<button data-hm="demo">Try example</button>'}</div></div></div>
         <div id="hmNotice" role="status"></div>`;
       say(notice);
+      if(undo && !playing)get('Notice').insertAdjacentHTML('beforeend',`<button data-hm="undo">Undo ${undo.label}</button>`);
       root.querySelectorAll('.hm-setup button').forEach(b=>b.disabled=playing);
       if(!draft){
         root.insertAdjacentHTML('beforeend','<p class="hm-help">The beat flashes while you hum. Turn Beat on for audible clicks throughout. For best results, use headphones with the beat on.</p>');
@@ -325,24 +395,23 @@ const Melody=(()=>{
       const {events,bpm}=draft;
       written=transpose(events,horn());
       bars=measures(events,written.notes);
-      key=suggestion(events,horn());
+      choices=matches(events,horn());
+      if(choice>=choices.length)choice=0;
+      key=choices[choice];
       page=Math.min(page,Math.floor((bars.length-1)/4));
       last=Math.max(1,Math.min(last,bars.length));first=Math.min(first,last);
       const disabled=playing?'disabled':'';
       const barOptions=value=>bars.map((_,i)=>`<option ${value===i+1?'selected':''}>${i+1}</option>`).join('');
       const hint=written.folded?'Some notes moved by octaves to fit your sax.':written.shift?'Shifted '+Math.abs(written.shift/12)+' octave(s) '+(written.shift>0?'up':'down')+' to fit your sax.':'';
-      const scale=key?spellScale([...patterns[key.type],12].map(n=>60+key.root+n),key.type).slice(0,7).map(s=>s.slice(0,-1)).join('  '):'';
       root.insertAdjacentHTML('beforeend',`<div class="hm-card">
         <div class="hm-tools"><div><h3>Written melody</h3><p>${events.filter(e=>e.m!==null).length} notes · ${bpm} BPM · Tap a note to hear or edit it. ${hint}</p></div>
         <div class="hm-line"><button class="hm-main" data-hm="play" aria-pressed="${playing}">${playing?'■ Stop':'▶ Play'}</button>
         <select id="hmSpeed" aria-label="Playback speed" ${disabled}>${[1,.75,.5].map(v=>`<option value="${v}" ${v===speed?'selected':''}>${v*100}%</option>`).join('')}</select>
         <button data-hm="loop" aria-pressed="${loop}" ${disabled}>Loop</button></div></div>
+        ${scalePanel(disabled)}
         ${loop?`<div class="hm-line">From bar <select id="hmFirst" aria-label="First bar" ${disabled}>${barOptions(first)}</select> to <select id="hmLast" aria-label="Last bar" ${disabled}>${barOptions(last)}</select></div>`:''}
         <div class="hm-line" ${bars.length<=4?'hidden':''}><button id="hmPrev" data-hm="prev" aria-label="Previous bars">←</button><strong id="hmPosition"></strong><button id="hmNext" data-hm="next" aria-label="Next bars">→</button></div>
         <div id="hmEdit" hidden></div><div id="hmSheet"></div>
-        ${key?`<div class="hm-tools hm-tip"><div><div class="hm-kicker">Try improvising · Possible scale</div>
-          <h3>${scaleRoot(key.root,key.type)} ${key.type.toLowerCase()} · ${scale}</h3><p>Concert ${scaleRoot(key.concert,key.type)} ${key.type.toLowerCase()}</p></div>
-          <button data-hm="scale" ${disabled}>Explore scale →</button></div>`:''}
         <div class="hm-line hm-save"><input id="hmName" aria-label="Melody title" maxlength="60" placeholder="Name this melody">
         <button data-hm="save">Save</button><button data-hm="export">Export MusicXML</button></div>
         <p>Draft rhythm rounds to half beats. Save keeps notes and timing on this device. No voice recording is saved.</p></div>`);
@@ -352,7 +421,7 @@ const Melody=(()=>{
     }
 
     function edit(){
-      notice='';
+      choice=0;undo=null;notice='';
       render();
       page=Math.floor(bars.findIndex(b=>b.some(e=>e.i===selected))/4);
       drawBars();
@@ -391,6 +460,19 @@ const Melody=(()=>{
           tempo=Math.max(50,Math.min(150,tempo+(b.dataset.hm==='slower'?-5:5)));render();break;
         case 'clicks':clicks=!clicks;render();break;
         case 'record':record();break;
+        case 'discard':
+          halt();remember('discard');draft=null;notice='Draft discarded. ';failed=false;render();break;
+        case 'undo':{
+          const old=undo.snapshot;
+          load(old.events,old.bpm,old.name,old.id);render();break;
+        }
+        case 'before':case 'after':{
+          halt();remember('trim');
+          draft.events=b.dataset.hm==='before'?draft.events.slice(selected):draft.events.slice(0,selected+1);
+          selected=-1;choice=page=0;loop=false;first=1;last=Infinity;
+          notice='Melody trimmed. ';render();break;
+        }
+        case 'choose':choice=+b.dataset.option;render();break;
         case 'retry':stop();record();break;
         case 'stop':stop();break;
         case 'demo':
@@ -416,5 +498,5 @@ const Melody=(()=>{
     };
     return {render,stop,library};
   }
-  return {open,transcribe,transpose,suggestion,measures,xml};
+  return {open,capture,transcribe,transpose,suggestion,matches,measures,xml};
 })();

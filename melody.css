@@ -59,3 +59,74 @@
   .hm-bar {padding:4px}
 }
 .hm-help {margin:0;color:var(--sk-muted);line-height:1.5}
+
+/* Recording uses the same circle of fifths as Listen, with a single ring
+   because each sector represents a pitch, not a major or minor key. */
+.hm-capture {padding-block:clamp(12px,3vh,32px)}
+.hm-stage {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sk-space);align-items:center;max-width:990px;margin:auto}
+.hm-wheel {width:min(100%,46svh,460px);margin:auto;position:relative;container-type:inline-size}
+.hm-wheel svg {display:block;width:100%;height:auto;max-height:none}
+.hm-wheel path {fill:#202e4f;stroke:#425677}
+.hm-wheel text {font:650 19px system-ui;fill:#eef2ff}
+.hm-wheel .hm-on path {fill:#f5c565;stroke:#ffde9c}
+.hm-wheel .hm-on text {fill:#101931}
+.hm-center {display:grid;place-content:center;position:absolute;inset:18%;border-radius:50%;background:radial-gradient(#203258,#0c1429)}
+.hm-center #hmLive {font-size:17cqw;line-height:1.2;letter-spacing:-.045em}
+#hmCaption {color:var(--sk-muted);font-size:4cqw;letter-spacing:.07em;text-transform:uppercase}
+#hmConcert {font-size:5cqw;color:#71dfcb}
+.hm-monitor {min-width:0}
+.hm-trail-head {display:flex;justify-content:space-between;font-weight:650;margin:24px 0 8px}
+#hmCount,.hm-tip .hm-tools span {color:#71dfcb}
+#hmTrail {display:flex;align-items:center;gap:7px;overflow-x:auto;background:#0d152c;padding:8px;border-radius:14px;height:76px;scrollbar-width:thin}
+#hmTrail span {color:var(--sk-muted);margin:auto}
+#hmTrail b {font-size:1.15em;flex:none;min-width:57px;padding:12px 5px;background:#202e4f;border-radius:11px}
+#hmTrail b:last-child {background:#f5c565;color:#101931}
+#skMelody #hmStop {flex:1;min-height:52px;margin-top:0}
+#skMelody [data-hm="discard"] {color:#ffb6aa}
+#hmNotice button {margin-left:10px}
+.hm-tip {margin:10px 0 12px;padding-top:12px}
+.hm-tip .hm-tools span,.hm-tip p {font-size:.85em}
+.hm-choices {display:flex;gap:7px;margin:10px 0}
+#skMelody .hm-choices button {flex:1;padding:8px 4px}
+.hm-choices small {display:block;font-weight:500;font-size:.82em;margin-top:4px;color:#8adde0}
+.hm-pitches {display:flex;gap:5px;flex:1;max-width:480px;min-width:min(100%,260px)}
+.hm-pitches b {flex:1;text-align:center;padding:7px 0;border-radius:9px;background:#202d4a;color:#b8c9e4}
+.hm-pitches .hm-hit {color:#ffce78;background:#3a3028;box-shadow:inset 0 -2px #f5c565}
+@media (orientation:portrait){
+  .hm-stage {grid-template-columns:minmax(0,1fr);gap:4px}
+  .hm-monitor {width:min(100%,630px);margin:auto}
+  .hm-wheel {width:min(100%,42svh,480px)}
+  .hm-trail-head {margin-top:10px}
+  #hmPulse {margin:5px auto}
+}
+@media (max-width:680px){
+  .hm-tip .hm-tools button {width:100%}
+  #skMelody .hm-choices button {font-size:clamp(12px,3.38vw,16px)}
+  .hm-choices {gap:4px}
+  .hm-choices small {font-size:.92em}
+  #hmPulse {gap:8px}
+  #hmPulse b {width:38px;height:38px}
+  #hmTrail {height:60px}
+  #hmTrail b {padding:8px 4px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  .hm-capture {padding:6px 10px}
+  .hm-trail-head,#hmPulse {margin-block:4px}
+  #hmPulse b {width:31px;height:31px}
+  .hm-monitor p {display:none}
+  #hmTrail {height:60px}
+}
+@media (max-width:720px) and (orientation:portrait){
+  #songRoom:has(#hmStop) .sk-head h2 {display:none}
+  .hm-capture {padding-block:10px}
+  .hm-wheel {width:min(100%,42svh,calc(100svh - 445px))}
+  .hm-monitor p {display:none}
+  .hm-trail-head {margin-top:4px}
+}
+@media (max-height:650px) and (orientation:portrait){
+  .hm-wheel {width:min(100%,max(140px,100svh - 405px))}
+  .hm-trail-head {display:none}
+  #hmPulse b {width:30px;height:30px}
+  #hmTrail {height:50px}
+  #hmTrail b {padding-block:4px}
+}

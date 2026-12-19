@@ -14,17 +14,18 @@ const SongKey = (() => {
     const midi=[...patterns[type],12].map(n=>60+k.root+n);
     return {midi,names:spellScale(midi,type),type};
   }
-  function wheel() {
+  function wheel(pitches=false) {
     const point=(r,degrees)=>{
       const a=degrees*Math.PI/180;
       return [180+r*Math.sin(a),180-r*Math.cos(a)].map(n=>n.toFixed(2)).join(' ');
     };
-    return [false,true].map(minor=>fifths.map((pc,i)=>{
+    return (pitches?[false]:[false,true]).map(minor=>fifths.map((pc,i)=>{
       const k={root:(pc+(minor?9:0))%12,minor};
       const a=i*30,outer=minor?119:175,inner=minor?70:121;
       const [x,y]=point((outer+inner)/2,a).split(' ');
       const path='M'+point(outer,a-14.7)+'A'+outer+' '+outer+' 0 0 1 '+point(outer,a+14.7)+
         ' L'+point(inner,a+14.7)+'A'+inner+' '+inner+' 0 0 0 '+point(inner,a-14.7)+'Z';
+      if(pitches)return `<g data-pc="${pc}"><path d="${path}"/><text x="${x}" y="${y}" dy=".35em" text-anchor="middle">${N[pc]}</text></g>`;
       return `<g role="button" aria-label="Concert ${title(k)}" tabindex="0" data-root="${k.root}" data-minor="${+minor}" class="${minor?'sk-minor':'sk-major'}">
         <path d="${path}"/><text x="${x}" y="${y}" dy=".35em" text-anchor="middle">${short(k)}</text></g>`;
     }).join('')).join('');
@@ -458,5 +459,5 @@ const SongKey = (() => {
     switchPage('listen');
     windows();render();say(liveHelp);
   }
-  return {open,transposed,relative,close(){current?.stop();current=null},suspend(){current?.stop()},transpose(){current?.transpose()},pick(root,minor){current.choose(root,minor)}};
+  return {open,pitchWheel:()=>wheel(true),transposed,relative,close(){current?.stop();current=null},suspend(){current?.stop()},transpose(){current?.transpose()},pick(root,minor){current.choose(root,minor)}};
 })();

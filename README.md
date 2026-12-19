@@ -8,6 +8,8 @@ Open Key Finder → Melody. Set 50–150 BPM and tap Record melody. Wait for fou
 
 Tap any note or rest to edit it. Play at 100%, 75% or 50%, or loop a range of bars. Possible scales use the existing key profiles and are suggestions for improvising. Save stores concert pitches and rhythm in this browser under Key Finder → Saved. Unsaved takes are replaced on the next successful recording. No voice audio is retained. Export MusicXML downloads the written score for the current sax with its transposition. If needed the melody moves by octaves into standard range. The app reports these changes.
 
+The recording wheel highlights the written pitch, with concert pitch in teal. The trail shows the last 16 accepted notes. Hold a steady note for one entry, or pause briefly to repeat it. After Stop, compare up to three possible written scales and their concert equivalents. Gold highlights notes from the take that fit the selected scale. Short phrases can fit multiple keys. Tap a note and use Trim before or Trim after to keep it as an endpoint. Undo is available immediately after trimming or discarding. Discard never deletes a saved copy. Try again starts a new count-in.
+
 Melody reuses the existing licensed sax samples and offline cache. Run `node tests/melody.cjs` for the transcription, transposition and score checks.
 
 ## Reading while playing
