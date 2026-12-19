@@ -614,3 +614,62 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
     #studio .pc-card {padding:16px}
   }
 }
+
+/* Phrase generators share the scale picker, note strip and coach. */
+.pc-create {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}
+#studio .pc-compose {
+  display:flex;gap:16px;align-items:center;min-width:0;text-align:left;
+  border:1px solid #38507a;border-radius:18px;padding:clamp(14px,2vw,24px);
+  background:linear-gradient(115deg,#1d3050,#151f39);color:var(--pc-gold)
+}
+#studio .pc-compose:last-child {color:var(--pc-teal);background:linear-gradient(115deg,#173442,#141f38)}
+.pc-compose strong {font-size:clamp(18px,2.05vw,24px);display:block;letter-spacing:-.025em}
+#studio .pc-compose small {font-weight:470;margin-top:5px}
+#studio .pc-compose svg:first-of-type {width:24%;height:auto;flex:none;margin-left:auto}
+#studio .pc-compose:hover {border-color:currentColor}
+#studio #pcPreview [data-do=shuffle] {border-color:#537274;color:var(--pc-teal)}
+#pcScale:has([data-do=simple]) .pc-quality {grid-template-columns:repeat(2,minmax(0,1fr))}
+.pc-pulse {display:flex;align-items:center;justify-content:center;gap:5px;margin:7px auto 1px}
+.pc-pulse i {height:7px;width:7px;border-radius:50%;background:currentColor}
+.pc-rhythm {color:var(--pc-grey);text-align:center;font-size:clamp(14px,1.55vw,18px)}
+.pc-left:has(#pcPreview[hidden]) .pc-rhythm {display:none}
+#studio .pc-log:has([data-do^="replay-"]) {flex-wrap:wrap;gap:10px}
+#studio .pc-log [data-do^="replay-"] {color:var(--pc-gold)}
+@media(max-width:740px){
+  .pc-create {grid-template-columns:1fr;gap:10px;margin-bottom:14px}
+  #studio .pc-compose {gap:10px}
+  #studio .pc-compose svg:first-of-type {width:22%;max-width:100px}
+  #pcScale:has([data-do=simple]) .pc-switch button {padding-inline:2px;font-size:clamp(12px,3.6vw,15px)}
+}
+@media(max-width:740px),(max-height:500px) {
+  #studio #pcStrip:has(.pc-pulse):has(>button:nth-child(8):last-child) {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px
+  }
+  #studio #pcStrip:has(.pc-pulse) button {min-width:0;padding:5px 2px}
+}
+@media(min-width:1024px) and (max-width:1199px) and (min-height:501px) and (max-height:849px) {
+  #studio #pcStrip:has(.pc-pulse) {gap:4px}
+  #studio #pcStrip:has(.pc-pulse) button {min-width:0;flex:1;padding-inline:2px}
+}
+@media(max-width:740px),(max-height:800px) {
+  .pc-left:has([data-do=shuffle]) {display:flex;flex-direction:column}
+  #studio .pc-left #pcPreview:has([data-do=shuffle]) {order:-1;margin:0 0 10px}
+  .pc-left:has([data-do=shuffle]) .pc-target {flex:1}
+}
+
+/* Each program remembers its own lesson. Keep all three choices in thumb reach. */
+.pc-program {margin-bottom:16px}
+#studio .pc-program .pc-switch button {min-height:44px;font-size:clamp(14px,1.9vw,21px)}
+#studio .pc-program .pc-switch [aria-pressed=true] {background:#f4c56d;color:#131b35;box-shadow:none}
+.pc-stages {position:relative;display:flex;justify-content:space-between;margin:12px 0 6px}
+.pc-stages::before {content:"";position:absolute;top:50%;left:1px;right:1px;height:2px;background:#425372}
+#studio .pc-stages button {
+  position:relative;display:grid;place-items:center;width:clamp(44px,5vw,52px);aspect-ratio:1;
+  padding:0;border-radius:50%;background:#18243f;border:2px solid #425372;color:#c4cfea
+}
+#studio .pc-stages button[aria-pressed=true] {border-color:var(--pc-gold);background:#383039;color:#ffda92}
+#studio .pc-stages .pc-icon {position:absolute;right:-4px;top:-4px;border-radius:50%;background:var(--pc-teal);color:#10273b;padding:2px}
+@media(max-width:420px) {
+  #studio .pc-program .pc-switch button {font-size:clamp(12px,3.6vw,15px);padding-inline:2px}
+  #studio .pc-program .pc-switch button:nth-child(2) {flex-grow:1.24}
+}

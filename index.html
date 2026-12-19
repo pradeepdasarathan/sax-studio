@@ -753,7 +753,7 @@ async function playPhrase(notes,seconds,onNote,done){
       try{
         const now=ctx.currentTime;
         if(next<tones.length && at-now<.16){
-          const beat=seconds();
+          const beat=seconds(next);
           at=Math.max(at,now+.025);
           legatoNote(tones[next],bus,at,beat,next===0,next===tones.length-1);
           cues.push({at,index:next++});

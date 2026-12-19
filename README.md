@@ -104,14 +104,38 @@ Run `node tests/tuner.cjs` to check pitch calibration, transposition, note selec
 
 ## Practice
 
+### Guided programs
+
+Go to **Practice → Today**, choose a level, then tap a numbered lesson. Each lesson has its own written notes, suggested tempo and musical goal. The five-minute version uses three exercises. Longer routines include up to eight. All lessons are available from the start.
+
+| Program | Lessons | Starting tempos |
+| --- | --- | --- |
+| Beginner | Steady sound, Your first phrases, Across the octave, Build a chord | 60–68 bpm |
+| Intermediate | Wider melodies, A minor by ear, Moving in thirds, Minor pentatonic | 72–84 bpm |
+| Advanced | Major sevenths, Minor colors, Dominant sound, Chord changes | 88–104 bpm |
+
+Beginner and Intermediate start in **Wait for me**. Advanced starts in **In time**. Change the tempo or coaching mode on the exercise screen. **Next** carries the selected mode through the routine. **Play along** works without the microphone.
+
+Finish a round of each assigned exercise to mark the lesson complete. This records participation, including ungraded play-alongs. Lesson checkmarks stay when daily exercise counts reset. The app remembers the last lesson in each program, separately for each saxophone in the current browser. Tap **Next lesson** to advance or select any lesson to repeat it. Use **Progress** to see the program and lesson for each guided round. Independent exercises stay in history and do not check off a program. Prior daily results carry over to Beginner lesson 1.
+
+Run `node tests/programs.cjs` to check all 60 lesson and duration combinations, instrument samples and review suggestions.
+
+### Exercises
+
+Choose **Practice → Exercises → Random melody** or **Random arpeggio** for an eight-note phrase. A melody answers a short idea and returns to the home note. Easy uses the first five scale notes and Octave allows a wider melody. Arpeggios use major or minor triads, with an optional major or minor seventh. Each dot below a fingering represents one beat.
+
+Use **Hear phrase** to listen at your tempo. Change the written key or switch between major and natural minor to keep the same pattern and rhythm. **New phrase** gives you a different pattern. Practice it in any Live Coach mode, or reopen a completed phrase from **Progress → History → Play again** on the same device and browser. Tracked sessions contribute to note feedback separately from scale scores.
+
+Run `node tests/phrases.cjs` for patterns, spelling, transposition, shuffle and replay checks. Run `node tests/legato.cjs` to check the timing of one- and two-beat notes.
+
 Choose **Practice → Exercises → Scale practice** for a written scale on the selected saxophone. The same picker is available in the daily scale drill, Scale echo and Scale walk. Choose one of twelve roots, then Major, Minor (natural minor), or More scales for the other eight patterns. The concert root is shown in teal. Up, Down and Up & down set the order for both the preview and Live Coach. Down reverses the displayed pattern, including the ascending melodic minor pattern.
 
-Tap a fingering to hear its note, or choose **Hear scale** for a connected preview at the selected tempo. Stop ends the preview. Only finished rounds enter the exercise log. The history records the scale title and the routine counts it toward the chosen exercise. Run `node tests/practice-scales.cjs` to check the generated notes, spelling, order and sample availability.
+Tap a fingering to hear its note, or choose **Hear scale** for a connected preview at the selected tempo. Stop ends the preview. Only finished rounds enter the exercise log. History records the scale title. A scale opened from Today counts toward the assigned exercise. Run `node tests/practice-scales.cjs` to check the generated notes, spelling, order and sample availability.
 
 Walk stays recessed in Fingerings and Range until playback finishes or stops. Navigation labels keep their selection and keyboard focus indicators without a flash on tap. Reduced motion keeps the inset shading and skips the movement.
 
 - Today offers 5, 10, 15, 30 and 45 minute routines. The default is 15 minutes. One complete round checks off an exercise. Times are suggested practice allocations. Enable repeat rounds for a playing exercise to fill its remaining allocation. The last round finishes in full. The count-in is extra. The quiz runs for ten questions. A completed exercise can be repeated at any time.
-- Today looks at the last eight microphone rounds in eligible routine exercises from previous days. It uses the latest take per exercise and brings the lowest in-tune result under 80% to the front. This simple rule is a suggestion. All exercises remain available.
+- Today looks at the last eight eligible microphone rounds from previous days in the selected lesson. It uses the latest take per exercise and brings the lowest in-tune result under 80% to the front. This simple rule is a suggestion. All exercises remain available.
 - Exercises includes long tones, register changes, a fingering quiz, echoes, scales and short phrases. Scales → Practice scale sends the selected written sequence, spelling, direction and tempo to the coach. Practice tempo runs from 30 to 180 bpm.
 - Wait for me advances after a sustained match. A wrong pitch shows the detected note and waits. Skip note leaves the target ungraded. The report measures the final hold. In time advances on the beat after a four-click count-in. Play along demonstrates each note and then gives you a turn with the mic off. Headphones reduce sound leaking into the mic in listening exercises.
 - Tap a result for the expected fingering, note changes, sound and pitch graph. Practice this part reopens the note with its neighbors at a slower tempo. Progress shows per-note in-tune counts over up to 20 live rounds. Tap a note there for a long-tone drill.

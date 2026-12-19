@@ -11,6 +11,8 @@ const Practice = (() => {
     cross: ['Octave crossing','Keep the change from middle C to D smooth.',[71,72,74,76,74,72,71],2,0,'steps'],
     g: ['Scale walk','Start in G major and play up and down, one note per beat.',[],1,0,'scale'],
     blues: ['Blues phrase','Play the half step from B♭ to B natural.',[65,68,70,71,72,75,72,68,65],1,0,'music'],
+    dominant: ['G7 resolution','Play G, B, D and F. Resolve the final B to C.',[67,71,74,77,74,71,72],1,0,'music'],
+    changes: ['ii–V–I in C','Play four notes per chord. Dm7 rises, G7 turns down and C major 7 brings you home.',[62,65,69,72,71,67,65,62,64,67,71,72],1,0,'music'],
     repeat: ['Scale echo','Choose a scale and copy each note as you go.',[],1,0,'ear']
   };
   // Shared by the exercise library and the Scales / Key Finder handoff.
@@ -28,8 +30,86 @@ const Practice = (() => {
       hint:id==='repeat'?'Listen to each note, then echo it.':'Look ahead to the next fingering as you play.',
       notes:order.map(i=>up[i]),names:order.map(i=>spelling[i])};
   }
+  // Work in scale degrees so a phrase keeps its shape and rhythm in a new key.
+  // Each melody answers a three-note motif, then comes home in two notes.
+  function melodyShapes(extended) {
+    const shapes=[];
+    const limit=extended?7:4;
+    for(const start of [0,2,4]) {
+      for(const [a,b] of [[1,1],[1,-1],[2,-1],[2,1],[1,2],[-1,-1],[-1,1],[-2,1]]) {
+        const motif=[start,start+a,start+a+b];
+        for(let reply=0;reply<=limit;reply++) {
+          for(const sign of [1,-1]) {
+            const answer=[reply,reply+sign*a,reply+sign*(a+b)];
+            for(const home of extended?[0,7]:[0]) {
+              const shape=[...motif,...answer,home===0?1:6,home];
+              if(shape.some((n,i)=>n<0 || n>limit ||
+                (i && (n===shape[i-1] || Math.abs(n-shape[i-1])>2))))continue;
+              if(new Set(shape).size<4 || (extended && Math.max(...shape)<5))continue;
+              if(shape.every((n,i)=>n===i))continue;
+              if(!shape.includes(2) || !shape.includes(4))continue;
+              shapes.push(shape);
+            }
+          }
+        }
+      }
+    }
+    return shapes;
+  }
+  // Two broken-chord figures with a turn or inversion, then a tonic ending.
+  function arpeggioShapes(seventh) {
+    const tones=seventh?[0,2,4,6,7]:[0,2,4,7];
+    const figures=[];
+    for(const start of [0,1,2]) {
+      for(const offsets of [[0,1,2],[0,2,1],[0,1,0],[0,-1,0],[0,-1,1],[0,-1,-2]]) {
+        const figure=offsets.map(i=>tones[start+i]);
+        if(figure.every(n=>n!==undefined))figures.push(figure);
+      }
+    }
+    const shapes=[];
+    for(const a of figures)for(const b of figures)for(const home of [0,7]){
+      const shape=[...a,...b,home===0?2:seventh?6:4,home];
+      if(shape.some((n,i)=>i && (n===shape[i-1] || Math.abs(n-shape[i-1])>4)))continue;
+      if(!tones.every(n=>shape.includes(n)))continue;
+      if(shape.some((n,i)=>i>=4 && n===shape[i-2] && n===shape[i-4] && shape[i-1]===shape[i-3]))continue;
+      shapes.push(shape);
+    }
+    return shapes;
+  }
+  const phraseBanks=new Map();
+  function bank(kind,extended) {
+    const key=kind+extended;
+    if(!phraseBanks.has(key))phraseBanks.set(key,kind==='melody'?melodyShapes(extended):arpeggioShapes(extended));
+    return phraseBanks.get(key);
+  }
+  const rhythms=[[1,1,2],[2,1,1],[1,2,1]];
+  function generate(kind,root=0,type='Major',extended=false,previous=null,random=Math.random) {
+    const pick=list=>list[Math.floor(random()*list.length)];
+    const choices=bank(kind,extended).filter(s=>s.join()!==previous?.degrees.join());
+    const motif=pick(rhythms);
+    const reply=random()<.65?motif:pick(rhythms);
+    return {kind,root,type,extended,degrees:pick(choices),rhythm:[...motif,...reply,2,2]};
+  }
+  function validPhrase(p) {
+    return p && ['melody','arpeggio'].includes(p.kind) && typeof p.extended==='boolean' &&
+      Number.isInteger(p.root) && p.root>=0 && p.root<12 && ['Major','Natural minor'].includes(p.type) &&
+      Array.isArray(p.degrees) && p.degrees.length===8 && bank(p.kind,p.extended).some(s=>s.every((n,i)=>n===p.degrees[i])) &&
+      Array.isArray(p.rhythm) && p.rhythm.length===8 && p.rhythm.every(n=>n===1 || n===2);
+  }
+  function phraseExercise(phrase) {
+    const {kind,root,type,extended,degrees,rhythm}=phrase;
+    const scale=scaleExercise(root,type,'up');
+    const melody=kind==='melody';
+    const title=scaleRoot(root,type)+(type==='Major'?' major':' minor')+
+      (melody?' melody':extended?' 7th arpeggio':' arpeggio');
+    return {id:kind,title,phrase,root,type,icon:melody?'music':'scale',beats:1,rest:0,rhythm,
+      notes:degrees.map(n=>scale.notes[n]),names:degrees.map(n=>scale.names[n]),
+      hint:melody?(extended?'Reach for higher notes within one octave.':'Stay within the first five notes of the scale.')+
+        ' Listen for the first three notes and how the next three answer them.':
+        'An arpeggio plays a chord one note at a time. Listen for '+(extended?'the seventh just below the octave.':'the root, third and fifth.')};
+  }
+  const noteBeats=(exercise,i)=>exercise.rhythm?.[i]??exercise.beats;
   const lengths = {5:[2,2,1],10:[2,2,2,2,2],15:[3,3,3,2,2,2],30:[5,5,5,4,4,3,4],45:[7,7,6,5,6,4,5,5]};
-  const order = ['hold','steps','echo','scale','tune','quiz','cross','g'];
   const drill = id => {
     const [title,hint,notes,beats,rest,icon] = drills[id];
     if(['scale','repeat','g'].includes(id)){
@@ -38,6 +118,80 @@ const Practice = (() => {
     }
     return {id,title,hint,notes,beats,rest,icon};
   };
+  // The first three exercises also form the five-minute version of a lesson.
+  // Longer routines add work in the same written key before the optional quiz.
+  const programs={
+    beginner:[
+      {title:'Steady sound',goal:'Start with a steady G. Connect B, A and G without breaking the sound.',bpm:60,root:0,
+        ids:['hold','steps','echo','scale','tune','quiz','cross','g']},
+      {title:'Your first phrases',goal:'Listen for a short idea in C major. Play it back and let the final C settle.',bpm:60,root:0,
+        ids:['steps','melody','tune','scale','arpeggio','echo','hold','quiz']},
+      {title:'Across the octave',goal:'Move from C to D smoothly. Listen for F♯ as you climb through G major.',bpm:64,root:7,
+        ids:['cross','scale','melody','arpeggio','echo','tune','repeat','quiz']},
+      {title:'Build a chord',goal:'Play F, A and C separately. Hear how those three notes fit into F major.',bpm:68,root:5,
+        ids:['scale','arpeggio','melody','repeat','cross','hold','tune','quiz']}
+    ],
+    intermediate:[
+      {title:'Wider melodies',goal:'Connect a full octave in D major. Keep the air moving through the jumps.',bpm:72,root:2,
+        ids:['cross','melody','arpeggio','scale','thirds','repeat','low','quiz']},
+      {title:'A minor by ear',goal:'Echo the A minor scale. Listen for C, the note that gives the chord its minor sound.',bpm:76,root:9,minor:true,
+        ids:['repeat','arpeggio','melody','thirds','scale','low','cross','quiz']},
+      {title:'Moving in thirds',goal:'Skip one scale note at a time in B♭ major. Keep every pair even.',bpm:80,root:10,
+        ids:['scale','thirds','melody','arpeggio','repeat','cross','low','quiz']},
+      {title:'Minor pentatonic',goal:'Compare the five notes of G minor pentatonic with the full minor scale.',bpm:84,root:7,minor:true,color:'Minor pentatonic',
+        ids:['color','scale','melody','arpeggio','thirds','repeat','low','quiz']}
+    ],
+    advanced:[
+      {title:'Major sevenths',goal:'Outline E♭ major 7. Keep D steady as it leads back to E♭.',bpm:88,root:3,
+        ids:['thirds','arpeggio','melody','scale','repeat','low','cross','quiz']},
+      {title:'Minor colors',goal:'Compare D natural minor with Dorian. Listen for B♭ changing to B natural.',bpm:92,root:2,minor:true,color:'Dorian',
+        ids:['scale','color','arpeggio','thirds','melody','repeat','low','quiz']},
+      {title:'Dominant sound',goal:'Compare G major with G Mixolydian. Use F natural to outline G7 and resolve to C.',bpm:96,root:7,color:'Mixolydian',
+        ids:['scale','color','dominant','thirds','melody','repeat','cross','quiz']},
+      {title:'Chord changes',goal:'Play Dm7, G7 and C major 7 in one line. Land on C without rushing the last beat.',bpm:104,root:0,
+        ids:['arpeggio','dominant','changes','melody','thirds','scale','repeat','quiz']}
+    ]
+  };
+  const levels=Object.keys(programs);
+  const levelName=level=>level[0].toUpperCase()+level.slice(1);
+  function lessonDrill(level,lesson,id) {
+    const {root,minor,color}=programs[level][lesson];
+    const type=minor?'Natural minor':'Major';
+    if(id==='melody'||id==='arpeggio'){
+      const wide=id==='melody'?level!=='beginner':level==='advanced';
+      const d=phraseExercise(generate(id,root,type,wide));
+      d.description=id==='melody'?(wide?'Answer a short idea within one octave.':'Use the first five notes of the scale.'):
+        wide?'Connect the root, third, fifth and seventh.':'Connect the root, third and fifth.';
+      return d;
+    }
+    if(id==='thirds'){
+      const base=scaleExercise(root,type,'up');
+      const steps=[0,2,1,3,2,4,3,5,4,6,5,7];
+      return {id,title:base.title+' in thirds',icon:'steps',beats:1,rest:0,
+        hint:'Skip one note, then step back. Play each pair evenly.',
+        notes:steps.map(i=>base.notes[i]),names:steps.map(i=>base.names[i])};
+    }
+    if(id==='color'||id==='repeat'||id==='scale'){
+      const direction=level==='beginner'&&id==='scale'?'up':'both';
+      const d=scaleExercise(root,id==='color'?color:type,direction,id);
+      if(level!=='beginner')d.beats=1;
+      d.description=id==='repeat'?'Listen, then echo each note.':direction==='up'?'Climb one octave, two beats per note.':'Climb one octave and return to the root.';
+      return d;
+    }
+    return drill(id);
+  }
+  function dailyPlan(level,lesson,minutes,history,today) {
+    const {ids}=programs[level][lesson];
+    const previous=history.filter(r=>day(new Date(r.at))!==today && r.kind==='live' &&
+      sameLesson(r,level,lesson) && ids.includes(r.id)).slice(0,8);
+    const latest=previous.filter((r,i)=>previous.findIndex(x=>x.id===r.id)===i);
+    const focus=latest.filter(r=>r.good/r.count<.8).sort((a,b)=>a.good/a.count-b.good/b.count)[0];
+    const order=focus?[focus.id,...ids.filter(id=>id!==focus.id)]:ids;
+    return lengths[minutes].map((time,i)=>({...lessonDrill(level,lesson,order[i]),time,review:i===0&&!!focus}));
+  }
+  // Keep original daily-routine results on the introductory lesson after upgrade.
+  const sameLesson=(r,level,lesson)=>r.level===level && r.lesson===lesson ||
+    r.level===undefined && level==='beginner' && lesson===0;
   const day = date => [date.getFullYear(), date.getMonth()+1, date.getDate()].join('-');
   const avg = xs => xs.reduce((a,b)=>a+b,0)/xs.length;
   const median = xs => [...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
@@ -59,8 +213,18 @@ const Practice = (() => {
   const icon = k => '<svg class="pc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
   const action = (key,label,style='') => '<button class="'+style+'" data-do="'+key+'">'+label+'</button>';
   const buttonGroup = (items,selected) => '<div class="pc-switch">'+items.map(([k,v])=>'<button data-do="'+k+'" aria-pressed="'+(k===selected)+'">'+v+'</button>').join('')+'</div>';
-  const row = (id,time,done=false) => {
-    const d = drill(id);
+  function phraseLibrary() {
+    const card=(kind,label,hint,heights)=>action('create-'+kind,
+      '<span><strong>'+label+'</strong><small>'+hint+'</small></span>'+
+      '<svg viewBox="0 0 112 54" aria-hidden="true">'+
+      '<path d="M4 11h104M4 27h104M4 43h104" stroke="currentColor" opacity=".23"/>'+
+      heights.map((y,i)=>'<circle cx="'+(9+i*13.5)+'" cy="'+y+'" r="4.7" fill="currentColor"/>').join('')+
+      '</svg>'+icon('arrow'),'pc-compose');
+    return '<div class="pc-create">'+
+      card('melody','Random melody','Hear a short musical idea and its answer.',[43,35,27,35,27,19,35,43])+
+      card('arpeggio','Random arpeggio','Play a chord one note at a time.',[43,27,11,27,11,43,27,43])+'</div>';
+  }
+  const row = (id,time,done=false,d=drill(id)) => {
     return action('drill-'+id,'<span class="pc-symbol">'+icon(done?'done':d.icon)+'</span><span><strong>'+(d.label||d.title)+'</strong><small>'+(d.description||d.hint)+'</small></span><em>'+(done?'Done':time)+'</em>'+icon('arrow'),'pc-row'+(done?' pc-done':''));
   };
   // The time axis is in ms. Require consecutive observations before counting
@@ -98,46 +262,60 @@ const Practice = (() => {
     try {
       const state=JSON.parse(localStorage.getItem('sax.practice.v1.'+horn)||'{}');
       const minutes=Object.hasOwn(lengths,state.minutes)?Number(state.minutes):15;
-      return {minutes,history:state.history,saved:true};
+      const level=levels.includes(state.level)?state.level:'beginner';
+      const positions={},completed={};
+      for(const name of levels){
+        const index=state.positions?.[name];
+        positions[name]=Number.isInteger(index)&&programs[name][index]?index:0;
+        completed[name]=programs[name].map((_,i)=>state.completed?.[name]?.[i]===true);
+      }
+      return {minutes,history:state.history,saved:true,level,positions,completed};
     } catch { return {minutes:15,saved:false}; }
   }
   let dispose = () => {};
   function open(root, custom) {
     dispose();
     const horn = Number($('horn').value), storeKey = 'sax.practice.v1.'+horn;
-    let {minutes,saved,history}=readState(horn);
+    let {minutes,saved,history,level='beginner',positions={},completed={}}=readState(horn);
+    let lesson=positions[level]??0;
+    const current=()=>programs[level][lesson];
+    const routine=()=>todays().filter(r=>sameLesson(r,level,lesson));
     let view='today', d, guided=false;
     let mode='wait', bpm=60, notation=false, active=false, cancel=()=>{}, results=[], selected=0;
     let today = day(new Date()), plan, answerQuiz, loop=false;
     const targetSeconds=()=>guided ? plan.find(x=>x.id===d.id).time*60 : 0;
-    const drillSeconds=()=>todays().filter(r=>r.id===d.id).reduce((s,r)=>s+r.seconds,0);
+    const drillSeconds=()=>routine().filter(r=>r.id===d.id).reduce((s,r)=>s+r.seconds,0);
     history=Array.isArray(history)?history.filter(r=>r && Number.isFinite(r.at) && Number.isFinite(r.seconds) && typeof r.id==='string'):[];
     function save() {
-      try { localStorage.setItem(storeKey, JSON.stringify({minutes,history})); saved=true; }
+      try { localStorage.setItem(storeKey, JSON.stringify({minutes,history,level,positions,completed})); saved=true; }
       catch { saved=false; }
     }
     const todays = () => history.filter(r=>day(new Date(r.at))===today);
-    const done = id => todays().some(r=>r.id===id && r.complete);
-    function buildPlan() {
-      today=day(new Date());
-      const previous = history.filter(r=>day(new Date(r.at))!==today && r.kind==='live' && order.includes(r.id)).slice(0,8);
-      const latest = previous.filter((r,i)=>previous.findIndex(x=>x.id===r.id)===i);
-      const focus = latest.filter(r=>r.good/r.count<.8).sort((a,b)=>a.good/a.count-b.good/b.count)[0];
-      const ids = focus ? [focus.id,...order.filter(x=>x!==focus.id)] : order;
-      plan=lengths[minutes].map((time,i)=>({id:ids[i],time}));
-      return focus;
+    const done = id => routine().some(r=>r.id===id && r.complete);
+    function selectLesson(name,index,focus){
+      level=name;lesson=index;positions[level]=lesson;
+      save();
+      dashboard('today',false);
+      root.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
+    }
+    function startDrill(exercise,continueMode=false){
+      choose(exercise,true,current().bpm,continueMode?mode:level==='advanced'?'beat':'wait');
     }
     function record(data) {
       today=day(new Date());
-      history.unshift({at:Date.now(),id:d.id,title:d.title,...data});
+      history.unshift({at:Date.now(),id:d.id,title:d.title,phrase:d.phrase,level:guided?level:null,lesson:guided?lesson:null,...data});
       history=history.slice(0,300);
+      if(guided && plan.every(x=>done(x.id))){
+        completed[level]??=[];
+        completed[level][lesson]=true;
+      }
       save();
     }
     function previewState(playing) {
       const button=root.querySelector('[data-do="demo"]');
       if(!button)return;
       button.setAttribute('aria-pressed',String(playing));
-      button.textContent=playing?'■ Stop':d.type?'▶ Hear scale':'Hear phrase';
+      button.textContent=playing?'■ Stop':d.phrase?'▶ Hear phrase':d.type?'▶ Hear scale':'Hear phrase';
     }
     function stopPreview(){
       halt();
@@ -168,34 +346,48 @@ const Practice = (() => {
       view=screen;
       root.innerHTML='<div id="studio"><div class="pc-top">'+(home?
         '<h2>Practice</h2>'+buttonGroup([['today','Today'],['library','Exercises'],['history','Progress']],screen):
-        action('back','‹ '+(guided?'Today':'Exercises'),'pc-link')+'<span class="pc-caption">'+(guided?'Daily routine · '+plan.find(x=>x.id===d.id).time+' min target':'Practice studio')+'</span>')+
+        action('back','‹ '+(guided?'Today':'Exercises'),'pc-link')+'<span class="pc-caption">'+(guided?levelName(level)+' · '+plan.find(x=>x.id===d.id).time+' min target':'Practice studio')+'</span>')+
         '</div>'+(saved?'':'<p role="alert">Browser storage unavailable. Progress may be lost when you leave Practice.</p>')+body+'</div>';
       if (scroll) window.scrollTo(0,0);
     }
     function dashboard(screen='today',scroll=true) {
       stop();
-      const focus=buildPlan();
+      today=day(new Date());
       if(screen==='library') {
         const group=(title,ids)=>'<div class="pc-card"><h3>'+title+'</h3>'+ids.map(id=>row(id,id==='quiz'?'10 turns':id==='scale'?'12 keys':drill(id).notes.length+' notes')).join('')+'</div>';
-        display('<div class="pc-grid"><div>'+group('Start here',['hold','steps','echo','tune','quiz'])+'</div><div>'+
+        display(phraseLibrary()+'<div class="pc-grid"><div>'+group('Start here',['hold','steps','echo','tune','quiz'])+'</div><div>'+
           group('Scales & patterns',['scale','repeat','g','blues'])+group('Register changes',['low','cross'])+'</div></div>',screen);
         return;
       }
       if(screen==='history') return showHistory();
+      plan=dailyPlan(level,lesson,minutes,history,today);
+      const course=programs[level], unit=current();
       const count=plan.filter(x=>done(x.id)).length;
       const sum=todays().reduce((s,x)=>s+x.seconds,0);
       const startLabel=count===plan.length?'Practice again':count?'Continue routine':'Start routine';
-      const line=count===plan.length?'You finished every exercise on today’s list. Replay a favorite or try a new one.':count?'Pick up where you left off. Your next exercise is '+drill(plan.find(x=>!done(x.id)).id).title+'.':focus?'Start with '+drill(focus.id).title+' to revisit notes from a previous session.':'Start with a steady G, then connect notes and play a short phrase.';
-      display('<div class="pc-grid"><div class="pc-card pc-hero"><div class="pc-caption">'+new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
-        '<h3>Today’s practice</h3><p>'+line+'</p>'+
+      const next=plan.find(x=>!done(x.id));
+      const line=!next?'You finished today’s routine. Repeat it or choose another lesson.':
+        count?'Next up · '+next.title:plan[0].review?'Revisit '+plan[0].title+' first. '+unit.goal:unit.goal;
+      const stages=course.map((item,i)=>{
+        const complete=completed[level]?.[i];
+        const label='Lesson '+(i+1)+' · '+item.title+(complete?' · Completed':'');
+        return '<button data-do="lesson-'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(i===lesson)+'">'+
+          (complete?icon('done'):'')+(i+1)+'</button>';
+      }).join('');
+      display('<div class="pc-program" role="group" aria-label="Practice program">'+
+        buttonGroup(levels.map(name=>['program-'+name,levelName(name)]),'program-'+level)+'</div>'+
+        '<div class="pc-grid"><div class="pc-card pc-hero"><div class="pc-caption">Lesson '+(lesson+1)+' of '+course.length+' · '+unit.bpm+' bpm</div>'+
+        '<div class="pc-stages" role="group" aria-label="'+levelName(level)+' lessons">'+stages+'</div>'+
+        '<h3>'+unit.title+'</h3><p>'+line+'</p>'+
         '<div class="pc-clock"><svg viewBox="0 0 340 140" aria-hidden="true">'+
         Array.from({length:56},(_,i)=>{const h=8+Math.pow(Math.sin(i*.27),2)*45+Math.sin(i*1.32)*7;return '<path stroke="'+(i<28?'#e9b865':'#5bcebd')+'" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round" d="M'+(5+6*i)+' '+(70-h/2)+'v'+h+'"/>'}).join('')+
         '<circle fill="#101932" stroke="#354264" stroke-width="5" cx="170" cy="70" r="65"/><circle fill="none" stroke="#efbd61" stroke-width="5" cx="170" cy="70" r="65" transform="rotate(-90 170 70)" pathLength="100" stroke-dasharray="'+100*count/plan.length+' 100"/></svg><div><b>'+minutes+'</b>minutes</div></div>'+
-        buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+
-        action('start',icon('play')+startLabel,'on pc-primary')+
+        '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
+        (!next&&lesson+1<course.length?action('advance','Next lesson · '+course[lesson+1].title,'on pc-primary')+
+          action('start',startLabel,'pc-link'):action('start',icon('play')+startLabel,'on pc-primary'))+
         '<small>Times are suggestions. Play a round of each exercise and repeat as time allows.</small></div>'+
-        '<div class="pc-card pc-plan"><div class="pc-heading"><h3>Your routine</h3><em>'+count+' of '+plan.length+' done</em></div>'+
-        plan.map(x=>row(x.id,x.time+' min',done(x.id))).join('')+'</div></div>'+
+        '<div class="pc-card pc-plan"><div class="pc-heading"><h3>Today’s routine</h3><em>'+count+' of '+plan.length+' done</em></div>'+
+        plan.map(x=>row(x.id,x.time+' min',done(x.id),x)).join('')+'</div></div>'+
         '<div class="pc-summary">'+icon('mic')+'<div><strong>Live Coach</strong><small>See each note as you play. Only results stay on this device. You can also play along without a mic.</small></div>'+action('quick','Try Live Coach')+'</div>'+
         (sum?'<p>Today · '+formatTime(sum)+' in completed rounds, including guided play-alongs.</p>':''),screen,scroll);
     }
@@ -224,25 +416,29 @@ const Practice = (() => {
       const total=history.reduce((s,r)=>s+r.seconds,0);
       const stat=(a,b)=>'<div><b>'+a+'</b><small>'+b+'</small></div>';
       const accuracy=arr=>arr.length?percent(arr.reduce((s,x)=>s+x.good,0)/arr.reduce((s,x)=>s+x.count,0)):'—';
-      const entries=history.map(r=>'<div class="pc-log"><div><strong>'+esc(r.title)+'</strong><small>'+new Date(r.at).toLocaleString()+' · '+formatTime(r.seconds)+'</small></div><span>'+
-        (r.kind==='guide'?'Play along · ungraded':r.kind==='quiz'?r.good+'/10 correct':r.good+'/'+r.count+' in tune · '+r.bpm+' bpm')+'</span></div>').join('');
+      const entries=history.map((r,i)=>'<div class="pc-log"><div><strong>'+esc(r.title)+'</strong><small>'+
+        (levels.includes(r.level)&&programs[r.level][r.lesson]?levelName(r.level)+' · Lesson '+(r.lesson+1)+' · ':'')+new Date(r.at).toLocaleString()+' · '+formatTime(r.seconds)+'</small></div><span>'+
+        (r.kind==='guide'?'Play along · ungraded':r.kind==='quiz'?r.good+'/10 correct':r.good+'/'+r.count+' in tune · '+r.bpm+' bpm')+'</span>'+
+          (validPhrase(r.phrase)?action('replay-'+i,'Play again'):'')+'</div>').join('');
       display('<div class="pc-heading"><h3>Exercise progress</h3>'+action('dashboard','Dashboard →','pc-link')+'</div>'+
         '<div class="pc-card"><h3>'+$('horn').selectedOptions[0].textContent+' · Recent practice</h3><div class="pc-stats">'+
         stat(formatTime(total),'Practice time')+stat(live.length,'Mic rounds')+stat(accuracy(live),'Notes in tune')+stat(accuracy(quizzes),'Quiz accuracy')+
         '</div><p>Saved in this browser for each instrument. The last 300 rounds include play-alongs. Only microphone rounds count toward tuning.</p></div>'+
         noteTrends(live)+'<div class="pc-card"><h3>History</h3>'+(entries||'<p>Your first finished exercise will appear here.</p>'+action('library','Choose an exercise','on'))+'</div>','history',scroll);
     }
-    function choose(exercise,inPlan=false,pace=60) {
+    function choose(exercise,inPlan=false,pace=60,coachMode='wait') {
       stop();
       d=exercise; guided=inPlan; bpm=pace;
-      mode='wait'; results=[];loop=false;
+      mode=coachMode; results=[];loop=false;
       setup();
     }
     function strip(report=false) {
       return '<div class="pc-strip" id="pcStrip">'+d.notes.map((m,i)=>{
         const result=results[i];
-        return '<button data-do="note-'+i+'" aria-label="'+name(d,i)+(report?' '+status(result):'')+'" aria-pressed="'+(i===selected)+'"><strong>'+name(d,i)+'</strong>'+
-          (report?'<small class="'+(close(result)?'pc-good':'pc-alert')+'">'+status(result)+'</small>':chart(m))+'</button>';
+        const beats=d.rhythm?.[i];
+        const pulse=beats && !report?'<span class="pc-pulse" aria-hidden="true">'+'<i></i>'.repeat(beats)+'</span>':'';
+        return '<button data-do="note-'+i+'" aria-label="'+name(d,i)+(beats?' · '+beats+(beats===1?' beat':' beats'):'')+(report?' '+status(result):'')+'" aria-pressed="'+(i===selected)+'"><strong>'+name(d,i)+'</strong>'+
+          (report?'<small class="'+(close(result)?'pc-good':'pc-alert')+'">'+status(result)+'</small>':chart(m))+pulse+'</button>';
       }).join('')+'</div>';
     }
     function focusNote(i) {
@@ -254,40 +450,57 @@ const Practice = (() => {
       const m=d.notes[i], keys=fing(m,false);
       const previous=i?fing(d.notes[i-1],false):keys;
       const change=defs.filter(([k])=>previous.includes(k)!==keys.includes(k)).map(([k,x,y,label,finger])=>(keys.includes(k)?'Press ':'Lift ')+label+' ('+finger.toLowerCase()+')');
-      $('pcTarget').innerHTML=chart(m)+'<div><small>WRITTEN</small><b>'+name(d,i)+'</b><em>Concert '+pitch(m-horn)+'</em>'+
+      const role=d.phrase?.kind==='arpeggio'?{0:'Root',2:'3rd',4:'5th',6:'7th',7:'Octave'}[d.phrase.degrees[i]]:'';
+      $('pcTarget').innerHTML=chart(m)+'<div><small>WRITTEN'+(role?' · '+role:'')+'</small><b>'+name(d,i)+'</b><em>Concert '+pitch(m-horn)+'</em>'+
         (notation?staff([m],m,name(d,i)):'')+'<p>'+(change.length?change.join(' · '):keys.map(k=>defs.find(x=>x[0]===k)[3]).join(' · ')||'All keys open')+'</p></div>';
     }
     function scalePicker(){
       const more=Object.keys(patterns).filter(t=>t!=='Major' && t!=='Natural minor');
       const concert=scaleRoot((d.root+24-horn)%12,d.type);
+      const variant=d.phrase?.kind==='melody'?[['simple','Easy'],['extended','Octave']]:
+        [['simple','Triad'],['extended','7th']];
       return '<div id="pcScale"><div class="pc-heading"><span class="pc-caption">Written key</span><em>Concert '+concert+'</em></div>'+
         '<div class="pc-roots" role="group" aria-label="Written key">'+N.map((_,i)=>
           '<button data-do="root-'+i+'" aria-pressed="'+(i===d.root)+'">'+scaleRoot(i,d.type)+'</button>').join('')+'</div>'+
         '<div class="pc-quality">'+buttonGroup([['major','Major'],['minor','Minor']],d.type==='Major'?'major':d.type==='Natural minor'?'minor':'')+
+        (d.phrase?buttonGroup(variant,d.phrase.extended?'extended':'simple'):
         '<select id="pcOther" aria-label="More scales"><option disabled value="">More scales</option>'+
         more.map(t=>'<option '+(t===d.type?'selected ':'')+'value="'+t+'">'+(t==='Melodic minor (ascending)'?'Melodic minor ↑':t)+'</option>').join('')+
-        '</select></div></div>';
+        '</select>')+'</div></div>';
     }
     function changeScale(rootNote,type,direction,focus){
       stopPreview();
-      d={...scaleExercise(rootNote,type,direction,d.id),source:d.source};
+      const beats=d.beats;
+      d=d.phrase ? phraseExercise({...d.phrase,root:rootNote,type}) :
+        {...scaleExercise(rootNote,type,direction,d.id),source:d.source};
+      d.beats=beats;
       results=[];
       setup('',true);
       root.querySelector(focus)?.focus({preventScroll:true});
+    }
+    function newPhrase(extended,focus) {
+      const {kind,root:key,type}=d.phrase;
+      d=phraseExercise(generate(kind,key,type,extended,d.phrase));
+      results=[];
+      setup('',view==='setup');
+      root.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
     }
     function setup(message='',keepPosition=false) {
       if (d.id==='quiz') return quiz();
       selected=0;
       const help=mode==='wait'?'Play each note at your own pace. The coach waits for a steady match.':
+        mode==='beat' && d.rhythm?'Start after four clicks. Each dot under a note lasts one beat.':
         mode==='beat'?'Follow the beat after four clicks. Play each note for '+d.beats+' beat'+(d.beats===1?'':'s')+'.':'Listen to each note, then play it back. The microphone stays off.';
       display('<div class="pc-heading"><h3>'+d.title+'</h3>'+action('staff',notation?'Hide staff':'Show staff','pc-link')+'</div>'+
         (d.type?scalePicker():'')+
         '<div class="pc-work"><div class="pc-card pc-left"><div class="pc-target" id="pcTarget"></div>'+strip()+
-        '<div class="pc-actions" id="pcPreview">'+action('hear','Hear note')+action('demo','Hear phrase')+'</div></div>'+
+        (d.phrase?'<div class="pc-rhythm">Each dot is one beat. Tap a note to hear it.</div>':'')+
+        '<div class="pc-actions" id="pcPreview">'+(d.phrase?action('shuffle','New phrase'):action('hear','Hear note'))+
+          action('demo','Hear phrase')+'</div></div>'+
         '<div class="pc-card pc-right"><div class="pc-caption">'+icon('mic')+' Live Coach</div>'+
         '<div id="pcSettings">'+buttonGroup([['wait','Wait for me'],['beat','In time'],['guide','Play along']],mode)+
         '<p>'+help+'</p><label class="pc-tempo"><span>Tempo <b id="pcBpm">'+bpm+' bpm</b></span><input type="range" min="30" max="180" value="'+bpm+'" id="pcSpeed"></label>'+
-        (d.type?buttonGroup([['dir-up','Up'],['dir-down','Down'],['dir-both','Up & down']],'dir-'+d.direction):'')+
+        (d.type&&!d.phrase?buttonGroup([['dir-up','Up'],['dir-down','Down'],['dir-both','Up & down']],'dir-'+d.direction):'')+
         '<p>'+d.hint+'</p>'+
         (guided && drillSeconds()<targetSeconds()?'<label class="pc-loop"><input type="checkbox" id="pcLoop" '+(loop?'checked':'')+'> Repeat rounds for '+formatTime(targetSeconds()-drillSeconds())+'</label>':'')+
         '<div id="pcMessage"  role="status">'+esc(message)+'</div>'+
@@ -298,7 +511,7 @@ const Practice = (() => {
         '<div class="pc-actions">'+action('skip','Skip note')+'<button id="pcRetry" hidden>Retry mic</button>'+action('stop','Stop','on')+'</div></div></div></div>','setup',!keepPosition);
       previewState(false);
       root.querySelector('[data-do="staff"]').setAttribute('aria-expanded',String(notation));
-      if(d.type){
+      if(d.type&&!d.phrase){
         const other=$('pcOther');
         other.value=['Major','Natural minor'].includes(d.type)?'':d.type;
         other.onchange=()=>changeScale(d.root,other.value,d.direction,'#pcOther');
@@ -310,8 +523,8 @@ const Practice = (() => {
     }
     function demo() {
       previewState(true);
-      if(d.type || d.source==='Range'){
-        playPhrase(d.notes,()=>60/bpm,focusNote,()=>previewState(false));
+      if(d.type || d.rhythm || d.source==='Range'){
+        playPhrase(d.notes,i=>(d.rhythm?.[i]??1)*60/bpm,focusNote,()=>previewState(false));
         return;
       }
       let i=0;
@@ -340,7 +553,8 @@ const Practice = (() => {
       let index=0, state, deadline, since, frame, lastBeat, points, matchStart, lastMatch, elapsed=0;
       const budget=loop && guided ? Math.max(0,targetSeconds()-drillSeconds()) : 0;
       let rounds=0, used=0;
-      const beat=60000/bpm, duration=d.beats*beat, echo=d.icon==='ear', free=mode==='guide';
+      let beats,duration;
+      const beat=60000/bpm, echo=d.icon==='ear', free=mode==='guide';
       const nextPhase=()=>free||echo?'listen':'play';
       const retry=$('pcRetry');
       const meter=free?null:Listening.levelMeter('pc');
@@ -349,7 +563,9 @@ const Practice = (() => {
         state=key;
         lastBeat=-1;
         since=now;
-        deadline=now+beat*({count:4,listen:d.beats,play:d.beats,rest:d.rest})[key];
+        beats=key==='count'?4:key==='rest'?d.rest:noteBeats(d,index);
+        duration=beats*beat;
+        deadline=now+duration;
         if(key==='play' && mode==='wait') deadline=Infinity;
         skip.hidden=key!=='play'||mode!=='wait';
         reading.textContent='';
@@ -364,7 +580,7 @@ const Practice = (() => {
         }
         phase.textContent=key==='count'?(rounds?'Round '+(rounds+1):'Get ready'):key==='rest'?'Rest':(key==='listen'?'Listen · ':'Play · ')+name(d,index);
         cue.textContent=key==='count'?'Start after four beats.':key==='rest'?'Take a breath.':
-          (index+1)+' of '+d.notes.length+(key==='play'&&mode==='wait'?' · Hold for '+d.beats+' beats':'');
+          (index+1)+' of '+d.notes.length+(key==='play'&&mode==='wait'?' · Hold for '+beats+(beats===1?' beat':' beats'):'');
       }
       function finish(now) {
         const measured=results.filter(r=>!r.missing);
@@ -420,7 +636,6 @@ const Practice = (() => {
           if(!active) return;
         }
         const t=now-since;
-        const beats=state==='count'?4:state==='rest'?d.rest:d.beats;
         const pos=Math.floor(t/beat);
         if(pos!==lastBeat) {
           lastBeat=pos;
@@ -507,7 +722,7 @@ const Practice = (() => {
             $('pcDots').replaceChildren();
             delete $('pcDots').dataset.key;
           },{meter,session:{source:d.source||'Practice',title:d.title,
-            scale:d.type?{root:d.root,type:d.type}:null,bpm,mode}});
+            scale:d.type&&!d.phrase?{root:d.root,type:d.type}:null,bpm,mode}});
         }
         retry.onclick=connect;
         connect();
@@ -518,7 +733,7 @@ const Practice = (() => {
       const budget=targetSeconds();
       const summary=guided?'<p>'+d.title+' today · '+formatTime(drillSeconds())+' of '+formatTime(budget)+' suggested</p>':'';
       return summary+'<div class="pc-actions">'+action('again','Repeat round')+
-        (next?action('next','Next · '+drill(next.id).title,'on'):action('today','Today’s practice','on'))+'</div>';
+        (d.phrase&&!guided?action('shuffle','New phrase','on'):next?action('next','Next · '+next.title,'on'):action('today','Today’s practice','on'))+'</div>';
     }
     function report(rounds) {
       const valid=results.filter(r=>!r.missing), right=valid.filter(hit);
@@ -587,11 +802,20 @@ const Practice = (() => {
       if(key==='back') return dashboard(guided?'today':'library');
       if(what==='time') {minutes=Number(n); save();return dashboard('today',false)}
       if(what==='review') return choose(review(+n));
-      if(what==='drill') return choose(drill(n),view==='today');
+      if(what==='program')return selectLesson(n,positions[n]??0,key);
+      if(what==='lesson')return selectLesson(level,Number(n),key);
+      if(key==='advance')return selectLesson(level,lesson+1,'lesson-'+(lesson+1));
+      if(what==='drill')return view==='today'?startDrill(plan.find(x=>x.id===n)):choose(drill(n));
+      if(what==='create')return choose(phraseExercise(generate(n)));
+      if(what==='replay'){
+        const entry=history[+n];
+        if(validPhrase(entry?.phrase))choose(phraseExercise(entry.phrase),false,entry.bpm);
+        return;
+      }
       if(key==='quick') return choose(drill('steps'));
       if(key==='start'||key==='next') {
         const next=plan.find(x=>!done(x.id)&&(key==='start'||x.id!==d.id))||plan[0];
-        return choose(drill(next.id),true);
+        return startDrill(next,key==='next');
       }
       if(key==='stop') {stop();return setup('Stopped. Only finished rounds count toward your routine.')}
       if(active) return;
@@ -603,6 +827,11 @@ const Practice = (() => {
       }
       stopPreview();
       if(wasPlaying)return;
+      if(d?.phrase && ['shuffle','simple','extended'].includes(key)){
+        const extended=key==='shuffle'?d.phrase.extended:key==='extended';
+        if(key==='shuffle'||extended!==d.phrase.extended)newPhrase(extended,key);
+        return;
+      }
       if(['wait','beat','guide'].includes(key)) {mode=key;return setup('',true)}
       if(key==='staff') {notation=!notation;return setup()}
       if(key==='again') return setup();
@@ -618,7 +847,7 @@ const Practice = (() => {
       if(key==='retry') {
         const a=Math.max(0,selected-1), b=selected+2;
         const subset=d.notes.slice(a,b);
-        choose({...d,id:'retry',type:null,title:'Focused practice · '+name(d,selected),hint:'Play the tricky part slowly.',notes:subset,
+        choose({...d,id:'retry',type:null,phrase:null,rhythm:d.rhythm?.slice(a,b),title:'Focused practice · '+name(d,selected),hint:'Play the tricky part slowly.',notes:subset,
           names:d.names?.slice(a,b),icon:'steps'},false,Math.max(30,bpm-10));
       }
     };
@@ -626,5 +855,5 @@ const Practice = (() => {
     else if(custom) choose(custom,false,custom.bpm);
     else dashboard();
   }
-  return {open, close:()=>dispose(), summarize, scaleExercise, review, goal:horn=>readState(horn).minutes};
+  return {programs,dailyPlan,open, close:()=>dispose(), summarize, scaleExercise, generate, phraseExercise, validPhrase, review, goal:horn=>readState(horn).minutes};
 })();
