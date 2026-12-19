@@ -88,11 +88,11 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .pc-answers {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px}
 #studio .pc-answers button {font-size:18px}
 #coachScale {order:6;justify-self:start;color:var(--pc-teal);font-size:14px;font-weight:600;margin-top:8px}
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (min-height:501px) {
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px) {
   main[data-view="Practice"]:has(#visual[hidden]) #extra {width:min(100%,1120px)}
   #coachScale {align-self:start;margin:0}
 }
-@media((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))),(max-height:500px) {
+@media((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))),(max-height:500px) {
   main[data-view="Practice"] {max-width:820px}
   .pc-grid,.pc-work {grid-template-columns:minmax(0,1fr);gap:14px}
   .pc-clock svg {height:115px}
@@ -144,7 +144,7 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 }
 /* All six destinations stay reachable when the screen is narrow. */
 #nav svg {display:none}
-@media((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))),(max-height:500px) {
+@media((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))),(max-height:500px) {
   main,main.scales,main.finding {padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   html {scroll-padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   main #topbar {display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
@@ -226,7 +226,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 }
 
 /* Keep the chart and pitch together above the transport on phones and tablets. */
-@media((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))),(max-height:500px) {
+@media((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))),(max-height:500px) {
   main,main.scales {padding:12px 12px calc(88px + env(safe-area-inset-bottom))}
   main #topbar {margin-bottom:10px}
   #topbar #horn {font-size:16px}
@@ -273,7 +273,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 }
 
 /* Use the space alongside the target note for Live Coach. */
-@media(min-width:740px) and ((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))) {
+@media(min-width:740px) and ((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))) {
   .pc-work,.pc-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   #studio .pc-switch button {font-size:13px}
   #studio .pc-target .pc-keys {height:220px}
@@ -300,7 +300,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #noteLab #resultCard {position:static}
   #resultStaff {height:60px;min-width:56px}
 }
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) {
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) {
   #extra .keytiles {display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:6px}
   #extra .keytiles button {min-width:0}
 }
@@ -357,7 +357,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   main[data-view="Fingerings"] #visual #staff {grid-column:3;grid-row:4/7}
 }
 .accgrid button {min-width:44px;min-height:44px}
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) {
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) {
   .accgrid {grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
 }
 @media(max-width:400px) {
@@ -397,12 +397,12 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 #studio:has(#pcScale) {padding-bottom:12px}
 
 /* Portrait tablets share a full-width practice surface and bottom navigation. */
-@media (min-width:740px) and (max-width:1100px) and (orientation:portrait) {
+@media (min-width:740px) and (orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)) {
   body {background:#0b1021}
   body main[data-view],body main.scales[data-view] {
     --gutter:clamp(18px,2.6vw,30px);
     --space-y:clamp(12px,1.55vh,22px);
-    max-width:1100px;padding:var(--space-y) var(--gutter) calc(92px + env(safe-area-inset-bottom));
+    max-width:1280px;padding:var(--space-y) var(--gutter) calc(92px + env(safe-area-inset-bottom));
   }
   main[data-view] #topbar {
     padding-bottom:var(--space-y);margin-bottom:var(--space-y);border-bottom:1px solid var(--pc-line)
@@ -497,6 +497,28 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #studio .pc-target b {font-size:clamp(44px,6vw,65px)}
   #studio .pc-strip .pc-keys {height:clamp(54px,6.2vh,84px)}
   #pcScale .pc-quality {gap:10px}
+
+  /* Let the routine take the available height, including after Safari zoom changes. */
+  @media (min-width:960px) and (min-height:1200px) {
+    main[data-view="Practice"]:has(.pc-plan) {min-height:100svh}
+    main[data-view="Practice"]:has(.pc-plan),
+    main[data-view="Practice"]:has(.pc-plan) :is(#extra,#studio,.pc-plan) {
+      display:flex;flex-direction:column
+    }
+    main[data-view="Practice"]:has(.pc-plan) :is(#extra,#studio,.pc-grid,.pc-plan .pc-row) {flex:1}
+    main[data-view="Practice"] #extra {max-width:none}
+    #studio .pc-hero p,#studio .pc-summary strong {font-size:clamp(17px,1.7vw,21px)}
+    #studio .pc-plan .pc-row {padding-block:12px}
+    #studio .pc-plan:has(.pc-row:nth-of-type(8)) .pc-row {padding-block:clamp(6px,4vh - 42px,12px)}
+    #studio .pc-plan .pc-symbol {width:48px;height:48px}
+    #studio .pc-hero .pc-switch button,#studio .pc-summary button {min-height:52px;font-size:17px}
+    #studio .pc-hero .pc-primary {min-height:64px;font-size:20px}
+    #studio .pc-clock {padding-block:clamp(30px,3vw,40px)}
+    #studio .pc-clock svg {height:auto;width:100%;overflow:visible}
+    #studio .pc-clock circle {r:84px}
+    #studio .pc-clock div {margin:0;font-size:18px}
+    #studio .pc-clock b {font-size:clamp(56px,6vw,74px)}
+  }
 
   @media (max-height:1100px) {
     #studio .pc-row {padding-block:11px}

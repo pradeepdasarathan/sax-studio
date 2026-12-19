@@ -4,9 +4,9 @@ Key Finder estimates the key of nearby music and lets you explore keys manually.
 
 ## Tablet portrait layout
 
-Portrait viewports from 740 to 1100 CSS pixels wide use bottom navigation across all six tabs. Fingerings and Scales pair a larger diagram with written and concert pitch. Range puts the staff beside the scrubber. Key Finder shows the selected scale across one row below the wheel and piano. Tuner pairs the dial with the meter, and Practice places the routine beside its exercise list.
+Portrait tablets use bottom navigation across all six tabs. Above 1100 CSS pixels, the portrait layout stays active when the device reports a coarse pointer such as a touchscreen. This covers wider iPad display settings and zoomed-out Safari pages. Fingerings and Scales pair a larger diagram with written and concert pitch. Range puts the staff beside the scrubber. Key Finder shows the selected scale across one row below the wheel and piano. Tuner pairs the dial with the meter, and Practice places the routine beside its exercise list.
 
-To check rotation, open Scales, tap Change, rotate to landscape and back, and verify that the key, tempo and direction remain available. Try a complete walk in Range and use Try demo in Key Finder to check positioning with live results. Longer exercises, key guides and additional settings can scroll.
+Check Practice on both sides of 1100 CSS pixels, including 1138 × 1464 with touch enabled. The navigation should stay at the bottom and the exercise rows should fill the available height. To check rotation, open Scales, tap Change, rotate to landscape and back, and verify that the key, tempo and direction remain available. Try a complete walk in Range and use Try demo in Key Finder to check positioning with live results. Longer exercises, key guides and additional settings can scroll.
 
 ## Connected playback
 

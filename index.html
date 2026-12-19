@@ -121,7 +121,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
 #nav {clear:both}
 @media(max-width:359px) {main #topbar h1,main.scales #topbar h1 {font-size:20px}}
 @media(min-width:680px) and (min-height:501px) {#topbar h1,main.scales #topbar h1 {font-size:30px}}
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (min-height:501px) {
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px) {
   :root {color-scheme:dark;--edge:#2a3656;--panel:#131a33;--quiet:#a5b3d3;--accent:#f3c167;--soft:#151f3c}
   body {background:#0b1021;color:#f5f6fb}
   main,main.scales {display:grid;grid-template-columns:minmax(0,1fr) clamp(322px,28vw,416px);column-gap:clamp(16px,1.65vw,28px);padding:0 clamp(20px,3vw,56px) 46px;max-width:1660px;align-items:start}
@@ -243,7 +243,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   #practiceKeys {height:360px;grid-column:1;grid-row:1/5}
   #practiceStop {justify-self:start}
 }
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (max-width:1210px) {
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (max-width:1210px) {
   #instrument span {display:none}
   #desktopPace,.scale-tools {gap:10px}
   #desktopPace select {max-width:144px}
@@ -262,7 +262,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .scale-tools {padding:12px 0}
 }
 .keyboardHint {display:none}
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (min-height:501px) {
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px) {
   .scale-caption .touchHint {display:none}
   .keyboardHint {display:inline}
   main.scales #extra > h2:first-child {margin-top:23px}
@@ -331,7 +331,7 @@ main.finding #controls,main.finding #visual,main.finding #extra {display:none}
 #nearNotes button:hover {border-color:#94a4cf}
 #nearNotes strong {font-size:20px;color:#ffd17c}
 .findFoot {margin:14px 0 0;line-height:1.45}
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (min-height:501px) {
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px) {
   main[data-view="Range"] #controls {grid-row:3}
   main[data-view="Range"] #visual {grid-row:4/6}
   main[data-view="Range"] #extra {grid-row:3/6}
@@ -352,7 +352,7 @@ main.finding #controls,main.finding #visual,main.finding #extra {display:none}
   .findFoot {margin-top:9px}
   main.finding #rangeBar {max-width:1100px}
 }
-@media((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))) {
+@media((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))) {
   main.finding {padding:12px 12px 50px}
   main.finding #nav {margin:6px 0}
   #noteLab {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"result" "keys" "next";max-width:590px;gap:10px}
@@ -392,11 +392,11 @@ main.finding #controls,main.finding #visual,main.finding #extra {display:none}
 #keepAwake[aria-pressed="true"] {color:#101729;background:#f3c167;border-color:#f3c167}
 #keepAwake[aria-busy="true"] {border-color:#f3c167}
 #wakeStatus:not(:empty) {position:fixed;z-index:22;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px 16px;border-radius:14px;color:#fff;background:#233353;box-shadow:0 6px 26px #0006;font-size:15px;text-align:center;pointer-events:none}
-@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (min-height:501px){
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px){
   #keepAwake {order:1;margin:0}
   #wakeStatus:not(:empty) {bottom:24px}
 }
-@media(max-width:559px),(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (max-width:1300px){
+@media(max-width:559px),(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (max-width:1300px){
   #keepAwake {padding:0}
   #keepAwake span {display:none}
 }
@@ -460,8 +460,8 @@ function diagram(f){const shapes={front:'<path d="M89 42 Q73 35 92 27 Q103 23 10
 
 // Written scale spelling is independent of sample selection and fingering.
 // One set of controls for both layouts. Keep the values when the window changes size.
-// Keep this in sync with the desktop grid. Portrait tablets keep the bottom bar.
-const wide=matchMedia('(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (min-height:501px)');
+// Keep this in sync with the desktop grid. Portrait touchscreens keep the bottom bar even when zoomed out.
+const wide=matchMedia('(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px)');
 const keyboardNavigation=matchMedia('(min-width:1024px) and (min-height:501px)');
 function arrangeScale() {
   const settings=$('scaleSettings');
