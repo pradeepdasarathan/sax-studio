@@ -67,11 +67,11 @@ const SongKey = (() => {
                 <span aria-hidden="true">→</span>
                 <div><small id="skHorn"></small><h3 id="skWritten">—</h3></div>
               </div>
-              <div id="skRelation"></div>
-              <button id="skCompare" hidden></button>
               <div class="sk-keyboard" role="group" aria-label="Concert piano. Tap to hear a saxophone reference">${piano()}</div>
               <div class="sk-legend"><span>Scale</span><span>Root</span><span id="skNoteLegend">Heard now</span></div>
               <div id="skHeard">Concert notes heard · —</div>
+              <div id="skRelation"></div>
+              <button id="skCompare" hidden></button>
             </div>
             <div class="sk-fingerings">
               <div class="sk-subhead"><h3>Written fingerings</h3><button id="skSave" hidden>＋ Save song</button></div>

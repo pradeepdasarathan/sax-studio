@@ -169,8 +169,11 @@ main[data-view="Key Finder"]:has(#visual[hidden]) #extra {width:min(100%,1180px)
   #skLive .sk-right,#skLive .sk-scale {display:contents}
   #skLive .sk-wheel-card {grid-area:1/1/3/2}
   .sk-pitches,.sk-fingerings {padding:var(--sk-space);border:1px solid var(--sk-line);border-radius:20px;background:#131c36}
-  .sk-pitches {grid-area:1/2;align-self:stretch;display:flex;flex-direction:column;min-width:0;justify-content:space-evenly}
-  .sk-pitches:has(#skCompare[hidden]) .sk-keyboard {max-height:21vh}
+  .sk-pitches {grid-area:1/2;align-self:stretch;min-width:0}
+  /* Keep piano keys stationary while the estimate and ranked matches change. */
+  .sk-keyboard {height:clamp(110px,calc(35svh - 258px),244px)}
+  #skRelation {min-height:2lh}
+  .sk-pitches:has(#skCompare[hidden]) #skRelation {min-height:calc(2lh + 44px);display:flex;align-items:center}
   .sk-results {grid-area:2/2}
   .sk-fingerings {grid-area:3/1/4/-1}
   #songRoom .sk-window,#songRoom .sk-controls {max-width:none}
@@ -189,24 +192,26 @@ main[data-view="Key Finder"]:has(#visual[hidden]) #extra {width:min(100%,1180px)
   .sk-keyboard button.sk-black {font-size:clamp(13px,1.45vw,17px)}
   #songRoom .sk-pair small {font-size:clamp(12px,1.5vw,17px)}
   #songRoom .sk-pair h3 {font-size:clamp(24px,3.25vw,38px)}
-  .sk-keyboard {flex:1 0 104px}
+  #skMatches {min-height:96px}
+  #skMatches:has(button) {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #skMatches button {grid-template-columns:1fr auto;padding:5px 8px;gap:5px 2px;min-height:45px}
+  #skMatches button i {grid-area:2/1/3/-1;height:5px}
+  #skMatches:not(:has(button)) {place-items:center;text-align:center}
+  #skMatches p {max-width:30ch}
   #skMatches p,#skNotes p {font-size:var(--reading)}
   #skNotes {grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
   #skNotes button {font-size:clamp(19px,2.5vw,29px);font-weight:650}
-  #skNotes svg {height:clamp(105px,calc(40vh - 325px),204px);max-height:none}
+  #skNotes svg {height:clamp(86px,calc(30svh - 228px),204px);max-height:none}
   #skActions {grid-template-columns:repeat(4,1fr);gap:10px}
   #skActions button {font-size:var(--action);min-height:48px}
   #skActions :is(#skOpen,#skPenta) {border:1px solid #364867}
 
-  .sk-wheel {max-width:clamp(280px,calc(65vh - 404px),480px)}
-  @media (max-height:1150px) {
-    .sk-wheel {margin-bottom:6px}
-    #skMatches:has(button) {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-    #skMatches button {grid-template-columns:1fr auto;padding:6px;gap:4px 2px;font-size:14px}
-    #skMatches button i {grid-area:2/1/3/-1;height:4px}
-    #skNotes svg {height:clamp(96px,calc(34vh - 255px),134px)}
-    #songRoom .sk-window,#songRoom .sk-controls {margin-bottom:6px}
-    #skHint {min-height:0}
+  #skLive .sk-wheel {max-width:clamp(254px,calc(55svh - 330px),480px)}
+  @media (max-height:1260px) {
+    #songRoom .sk-window,#songRoom .sk-controls,.sk-wheel,#skLive #skInput {margin-bottom:6px}
+    #skHint {min-height:2lh}
+    #skNotes svg {height:clamp(86px,calc(37svh - 292px),154px)}
+    #skLive :is(.sk-wheel-card,.sk-pitches,.sk-results,.sk-fingerings) {padding-block:10px}
   }
 }
 
