@@ -50,3 +50,22 @@ for(const file of ['melody.js','melody.css']){
   assert(html.includes(file)&&fs.readFileSync('sw.js','utf8').includes('./'+file));
 }
 console.log('Passed hum timing, silence, rests, ties, four transpositions, MusicXML, suggestions and offline manifest');
+// A held note stays on the trail once. A new attack after silence repeats it.
+const live=M.capture(80);
+for(let t=0;t<=900;t+=30)live.add(t,48+.32*Math.sin(t/48));
+assert.equal(live.stable.length,1);
+for(let t=1080;t<=1450;t+=30)live.add(t,48);
+for(let t=1500;t<=1950;t+=30)live.add(t,50);
+assert.deepEqual(Array.from(live.stable,s=>s.m),[48,48,50]);
+assert.deepEqual(Array.from(live.score().filter(e=>e.m!==null),e=>e.m),[48,48,50]);
+const short=hum([[48,2],[50,2],[52,2],[55,2]],80);
+for(const offset of [2,9,14,21]){
+  const choices=M.matches(short,offset);
+  assert(choices.length>=2&&choices.length<=3);
+  for(const c of choices){
+    assert.equal(c.root,(c.concert+offset)%12);
+    assert.equal(c.count,4);
+  }
+}
+assert.equal(M.matches(Array.from({length:12},(_,i)=>({m:48+i,n:1})),14).length,0);
+console.log('Passed live trail, repeat articulation, scale alternatives and ambiguity checks');
