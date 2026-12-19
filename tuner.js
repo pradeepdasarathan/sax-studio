@@ -305,6 +305,7 @@ const Tuner = (() => {
     $('micstop').onclick=()=>stopTuner();
     function startMic(retry) {
       changeMode('live',retry?'Reconnecting microphone…':'Waiting for microphone permission…');
+      // Use Retry’s fresh audio context and default mic settings even on the first tap.
       Listening.start(()=>{
         meter.show();
         $('tuRetry').hidden=false;
@@ -314,7 +315,7 @@ const Tuner = (() => {
         stopTuner(message);
         $('mic').hidden=true;
         $('tuRetry').hidden=false;
-      },{retry,meter});
+      },{retry:true,meter});
     }
     $('mic').onclick=()=>startMic(false);
     $('tuRetry').onclick=()=>startMic(true);
