@@ -6,7 +6,7 @@ const html=fs.readFileSync('index.html','utf8');
 const code=html.slice(html.indexOf('const samples=new Map();'),html.indexOf('const rootSelect='));
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
-function setup(horn,bpm,direction,seq,delay=false){
+function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
   let timer,decode,playing=false;
   const nodes=[], cues=[], fetched=new Set();
   const controls={horn:{value:horn},bpm:{value:bpm},direction:{value:direction},error:{}};
@@ -30,7 +30,10 @@ function setup(horn,bpm,direction,seq,delay=false){
     }
   };
   vm.runInNewContext(code,env);
-  env.walk();
+  if(rhythm){
+    playing=true;
+    env.playPhrase(seq,i=>rhythm[i]*60/bpm,i=>cues.push([i,ctx.currentTime]),()=>{playing=false});
+  }else env.walk();
   function tick(){
     const {fn,ms}=timer;
     ctx.currentTime+=ms/1000;
@@ -62,6 +65,23 @@ function setup(horn,bpm,direction,seq,delay=false){
       assert(Math.abs(12*Math.log2(v.playbackRate.value)+3*Math.round(pitch/3)-pitch)<1e-6);
     });
     assert(Math.abs(s.nodes.at(-1).v.end-(.035+indices.length*60/bpm))<1e-6);
+  }
+  for(const horn of [2,9,14,21])for(const bpm of [30,60,180]){
+    const rhythm=[1,2,1,1,1,2,2,2];
+    const s=setup(horn,bpm,'up',[60,62,64,67,65,64,62,60],false,rhythm);
+    await flush();
+    for(let n=0;!s.done()&&n<500;n++)s.tick();
+    assert(s.done());
+    assert.equal(s.nodes.length,rhythm.length);
+    let expected=.035;
+    s.nodes.forEach(({at},i)=>{
+      assert.equal(s.cues[i][0],i);
+      assert(Math.abs(s.cues[i][1]-expected)<.006);
+      assert(Math.abs(at-expected+(i?.022:0))<1e-6);
+      if(i)assert(Math.abs(s.nodes[i-1].v.end-at-.044)<1e-6);
+      expected+=rhythm[i]*60/bpm;
+    });
+    assert(Math.abs(s.nodes.at(-1).v.end-(.035+12*60/bpm))<1e-6);
   }
   const pending=setup(14,60,'up',[60],true);
   await flush();pending.env.halt();pending.load();await flush();
