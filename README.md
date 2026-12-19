@@ -2,6 +2,14 @@
 
 Key Finder estimates the key of nearby music and lets you explore keys manually. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
 
+## Hum a melody
+
+Open Key Finder → Melody. Set 50–150 BPM and tap Record melody. Wait for four clicks, then hum a single line in 4/4. Beat adds optional clicks during the take. Headphones help keep clicks out of the mic. Use a short gap to articulate repeated notes. Tap Stop to see a draft with written pitches, beat counts, rests and fingerings. The first version rounds to eighth notes, trims trailing silence and full empty opening bars, and stops at ten minutes. Slides, background music and loose timing can cause mistakes.
+
+Tap any note or rest to edit it. Play at 100%, 75% or 50%, or loop a range of bars. Possible scales use the existing key profiles and are suggestions for improvising. Save stores concert pitches and rhythm in this browser under Key Finder → Saved. Unsaved takes are replaced on the next successful recording. No voice audio is retained. Export MusicXML downloads the written score for the current sax with its transposition. If needed the melody moves by octaves into standard range. The app reports these changes.
+
+Melody reuses the existing licensed sax samples and offline cache. Run `node tests/melody.cjs` for the transcription, transposition and score checks.
+
 ## Reading while playing
 
 Note names, concert pitches, finger instructions and playback controls scale with the available screen space. On portrait tablets the active Practice round gives the largest text to the target note and the Listen or Play cue. Eight-note exercises display the fingerings in two rows of four during the round. For a microphone-free check, choose Scale practice, Play along and Start play-along.

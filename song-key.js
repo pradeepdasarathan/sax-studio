@@ -42,7 +42,7 @@ const SongKey = (() => {
     return `<div id="songRoom">
       <div class="sk-head"><h2>Key Finder</h2>
         <div class="sk-tabs" role="group" aria-label="Key Finder tools">
-          <button data-page="listen">Listen</button><button data-page="manual">Manual</button><button data-page="saved">Saved</button>
+          <button data-page="listen">Listen</button><button data-page="melody">Melody</button><button data-page="manual">Manual</button><button data-page="saved">Saved</button>
         </div>
       </div>
       <div id="skLive">
@@ -89,14 +89,16 @@ const SongKey = (() => {
           </section>
         </div>
       </div>
+      <div id="skMelody" hidden></div>
       <div id="skManual" hidden></div>
-      <div id="skSaved" hidden><h3>Saved songs</h3><p>Concert keys saved in this browser. Change your instrument to see what to play.</p><div id="skLibrary"></div></div>
+      <div id="skSaved" hidden><h3>Saved songs</h3><p>Concert keys saved in this browser. Change your instrument to see what to play.</p><div id="skLibrary"></div><div id="skSavedMelodies"></div></div>
     </div>`;
   }
   let current=null, previous=null, windowSize=20;
   function open(root) {
     root.innerHTML=markup();
     const room=$('songRoom'), sectors=[...room.querySelectorAll('.sk-wheel g')];
+    const melody=Melody.open($('skMelody'));
     const meter=Listening.levelMeter('sk',$('skListen'));
     let key=previous, result=null, source=key?'Selected':'', mode='', demoTimer, playback=null;
     let compute, lastSound, lastUpdate, pending, wins=0, chartKey='', page='listen';
@@ -121,6 +123,7 @@ const SongKey = (() => {
       room.querySelectorAll('.sk-playing').forEach(b=>b.classList.remove('sk-playing'));
     }
     function stop(msg) {
+      if(page==='melody')melody.stop();
       stopScale();
       meter.hide();
       $('skListen').hidden=false;
@@ -326,9 +329,12 @@ const SongKey = (() => {
       },{spectrum:true,meter,session:{source:'Key Finder'}});
     }
     function switchPage(to){
+      if(page===to && to==='melody')return;
       if(page!==to)stop();
       page=to;
       $('skLive').hidden=to!=='listen';
+      $('skMelody').hidden=to!=='melody';
+      if(to==='melody')melody.render();
       $('skManual').hidden=to!=='manual';
       $('skSaved').hidden=to!=='saved';
       for(const b of room.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(b.dataset.page===to));
@@ -336,6 +342,7 @@ const SongKey = (() => {
       if(to==='saved')library();
     }
     function library(){
+      melody.library($('skSavedMelodies'),()=>switchPage('melody'));
       const list=$('skLibrary');
       list.replaceChildren();
       if(!songs.length)list.textContent=storageOK?'No songs yet. Choose a key and tap Save song.':'Browser storage is unavailable.';
@@ -441,6 +448,7 @@ const SongKey = (() => {
       }else message('Could not save. Check available browser storage.');
     };
     current={stop,choose,transpose(){
+      if(page==='melody'){melody.stop();melody.render();return}
       if(mode==='mic')stop();
       else stopScale();
       if(page==='manual')finder($('skManual'));
