@@ -12,6 +12,20 @@ The recording wheel highlights the written pitch, with concert pitch in teal. Th
 
 Melody reuses the existing licensed sax samples and offline cache. Run `node tests/melody.cjs` for the transcription, transposition and score checks.
 
+## Import or write sheet music
+
+In **Key Finder → Melody** choose one of these paths.
+
+- **Import MusicXML** reads a local partwise .musicxml, .xml or compressed .mxl file on the device. Files are never sent to a server. The uncompressed score and archive must each fit within 8 MiB. Compressed MXL needs a browser with raw DEFLATE support.
+- **Browse scores** opens the [MuseTrainer library](https://musetrainer.github.io/library/) or the [OpenScore Lieder catalogue](https://fourscoreandmore.org/openscore/lieder/). Search for “Ode to Joy” or “Wiegenlied”. Only the selected catalogue and chosen scores are requested over the network. These third-party catalogues may change. OpenScore uses its [published conversion index](https://github.com/OpenScore/Lieder/blob/main/data/corpus_conversion.json). Scores remain with the providers. Check the source edition for reuse terms.
+- **New melody** starts on written C4. Pick a pitch or rest and a length, then use **+ Note** to continue. Save to the local library or export a written MusicXML score.
+
+In the preview, select one part, staff and voice. For piano try staff 1. The preview shows the first concert pitch and the note to finger on the current sax. The importer reads the [MusicXML transposition](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/transpose/) before generating written notes. When the file omits transposition it assumes concert pitch. Check **Already written for my sax** only for an unmarked part written for your selected horn. A range warning means the app shifted octaves to make the line playable. Open melody replaces the draft and offers immediate Undo. Save the melody to reopen it offline.
+
+This editor extracts one melody. It takes the highest pitch in each chord, joins ties, skips grace notes and plays repeat sections once. It rounds rhythms to eighth notes, so shorter notes can disappear. It uses one tempo (50–150 quarter notes per minute) and one time signature (1–12 over 2, 4 or 8). Pickup measures may gain opening rests. Export preserves the edited melody, meter and sax transposition. Other parts, lyrics, dynamics and the original page layout stay in the source file.
+
+With Playwright, Chrome and WebKit installed, run `node tests/musicxml.mjs` for browser import and round-trip checks.
+
 ## Reading while playing
 
 Note names, concert pitches, finger instructions and playback controls scale with the available screen space. On portrait tablets the active Practice round gives the largest text to the target note and the Listen or Play cue. Eight-note exercises display the fingerings in two rows of four during the round. For a microphone-free check, choose Scale practice, Play along and Start play-along.

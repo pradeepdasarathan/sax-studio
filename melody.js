@@ -82,14 +82,19 @@ const Melody=(()=>{
   function suggestion(events,offset){return matches(events,offset)[0]||null}
 
   // The score and MusicXML share duration splitting and bar boundaries.
-  function measures(events,notes){
+  function barLength(meter='4/4'){
+    const [top,bottom]=meter.split('/').map(Number);
+    return top*8/bottom;
+  }
+  function measures(events,notes,meter='4/4'){
+    const width=barLength(meter);
     const bars=[];
     let tick=0;
     events.forEach(({n},i)=>{
       let left=n;
       while(left){
-        if(tick%8===0)bars.push([]);
-        const size=[8,6,4,3,2,1].find(k=>k<=left && k<=8-tick%8);
+        if(tick%width===0)bars.push([]);
+        const size=[8,6,4,3,2,1].find(k=>k<=left && k<=width-tick%width);
         const m=notes[i];
         bars.at(-1).push({i,m,n:size,from:m!==null&&left<n,to:m!==null&&size<left});
         tick+=size;
@@ -98,11 +103,13 @@ const Melody=(()=>{
     });
     return bars;
   }
-  function xml(bars,bpm,offset){
+  function xml(bars,bpm,offset,meter='4/4',title=''){
+    const [top,bottom]=meter.split('/');
+    const escaped=title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     const transpose=({2:1,9:5,14:8,21:12})[offset];
     const part=bars.map((bar,i)=>{
       const header=i?'':`<attributes><divisions>2</divisions><key><fifths>0</fifths></key>
-        <time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef>
+        <time><beats>${top}</beats><beat-type>${bottom}</beat-type></time><clef><sign>G</sign><line>2</line></clef>
         <transpose><diatonic>-${transpose%7}</diatonic><chromatic>-${offset%12}</chromatic>${offset>=12?'<octave-change>-1</octave-change>':''}</transpose></attributes>
         <direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
       const body=bar.map(({m,n,from,to})=>{
@@ -112,11 +119,11 @@ const Melody=(()=>{
         const ties=kind=>(from?`<${kind} type="stop"/>`:'')+(to?`<${kind} type="start"/>`:'');
         return `<note>${value}<duration>${n}</duration>${ties('tie')}<type>${types[n]}</type>${n===3||n===6?'<dot/>':''}${from||to?'<notations>'+ties('tied')+'</notations>':''}</note>`;
       }).join('');
-      const incomplete=bar.reduce((a,e)=>a+e.n,0)<8;
+      const incomplete=bar.reduce((a,e)=>a+e.n,0)<barLength(meter);
       return `<measure number="${i+1}"${incomplete?' implicit="yes"':''}>${header}${body}</measure>`;
     }).join('\n');
     return `<?xml version="1.0" encoding="UTF-8"?>
-<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Saxophone</part-name></score-part></part-list><part id="P1">${part}</part></score-partwise>`;
+<score-partwise version="4.0">${title?'<movement-title>'+escaped+'</movement-title>':''}<part-list><score-part id="P1"><part-name>Saxophone</part-name></score-part></part-list><part id="P1">${part}</part></score-partwise>`;
   }
 
   function glyph({m,n,from,to},cancel){
@@ -142,6 +149,7 @@ const Melody=(()=>{
   }
 
   function measure(bar,index){
+    const [top,bottom]=draft.meter.split('/');
     const width=55+Math.max(4,bar.length)*64,cell=(width-55)/bar.length;
     const altered=new Set();
     const tiles=bar.map(({i,m,n,from})=>`<button class="hm-note" data-i="${i}" aria-label="${m===null?'Rest':pitch(m)}, ${beats(n)}">
@@ -159,13 +167,14 @@ const Melody=(()=>{
       <path d="M0 32H${width}M0 42H${width}M0 52H${width}M0 62H${width}M0 72H${width}M${width-1} 32v40" stroke="#7588a9" fill="none"/>
       <text x="4" y="19" fill="#aebfde" font-size="13">Bar ${index+1}</text>
       <text x="2" y="67" font-size="51" font-family="serif">𝄞</text>
-      <text x="34" y="49" font-weight="bold" font-size="19">4<tspan x="34" dy="19">4</tspan></text>${symbols}</svg>
+      <text x="34" y="49" font-weight="bold" font-size="19" text-anchor="middle" transform="translate(7 0)">${top}<tspan x="34" dy="19">${bottom}</tspan></text>${symbols}</svg>
       <div class="hm-tiles" style="padding-left:${5500/width}%">${tiles}</div></div></div>`;
   }
 
   function saved(){
     const list=JSON.parse(localStorage.getItem(storage)||'[]');
-    return list.filter(s=>s && typeof s.name==='string' && Number.isInteger(s.bpm) &&
+    return list.filter(s=>s && typeof s.name==='string' &&
+      (s.meter===undefined||typeof s.meter==='string'&&/^(?:[1-9]|1[0-2])\/(?:2|4|8)$/.test(s.meter)) && Number.isInteger(s.bpm) &&
       s.bpm>=50&&s.bpm<=150&&Array.isArray(s.events)&&s.events.length>0&&s.events.length<=5000&&
       s.events.every(e=>e && (e.m===null||Number.isInteger(e.m)&&e.m>=20&&e.m<=112) &&
         Number.isInteger(e.n)&&e.n>0&&e.n<=4000) && s.events.reduce((t,e)=>t+e.n,0)<20000);
@@ -177,10 +186,36 @@ const Melody=(()=>{
     let notice='', failed=false, choices=[], choice=0, undo=null;
     const get=id=>root.querySelector('#hm'+id);
     const say=text=>{notice=text;if(get('Notice'))get('Notice').textContent=text};
-    function load(events,bpm,name='',id=null){
-      draft={events,bpm,name,id};
+    let importer;
+    function closeImport(){
+      importer?.cancel();importer=null;
+      get('Picker')?.remove();
+      if(get('Editor'))get('Editor').hidden=false;
+    }
+    function showImport(file){
+      if(playing||recording)return;
+      if(!importer){
+        halt();
+        get('Editor').hidden=true;
+        const host=document.createElement('div');
+        host.id='hmPicker';host.className='hm-card';
+        root.append(host);
+        importer=MusicXML.picker(host,score=>{
+          const previous=draft;
+          load(score.events,score.bpm,score.title,null,score.meter,true);
+          if(previous)undo={label:'import',snapshot:previous};
+          tempo=score.bpm;
+          notice=score.warnings.join(' ');
+          render();
+        },closeImport);
+      }
+      if(file)importer.file(file);
+      else importer.browse('muse');
+    }
+    function load(events,bpm,name='',id=null,meter='4/4',sheet=false){
+      draft={events,bpm,name,id,meter,sheet};
       choice=0;undo=null;
-      selected=-1; page=0; speed=1; loop=false; first=1;last=Math.ceil(events.reduce((a,e)=>a+e.n,0)/8);
+      selected=-1; page=0; speed=1; loop=false; first=1;last=Math.ceil(events.reduce((a,e)=>a+e.n,0)/barLength(meter));
       notice='';failed=false;
     }
     function library(box,show){
@@ -194,7 +229,7 @@ const Melody=(()=>{
       list.forEach((s,i)=>{
         const row=document.createElement('div'),pick=document.createElement('button'),remove=document.createElement('button');
         pick.textContent=s.name+' · '+s.bpm+' BPM';
-        pick.onclick=()=>{load(s.events,s.bpm,s.name,s.id);tempo=s.bpm;show()};
+        pick.onclick=()=>{load(s.events,s.bpm,s.name,s.id,s.meter,s.sheet);tempo=s.bpm;show()};
         remove.textContent='Remove';
         remove.onclick=()=>{
           if(!confirm('Remove “'+s.name+'” from this device?'))return;
@@ -211,6 +246,7 @@ const Melody=(()=>{
       try{
         localStorage.setItem(storage,JSON.stringify([draft,...saved().filter(s=>s.id!==draft.id)]));
         get('Name').value=draft.name;
+        if(get('Title'))get('Title').textContent=draft.name;
         say('Saved on this device. Open Saved to play it again.');
       }catch{say('Could not save locally. Export the sheet to keep it.')}
     }
@@ -294,7 +330,7 @@ const Melody=(()=>{
       render();
     }
     function stop(){
-      halt();
+      closeImport();halt();
       if(recording)finish();
       if(playing){playing=false;selected=-1;render()}
     }
@@ -375,7 +411,9 @@ const Melody=(()=>{
     }
     function render(){
       if(recording)return;
-      root.innerHTML=`<div class="hm-card hm-intro">
+      closeImport();
+      root.innerHTML=`<input type="file" hidden id="hmFile" accept=".musicxml,.xml,.mxl,application/xml,text/xml,application/vnd.recordare.musicxml,application/vnd.recordare.musicxml+xml">
+        <div id="hmEditor"><div class="hm-card hm-intro">
         <div><div class="hm-kicker">Melody · 4/4</div><h3>Hum a melody</h3>
         <p>Hum one note at a time after four clicks. Tap Stop to see your sax notes and fingerings.</p></div>
         <div class="hm-setup">
@@ -384,17 +422,35 @@ const Melody=(()=>{
         <button data-hm="clicks" title="Keep clicking while you hum" aria-pressed="${clicks}">Beat ${clicks?'on':'off'}</button></div>
         <div class="hm-line"><button class="hm-main" data-hm="record">● ${failed?'Retry mic':draft?'Try again':'Record melody'}</button>
         ${draft?'<button data-hm="discard">Discard</button>':'<button data-hm="demo">Try example</button>'}</div></div></div>
-        <div id="hmNotice" role="status"></div>`;
+        <div id="hmNotice" role="status"></div></div>`;
+      if(draft?.sheet){
+        const head=root.querySelector('.hm-intro');
+        head.className='hm-tools hm-score-head';
+        head.innerHTML=`<h3 id="hmTitle"></h3><div class="hm-line hm-setup">
+          <button data-hm="slower" aria-label="Decrease tempo">−</button><strong>${draft.bpm} BPM</strong>
+          <button data-hm="faster" aria-label="Increase tempo">+</button><button data-hm="discard">Discard</button></div>`;
+        get('Title').textContent=draft.name||'New melody';
+      }
+      get('File').onchange=e=>{
+        const file=e.target.files[0];
+        e.target.value='';
+        if(file)showImport(file);
+      };
       say(notice);
       if(undo && !playing)get('Notice').insertAdjacentHTML('beforeend',`<button data-hm="undo">Undo ${undo.label}</button>`);
       root.querySelectorAll('.hm-setup button').forEach(b=>b.disabled=playing);
       if(!draft){
-        root.insertAdjacentHTML('beforeend','<p class="hm-help">The beat flashes while you hum. Turn Beat on for audible clicks throughout. For best results, use headphones with the beat on.</p>');
+        get('Editor').insertAdjacentHTML('beforeend',`<div class="hm-card hm-build">
+          <div><div class="hm-kicker">Sheet music</div><h3>Build a melody</h3>
+          <p>Open a score from Files, browse online or begin with a single note.</p></div>
+          <div class="hm-line"><button data-hm="import">Import MusicXML</button>
+          <button data-hm="browse">Browse scores</button><button data-hm="new">+ New melody</button></div></div>`);
+        get('Editor').insertAdjacentHTML('beforeend','<p class="hm-help">The beat flashes while you hum. Turn Beat on for audible clicks throughout. For best results, use headphones with the beat on.</p>');
         return;
       }
       const {events,bpm}=draft;
       written=transpose(events,horn());
-      bars=measures(events,written.notes);
+      bars=measures(events,written.notes,draft.meter);
       choices=matches(events,horn());
       if(choice>=choices.length)choice=0;
       key=choices[choice];
@@ -403,20 +459,25 @@ const Melody=(()=>{
       const disabled=playing?'disabled':'';
       const barOptions=value=>bars.map((_,i)=>`<option ${value===i+1?'selected':''}>${i+1}</option>`).join('');
       const hint=written.folded?'Some notes moved by octaves to fit your sax.':written.shift?'Shifted '+Math.abs(written.shift/12)+' octave(s) '+(written.shift>0?'up':'down')+' to fit your sax.':'';
-      root.insertAdjacentHTML('beforeend',`<div class="hm-card">
-        <div class="hm-tools"><div><h3>Written melody</h3><p>${events.filter(e=>e.m!==null).length} notes · ${bpm} BPM · Tap a note to hear or edit it. ${hint}</p></div>
+      get('Editor').insertAdjacentHTML('beforeend',`<div class="hm-card">
+        <div class="hm-tools"><div><h3>Written melody</h3><p>${events.filter(e=>e.m!==null).length} notes · ${draft.meter} · ${bpm} BPM · Tap a note to hear or edit it. ${hint}</p></div>
         <div class="hm-line"><button class="hm-main" data-hm="play" aria-pressed="${playing}">${playing?'■ Stop':'▶ Play'}</button>
         <select id="hmSpeed" aria-label="Playback speed" ${disabled}>${[1,.75,.5].map(v=>`<option value="${v}" ${v===speed?'selected':''}>${v*100}%</option>`).join('')}</select>
         <button data-hm="loop" aria-pressed="${loop}" ${disabled}>Loop</button></div></div>
-        ${scalePanel(disabled)}
+        ${draft.sheet?'':scalePanel(disabled)}
         ${loop?`<div class="hm-line">From bar <select id="hmFirst" aria-label="First bar" ${disabled}>${barOptions(first)}</select> to <select id="hmLast" aria-label="Last bar" ${disabled}>${barOptions(last)}</select></div>`:''}
         <div class="hm-line" ${bars.length<=4?'hidden':''}><button id="hmPrev" data-hm="prev" aria-label="Previous bars">←</button><strong id="hmPosition"></strong><button id="hmNext" data-hm="next" aria-label="Next bars">→</button></div>
         <div id="hmEdit" hidden></div><div id="hmSheet"></div>
+        ${draft.sheet?scalePanel(disabled):''}
         <div class="hm-line hm-save"><input id="hmName" aria-label="Melody title" maxlength="60" placeholder="Name this melody">
-        <button data-hm="save">Save</button><button data-hm="export">Export MusicXML</button></div>
+        <button data-hm="save">Save</button><button data-hm="export">Export MusicXML</button>
+        <button data-hm="import" ${disabled}>Import MusicXML</button><button data-hm="browse" ${disabled}>Browse scores</button></div>
         <p>Draft rhythm rounds to half beats. Save keeps notes and timing on this device. No voice recording is saved.</p></div>`);
       get('Name').value=draft.name;
-      get('Name').oninput=e=>draft.name=e.target.value;
+      get('Name').oninput=e=>{
+        draft.name=e.target.value;
+        if(get('Title'))get('Title').textContent=draft.name||'New melody';
+      };
       drawBars();editor();
     }
 
@@ -457,14 +518,21 @@ const Melody=(()=>{
       }
       switch(b.dataset.hm){
         case 'slower':case 'faster':
-          tempo=Math.max(50,Math.min(150,tempo+(b.dataset.hm==='slower'?-5:5)));render();break;
+          tempo=Math.max(50,Math.min(150,(draft?.sheet?draft.bpm:tempo)+(b.dataset.hm==='slower'?-5:5)));
+          if(draft?.sheet)draft.bpm=tempo;
+          render();break;
         case 'clicks':clicks=!clicks;render();break;
+        case 'import':get('File').click();break;
+        case 'browse':showImport();break;
+        case 'new':
+          halt();load([{m:60-horn(),n:2}],tempo,'',null,'4/4',true);
+          selected=0;render();get('Edit').scrollIntoView({block:'center'});break;
         case 'record':record();break;
         case 'discard':
           halt();remember('discard');draft=null;notice='Draft discarded. ';failed=false;render();break;
         case 'undo':{
           const old=undo.snapshot;
-          load(old.events,old.bpm,old.name,old.id);render();break;
+          load(old.events,old.bpm,old.name,old.id,old.meter,old.sheet);tempo=old.bpm;render();break;
         }
         case 'before':case 'after':{
           halt();remember('trim');
@@ -487,7 +555,7 @@ const Melody=(()=>{
         case 'delete':draft.events.splice(selected,1);selected=Math.min(selected,draft.events.length-1);edit();break;
         case 'save':save();break;
         case 'export':{
-          const file=new Blob([xml(bars,draft.bpm,horn())],{type:'application/vnd.recordare.musicxml+xml'});
+          const file=new Blob([xml(bars,draft.bpm,horn(),draft.meter,draft.name)],{type:'application/vnd.recordare.musicxml+xml'});
           const a=document.createElement('a');
           a.href=URL.createObjectURL(file);a.download=(draft.name||'Sax Studio melody')+'.musicxml';
           document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);break;

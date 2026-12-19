@@ -130,3 +130,38 @@
   #hmTrail {height:50px}
   #hmTrail b {padding-block:4px}
 }
+
+/* The picker keeps file and online import separate from microphone capture. */
+#hmEditor {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sk-space)}
+#hmNotice,#mxTitle,#mxInfo,#mxMessage,#mxWarnings {overflow-wrap:anywhere}
+.hm-build {display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hm-build .hm-line {flex-wrap:wrap}
+.hm-build button {flex:auto}
+#hmPicker {max-width:840px;width:100%;margin:auto}
+.mx-sources {display:flex;gap:7px;flex-wrap:wrap;margin-block:16px}
+.mx-sources button {flex:auto}
+#skMelody :is(#mxSearch,#mxPart) {width:100%;max-width:100%;margin:10px 0}
+#mxList {margin-top:12px}
+#mxList .hm-tools {color:var(--sk-muted);font-size:.92em}
+#mxLink {color:#78ead3;padding-block:9px}
+#mxResults {display:grid;gap:6px;max-height:44svh;overflow-y:auto;overscroll-behavior:contain;margin:6px 0 10px}
+#skMelody #mxResults button {text-align:left;overflow-wrap:anywhere;background:#192744;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#mxResults button::after {content:"›";color:#f5c565}
+#mxPreview {margin-top:12px;padding:14px;border-radius:14px;background:#0e182f}
+#mxPreview label {display:block;color:#afbfdb;margin-top:12px}
+#mxPreview #mxWarnings {color:#f5cd8e}
+#skMelody #mxOpen {margin-top:12px}
+@media(max-width:670px){
+  .hm-build .hm-line {margin:0;width:100%}
+  #skMelody .hm-save>* {flex:1 1 44%}
+  #skMelody .hm-save #hmName {flex:1 1 65%}
+  #skMelody .hm-save [data-hm=save] {flex:1 1 25%}
+  #skMelody .hm-save button {font-size:14px}
+}
+#hmTitle {overflow-wrap:anywhere;flex:1 1 240px}
+.hm-score-head .hm-line {margin-block:0}
+.hm-score-head .hm-line strong {min-width:76px;text-align:center}
+#hmEditor .hm-score-head + #hmNotice {font-size:.91em}
+#mxPreview #mxPitch {color:#78ead3}
+#mxPreview .mx-written {display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;min-height:44px;margin-top:4px;cursor:pointer}
+#skMelody #mxWritten {min-width:22px;min-height:22px;width:22px;height:22px;padding:0;accent-color:#f5c565;appearance:auto}
