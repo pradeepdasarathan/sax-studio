@@ -60,22 +60,26 @@ const SongKey = (() => {
         </section>
         <div class="sk-right">
           <section class="sk-scale">
-            <div class="sk-pair">
-              <div><small>CONCERT KEY</small><h3 id="skConcert">—</h3></div>
-              <span aria-hidden="true">→</span>
-              <div><small id="skHorn"></small><h3 id="skWritten">—</h3></div>
+            <div class="sk-pitches">
+              <div class="sk-pair">
+                <div><small>CONCERT KEY</small><h3 id="skConcert">—</h3></div>
+                <span aria-hidden="true">→</span>
+                <div><small id="skHorn"></small><h3 id="skWritten">—</h3></div>
+              </div>
+              <div id="skRelation"></div>
+              <button id="skCompare" hidden></button>
+              <div class="sk-keyboard" role="group" aria-label="Concert piano. Tap to hear a saxophone reference">${piano()}</div>
+              <div class="sk-legend"><span>Scale</span><span>Root</span><span>Heard now</span></div>
+              <div id="skHeard">Concert notes heard · —</div>
             </div>
-            <div id="skRelation"></div>
-            <button id="skCompare" hidden></button>
-            <div class="sk-keyboard" role="group" aria-label="Concert piano. Tap to hear a saxophone reference">${piano()}</div>
-            <div class="sk-legend"><span>Scale</span><span>Root</span><span>Heard now</span></div>
-            <div id="skHeard">Concert notes heard · —</div>
-            <div class="sk-subhead"><h3>Written fingerings</h3><button id="skSave" hidden>＋ Save song</button></div>
-            <form id="skForm" hidden><label>Song name<input id="skName" required maxlength="80" autocomplete="off"></label><button class="on">Save</button></form>
-            <p id="skMessage" role="status"></p>
-            <div id="skNotes"></div>
-            <div id="skActions" hidden><button aria-pressed="false" id="skPlay">▶ Play scale</button><button class="on" id="skPractice">Practice scale →</button>
-              <button id="skOpen">Full scale</button><button id="skPenta">Pentatonic</button>
+            <div class="sk-fingerings">
+              <div class="sk-subhead"><h3>Written fingerings</h3><button id="skSave" hidden>＋ Save song</button></div>
+              <form id="skForm" hidden><label>Song name<input id="skName" required maxlength="80" autocomplete="off"></label><button class="on">Save</button></form>
+              <p id="skMessage" role="status"></p>
+              <div id="skNotes"></div>
+              <div id="skActions" hidden><button aria-pressed="false" id="skPlay">▶ Play scale</button><button class="on" id="skPractice">Practice scale →</button>
+                <button id="skOpen">Full scale</button><button id="skPenta">Pentatonic</button>
+              </div>
             </div>
           </section>
           <section class="sk-results">

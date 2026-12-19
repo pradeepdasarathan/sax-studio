@@ -88,11 +88,11 @@ main[data-view="Key Finder"]:has(#visual[hidden]) #extra {width:min(100%,1180px)
 #skMessage:not(:empty) {margin-bottom:10px;color:var(--pc-teal)}
 #skManual {max-width:1000px;margin:auto}
 #skManual section {margin:12px auto}
-@media(min-width:1024px) and (min-height:501px) {
+@media(min-width:1024px) and ((orientation:landscape) or (min-width:1101px)) and (min-height:501px) {
   #skLive .sk-wheel-card {position:sticky;top:92px}
   #skLive .sk-wheel {max-width:clamp(310px,calc(100vh - 442px),482px)}
 }
-@media(min-width:740px) and (max-width:1023px) {
+@media(min-width:740px) and ((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))) {
   main[data-view="Key Finder"] {max-width:1000px;padding-inline:16px}
   .sk-pair small {font-size:10px}
   #skNotes {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -146,7 +146,7 @@ main[data-view="Key Finder"]:has(#visual[hidden]) #extra {width:min(100%,1180px)
 .sk-legend span:nth-child(2)::before {background:var(--pc-gold)}
 .sk-legend span:last-child::before {background:#f56857}
 #skConcert {scroll-margin-top:125px}
-@media(min-width:740px) and (max-width:1023px) and (min-height:801px) {
+@media(min-width:740px) and ((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))) and (min-height:801px) {
   .sk-right {display:contents}
   #skLive {grid-template-rows:auto 1fr}
   .sk-scale {grid-column:2;grid-row:1/3}
@@ -156,3 +156,43 @@ main[data-view="Key Finder"]:has(#visual[hidden]) #extra {width:min(100%,1180px)
 #skCompare {display:inline-flex;align-items:center;padding:0 4px;min-height:44px;background:none;border:0;color:var(--pc-teal);font-size:14px;font-weight:650}
 #skCompare[hidden] {display:none}
 #skCompare:hover {text-decoration:underline}
+
+@media (min-width:740px) and (max-width:1100px) and (orientation:portrait) {
+  #songRoom {--sk-space:clamp(12px,1.5vw,18px)}
+  #skLive {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:1fr auto auto;align-items:start;
+  }
+  #skLive .sk-right,#skLive .sk-scale {display:contents}
+  #skLive .sk-wheel-card {grid-area:1/1/3/2}
+  .sk-pitches,.sk-fingerings {padding:var(--sk-space);border:1px solid var(--sk-line);border-radius:20px;background:#131c36}
+  .sk-pitches {grid-area:1/2;align-self:stretch;display:flex;flex-direction:column;min-width:0;justify-content:space-evenly}
+  .sk-pitches:has(#skCompare[hidden]) .sk-keyboard {max-height:21vh}
+  .sk-results {grid-area:2/2}
+  .sk-fingerings {grid-area:3/1/4/-1}
+  #songRoom .sk-window,#songRoom .sk-controls {max-width:none}
+  #songRoom .sk-subhead {margin:0 0 8px;padding:0;border:0}
+  #songRoom .sk-head h2 {font-size:clamp(28px,3.6vw,36px)}
+  #songRoom .sk-head .sk-tabs button {font-size:16px}
+  #songRoom .sk-pair small {font-size:clamp(11px,1.35vw,14px)}
+  #songRoom .sk-pair h3 {font-size:clamp(21px,2.8vw,30px)}
+  .sk-keyboard {flex:1 0 104px}
+  #skMatches p,#skNotes p {font-size:16px}
+  #skNotes {grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+  #skNotes button {font-size:clamp(16px,2.2vw,22px)}
+  #skNotes svg {height:clamp(105px,calc(40vh - 325px),204px);max-height:none}
+  #skActions {grid-template-columns:repeat(4,1fr);gap:10px}
+  #skActions button {font-size:16px;min-height:48px}
+  #skActions :is(#skOpen,#skPenta) {border:1px solid #364867}
+
+  .sk-wheel {max-width:clamp(280px,calc(65vh - 404px),480px)}
+  @media (max-height:1150px) {
+    .sk-wheel {margin-bottom:6px}
+    #skMatches:has(button) {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    #skMatches button {grid-template-columns:1fr auto;padding:6px;gap:4px 2px;font-size:13px}
+    #skMatches button i {grid-area:2/1/3/-1;height:4px}
+    #skNotes svg {height:clamp(96px,calc(34vh - 255px),134px)}
+    #songRoom .sk-window,#songRoom .sk-controls {margin-bottom:6px}
+    #skHint {min-height:0}
+  }
+}

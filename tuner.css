@@ -80,7 +80,7 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 #tuListen {width:100%;color:#e5edfc;border-color:#415477}
 #tuHelp {line-height:1.4;margin:12px 0 0}
 .tu-foot {margin:16px 2px 6px;line-height:1.55}
-@media(max-width:1023px) {
+@media((max-width:1023px) or ((orientation:portrait) and (max-width:1100px))) {
   main[data-view="Tuner"] {max-width:960px}
   #tunerRoom section {padding:16px}
   .tu-layout {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -204,4 +204,26 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 @media(max-width:420px) {
   .bt-actions {gap:4px}
   .bt-actions button {font-size:13px}
+}
+
+@media (min-width:740px) and (max-width:1100px) and (orientation:portrait) {
+  #tunerRoom {--tu-gap:clamp(14px,1.8vw,21px)}
+  .tu-layout {grid-template-rows:auto auto;align-items:stretch}
+  #tunerRoom .tu-main {
+    grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);
+    grid-template-rows:1fr auto auto 1fr;column-gap:var(--gutter);padding:var(--gutter)
+  }
+  #tunerRoom .tu-main .tu-wheel {grid-area:1/1/5/2;width:100%;max-width:48vh;justify-self:center}
+  .tu-main .tu-meter {margin:0;align-self:end}
+  .tu-scale strong {font-size:clamp(25px,3.4vw,36px)}
+  #tuHint {margin:22px auto;font-size:18px}
+  #beatTools {align-self:start}
+  #tunerRoom .tu-actions {flex-wrap:wrap}
+  #tunerRoom .tu-actions button {padding-inline:8px;white-space:nowrap}
+  .tu-plot svg {height:clamp(124px,calc(29vh - 164px),260px)}
+  .tu-stats strong {font-size:28px}
+  #tunerRoom .tu-ref {grid-template-columns:42% minmax(0,1fr);gap:12px}
+  #tuDiagram {height:clamp(233px,29vh,376px)}
+  #tuNote {font-size:30px}
+  #tuHelp,.tu-foot {font-size:16px}
 }

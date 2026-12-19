@@ -2,6 +2,12 @@
 
 Key Finder estimates the key of nearby music and lets you explore keys manually. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
 
+## Tablet portrait layout
+
+Portrait viewports from 740 to 1100 CSS pixels wide use bottom navigation across all six tabs. Fingerings and Scales pair a larger diagram with written and concert pitch. Range puts the staff beside the scrubber. Key Finder shows the selected scale across one row below the wheel and piano. Tuner pairs the dial with the meter, and Practice places the routine beside its exercise list.
+
+To check rotation, open Scales, tap Change, rotate to landscape and back, and verify that the key, tempo and direction remain available. Try a complete walk in Range and use Try demo in Key Finder to check positioning with live results. Longer exercises, key guides and additional settings can scroll.
+
 ## Connected playback
 
 Walk in Fingerings and Range, Play scale in Scales, and Key Finder scale playback use a legato phrase. The first note has a natural attack. Later notes use the sustained sound of the selected instrument, with a 44 ms crossfade centered on the beat and a gradual release on the final note. The player preloads each required sample once and uses the Web Audio clock for note changes and diagram cues. Stop cancels pending playback and fades out active notes. Single-note references, the tuner, metronome and graded practice exercises keep their own timing. The sample library and licenses are unchanged.
