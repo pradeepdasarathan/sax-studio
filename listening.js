@@ -47,9 +47,11 @@ const Listening = (() => {
   }
 
   // Show input before pitch or chord filtering, without storing audio.
-  function levelMeter(prefix) {
+  function levelMeter(prefix,stopButton) {
     const row = document.getElementById(prefix+'Input');
     const retry = document.getElementById(prefix+'Retry');
+    // Keep the accessible meter separate from the button's name and tap target.
+    if(stopButton)row.classList.add('mic-accessible');
     row.innerHTML = `<span>Mic level</span>
       <div class="mic-level" id="${prefix}Level" role="meter" aria-label="Microphone level"
         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
@@ -57,7 +59,8 @@ const Listening = (() => {
     const bar = row.querySelector('.mic-level'), label = row.querySelector('strong');
     let peak, lastMeter, lastSound, lastStrong, started;
     function draw(percent, state) {
-      bar.firstElementChild.style.transform = 'scaleX('+percent/100+')';
+      if(stopButton)stopButton.style.setProperty('--mic-level',percent/100);
+      else bar.firstElementChild.style.transform = 'scaleX('+percent/100+')';
       bar.setAttribute('aria-valuenow',percent);
       // Silence and quiet playing are normal. Only an interrupted input needs recovery.
       if (label.textContent !== state) {
@@ -71,6 +74,7 @@ const Listening = (() => {
       started = performance.now();
       draw(0,'Checking');
       row.hidden = false;
+      stopButton?.classList.add('mic-stop');
     }
     function read(buffer,now,paused) {
       if (now-lastMeter < 75) return;
@@ -97,7 +101,12 @@ const Listening = (() => {
       const percent = paused || !audible ? 0 : Math.max(1,Math.min(100,Math.round((20*Math.log10(peak)+90)*100/84)));
       draw(percent,state);
     }
-    return {show,read,hide(){row.hidden=retry.hidden=true},get state(){return label.textContent}};
+    function hide() {
+      row.hidden=retry.hidden=true;
+      stopButton?.classList.remove('mic-stop');
+      stopButton?.style.removeProperty('--mic-level');
+    }
+    return {show,read,hide,get state(){return label.textContent}};
   }
 
   let generation = 0, source, stream, frame, silentOutput;

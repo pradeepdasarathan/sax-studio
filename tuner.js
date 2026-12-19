@@ -12,6 +12,17 @@ const Tuner = (() => {
     const m = selected - selected%12 + pc;
     return m<58 ? m+12 : m>90 ? m-12 : m;
   }
+  // Stabilize coaching separately from the unfiltered needle and hold statistics.
+  function pitchLabel() {
+    let shown=null, pending=null, since=0;
+    return (cents,limit,now)=>{
+      if(cents==null){pending=null;return shown}
+      const next=Math.abs(cents)<=limit?'center':cents<0?'flat':'sharp';
+      if(next!==pending){pending=next;since=now}
+      if(!shown || now-since>=300)shown=next;
+      return shown;
+    };
+  }
   function tracker(limit) {
     let points=[], last=null, held=0, best=0, total=0, good=0;
     return (r, time) => {
@@ -203,7 +214,10 @@ const Tuner = (() => {
       $('tuHold').setAttribute('stroke-dasharray',Math.min(100,held/20)+' 100');
       set('tuHint',message);
     }
+    let label=pitchLabel(), lastReading=-Infinity;
     function standby(message) {
+      label=pitchLabel();
+      lastReading=-Infinity;
       displayed=null;
       set('tuKind',mode==='idle'?'Reference':'Written');
       set('tuned',mode==='idle'?pitch(reference):'—');
@@ -242,9 +256,14 @@ const Tuner = (() => {
     }
     function update(sample,now) {
       if(!sample) {
-        const hint=mode==='live'?micHints[meter.state]:'Listening for a steady note…';
-        if(samples.length)standby(hint);
-        else if(mode==='live')set('tuHint',hint);
+        // A breath or one dropped pitch sample shouldn't clear the whole display.
+        label(null);
+        const paused=mode==='live' && meter.state==='Paused';
+        if(paused || now-lastReading>=400) {
+          const hint=paused?'Mic paused':'Listening…';
+          if(displayed!==null)standby(hint);
+          else set('tuHint',hint);
+        }
         samples=[];
         plot(track(null,now),now);
         return;
@@ -264,19 +283,12 @@ const Tuner = (() => {
       set('cents',(r.cents>0?'+':'')+r.cents+(Math.abs(r.cents)===1?' cent':' cents'));
       $('tuMarker').hidden=false;
       $('tuMarker').style.left=(50+r.cents)+'%';
-      if(Math.abs(r.cents)<=tolerance) feedback('center',stats.held>=2000?'In tune · Steady for 2 seconds!':'In tune · Hold it here',stats.held);
-      else if(r.cents<0)feedback('flat','Flat · Raise the pitch slightly');
-      else feedback('sharp','Sharp · Lower the pitch slightly');
+      lastReading=now;
+      const state=label(r.cents,tolerance,now);
+      feedback(state,state==='center'?'In tune':state==='flat'?'Flat':'Sharp',stats.held);
       plot(stats,now);
     }
-    const meter=Listening.levelMeter('tu');
-    const micHints={
-      'Checking':'Play one steady note',
-      'Paused':'Mic paused. Tap Retry mic.',
-      'No signal':'No sound yet. Play one steady note.',
-      'Quiet':'Very quiet. Try moving closer.',
-      'Active':'Sound detected. Hold one steady note.'
-    };
+    const meter=Listening.levelMeter('tu',$('micstop'));
     function changeMode(next,message) {
       halt();
       Listening.stop();
@@ -303,11 +315,11 @@ const Tuner = (() => {
     }
     $('micstop').onclick=()=>stopTuner();
     function startMic(retry) {
-      changeMode('live',retry?'Reconnecting microphone…':'Waiting for microphone permission…');
+      changeMode('live',retry?'Reconnecting…':'Starting mic…');
       Listening.start(()=>{
         meter.show();
         set('tuStatus','Mic on');
-        standby('Play one steady note');
+        standby('Listening…');
       },update,message=>{
         stopTuner(message);
         $('mic').hidden=true;
@@ -317,7 +329,7 @@ const Tuner = (() => {
     $('mic').onclick=()=>startMic(false);
     $('tuRetry').onclick=()=>startMic(true);
     $('tuDemo').onclick=()=>{
-      changeMode('demo','Demo · Watch the pitch move toward the center');
+      changeMode('demo','Listening…');
       const origin=performance.now(), midi=reference-horn+12*Math.log2(calibration/440);
       // A silent example with a flat attack, centered hold, sharp drift and recovery.
       function animate(now) {
@@ -349,7 +361,7 @@ const Tuner = (() => {
       if(tolerance===+b.dataset.limit)return;
       tolerance=+b.dataset.limit;
       resetHistory();
-      if(mode!=='idle')standby('New target · Play a steady note');
+      if(mode!=='idle')standby('Listening…');
     };
     function calibrate(delta) {
       calibration=Math.min(450,Math.max(430,calibration+delta));
@@ -364,5 +376,5 @@ const Tuner = (() => {
     resetHistory();
     changeMode('idle','Play any note and aim for the center');
   }
-  return {open, suspend:()=>{stopBeat();$('micstop').click()}, close:()=>dispose(), reading, wheelNote, tracker};
+  return {open, suspend:()=>{stopBeat();$('micstop').click()}, close:()=>dispose(), reading, wheelNote, tracker, pitchLabel};
 })();

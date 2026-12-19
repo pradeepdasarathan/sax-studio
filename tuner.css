@@ -54,11 +54,23 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 .mic-input strong {color:#f4f6ff;min-width:5.3em;text-align:right}
 .mic-level {flex:1;height:12px;border-radius:6px;overflow:hidden;background:#334364}
 .mic-level i {display:block;height:100%;background:var(--pc-teal);transform-origin:left;transform:scaleX(0)}
-#tuInput {margin-top:16px}
+/* Tuner and Key Finder draw the meter behind Stop. Practice keeps the full row. */
+.mic-input.mic-accessible {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+button.mic-stop {position:relative;isolation:isolate;overflow:hidden}
+#tunerRoom #micstop.mic-stop {background:#17413f;border-color:#58cbb9;color:#99f8e4}
+button.mic-stop::before {
+  content:"";position:absolute;inset:1px;z-index:-1;pointer-events:none;
+  transform-origin:left;transform:scaleX(var(--mic-level,0));
+  background:rgba(107,211,148,.21);
+}
+@media(prefers-reduced-motion:no-preference) {
+  button.mic-stop::before {transition:transform 120ms linear}
+}
 #tuRetry {flex:1;font-weight:650;color:var(--pc-gold);border-color:#796443}
 #tunerRoom[data-mode="idle"] #tuRetry {background:var(--pc-gold);color:#10172c}
 @media(max-width:739px) {
-  #tuInput {margin-top:10px}
   #tunerRoom[data-mode="live"] .tu-wheel {max-width:40vh}
   #tunerRoom[data-mode="live"] #tuHint {margin-block:6px}
 }
@@ -70,6 +82,7 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 .tu-ticks {font-size:12px}
 #tuHint {margin:14px auto;min-height:1.45em;font-size:clamp(18px,1.4vw,22px);color:var(--tu-color);font-weight:560;line-height:1.45}
 #tunerRoom[data-mode="idle"] #tuHint {color:#c7d3ea}
+#tunerRoom:not([data-mode="idle"]) #tuHint {min-height:1.45em;white-space:nowrap}
 .tu-actions,.tu-actions button,#tuListen {justify-content:center;gap:9px}
 .tu-actions button {font-size:16px;min-height:50px}
 .tu-actions .on {flex:1;color:#10172c;border-color:transparent;background:var(--pc-gold)}

@@ -97,7 +97,7 @@ const SongKey = (() => {
   function open(root) {
     root.innerHTML=markup();
     const room=$('songRoom'), sectors=[...room.querySelectorAll('.sk-wheel g')];
-    const meter=Listening.levelMeter('sk');
+    const meter=Listening.levelMeter('sk',$('skListen'));
     let key=previous, result=null, source=key?'Selected':'', mode='', demoTimer, playback=null;
     let compute, lastSound, lastUpdate, pending, wins=0, chartKey='', page='listen';
     // Display only. Remember accepted notes between frames without feeding them
