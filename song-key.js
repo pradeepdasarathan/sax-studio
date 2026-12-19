@@ -70,7 +70,7 @@ const SongKey = (() => {
               <div id="skRelation"></div>
               <button id="skCompare" hidden></button>
               <div class="sk-keyboard" role="group" aria-label="Concert piano. Tap to hear a saxophone reference">${piano()}</div>
-              <div class="sk-legend"><span>Scale</span><span>Root</span><span>Heard now</span></div>
+              <div class="sk-legend"><span>Scale</span><span>Root</span><span id="skNoteLegend">Heard now</span></div>
               <div id="skHeard">Concert notes heard · —</div>
             </div>
             <div class="sk-fingerings">
@@ -100,6 +100,9 @@ const SongKey = (() => {
     const meter=Listening.levelMeter('sk');
     let key=previous, result=null, source=key?'Selected':'', mode='', demoTimer, playback=null;
     let compute, lastSound, lastUpdate, pending, wins=0, chartKey='', page='listen';
+    // Display only. Remember accepted notes between frames without feeding them
+    // back into scoring or extending the analysis window.
+    let lastNote=null, lastHeard=[];
     let songs=[], storageOK=true;
     try {
       const items=JSON.parse(localStorage.getItem(storage)||'[]');
@@ -140,7 +143,23 @@ const SongKey = (() => {
     }
     function highlight(loud){
       const transpose=horn();
-      for(const b of room.querySelectorAll('[data-piano]'))b.classList.toggle('sk-loud',+b.dataset.piano===loud);
+      const held=loud==null && lastNote!=null;
+      room.classList.toggle('sk-held',held && !key);
+      const legend=held?'Last heard':'Heard now';
+      if($('skNoteLegend').textContent!==legend)$('skNoteLegend').textContent=legend;
+      for(const b of room.querySelectorAll('[data-piano]')){
+        const pc=+b.dataset.piano;
+        b.classList.toggle('sk-loud',pc===loud);
+        b.classList.toggle('sk-last',held && lastHeard.includes(pc));
+      }
+      const notes=(held?'Last concert notes':'Concert notes heard')+' · '+(lastHeard.map(i=>N[i]).join('  ')||'—');
+      if($('skHeard').textContent!==notes)$('skHeard').textContent=notes;
+      if(!key && lastNote!=null){
+        room.classList.toggle('sk-hearing',!held);
+        $('skRoot').textContent=N[lastNote];
+        $('skKind').textContent=held?'LAST NOTE':'NOTE HEARD';
+        $('skScore').textContent=!mode?'Stopped':held?'Listening…':'Finding key…';
+      }
       for(const b of room.querySelectorAll('[data-written]'))b.classList.toggle('sk-heard',loud!==null && (+b.dataset.written-transpose)%12===loud);
     }
     function renderChart() {
@@ -174,17 +193,17 @@ const SongKey = (() => {
       const automatic=source==='Estimate'||source==='Demo';
       const holding=automatic && key && !same(key,matches[0]);
       const confidence=holding?'Last match':result?.confidence+'% confidence';
-      const hearing=mode==='mic' && !key && result?.loud!=null;
-      room.classList.toggle('sk-hearing',hearing);
-      $('skRoot').textContent=key?short(key):hearing?N[result.loud]:'?';
-      $('skKind').textContent=automatic?source.toUpperCase():hearing?'NOTE HEARD':'CONCERT';
-      $('skScore').textContent=key?(automatic?confidence:source):hearing?'Finding key…':mode?'Listening…':'Choose a key';
+      if(key || lastNote==null){
+        room.classList.remove('sk-hearing');
+        $('skRoot').textContent=key?short(key):'?';
+        $('skKind').textContent=automatic?source.toUpperCase():'CONCERT';
+        $('skScore').textContent=key?(automatic?confidence:source):mode?'Listening…':'Choose a key';
+      }
       for(const g of sectors){
         const item={root:+g.dataset.root,minor:!!+g.dataset.minor};
         g.setAttribute('aria-pressed',String(same(item,key)));
         g.classList.toggle('sk-close',matches.slice(0,3).some(k=>same(k,item)));
       }
-      $('skHeard').textContent='Concert notes heard · '+(result?.heard.map(i=>N[i]).join('  ')||'—');
       $('skFit').textContent=matches.length?'Scale fit':'';
       if(matches.length){
         for(let i=0;i<matches.length;i++){
@@ -214,6 +233,7 @@ const SongKey = (() => {
     function choose(root,minor,label='Selected') {
       const returnToWheel=page!=='listen'||$('skConcert').getBoundingClientRect().bottom<0;
       stop();
+      lastNote=null;lastHeard=[];
       key=previous={root,minor};
       source=label;
       switchPage('listen');
@@ -223,6 +243,7 @@ const SongKey = (() => {
     }
     function reset(){
       stop(liveHelp);
+      lastNote=null;lastHeard=[];
       result=key=previous=null;
       source='';
       $('skForm').hidden=true;
@@ -230,6 +251,10 @@ const SongKey = (() => {
     }
     function update(input,now,spacing) {
       const next=compute(input,now,spacing);
+      if(next.loud!=null){
+        lastNote=next.loud;
+        lastHeard=next.heard.includes(lastNote) && next.heard.length<10 ? next.heard : [lastNote];
+      }
       if(next.signal)lastSound=now;
       // Report interruptions immediately, even between slower key estimates.
       const inputState=mode==='mic'?meter.state:'';
