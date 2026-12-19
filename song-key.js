@@ -123,7 +123,6 @@ const SongKey = (() => {
     function stop(msg) {
       stopScale();
       meter.hide();
-      $('skRetry').hidden=true;
       $('skListen').hidden=false;
       room.classList.remove('sk-hearing');
       if(mode){
@@ -259,7 +258,7 @@ const SongKey = (() => {
       // Report interruptions immediately, even between slower key estimates.
       const inputState=mode==='mic'?meter.state:'';
       const issue=inputState==='Paused'?'Mic paused. Tap Retry mic.':
-        inputState==='No signal'?'No sound received. Tap Retry mic.':'';
+        inputState==='No signal'?'No sound yet. Play some music nearby.':'';
       if(now-lastUpdate<280){
         if(issue)say(issue);
         highlight(next.loud);
@@ -317,7 +316,6 @@ const SongKey = (() => {
         step();
       }else Listening.start(()=>{
         meter.show();
-        $('skRetry').hidden=false;
         $('skState').textContent='Mic on';
         say('Play a song near your microphone.');
       },update,msg=>{

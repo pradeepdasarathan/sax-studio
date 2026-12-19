@@ -49,6 +49,7 @@ const Listening = (() => {
   // Show input before pitch or chord filtering, without storing audio.
   function levelMeter(prefix) {
     const row = document.getElementById(prefix+'Input');
+    const retry = document.getElementById(prefix+'Retry');
     row.innerHTML = `<span>Mic level</span>
       <div class="mic-level" id="${prefix}Level" role="meter" aria-label="Microphone level"
         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
@@ -58,7 +59,11 @@ const Listening = (() => {
     function draw(percent, state) {
       bar.firstElementChild.style.transform = 'scaleX('+percent/100+')';
       bar.setAttribute('aria-valuenow',percent);
-      if (label.textContent !== state) label.textContent = state;
+      // Silence and quiet playing are normal. Only an interrupted input needs recovery.
+      if (label.textContent !== state) {
+        label.textContent = state;
+        retry.hidden = state !== 'Paused';
+      }
     }
     function show() {
       peak = 0;
@@ -92,7 +97,7 @@ const Listening = (() => {
       const percent = paused || !audible ? 0 : Math.max(1,Math.min(100,Math.round((20*Math.log10(peak)+90)*100/84)));
       draw(percent,state);
     }
-    return {show,read,hide(){row.hidden=true},get state(){return label.textContent}};
+    return {show,read,hide(){row.hidden=retry.hidden=true},get state(){return label.textContent}};
   }
 
   let generation = 0, source, stream, frame, silentOutput;
@@ -155,7 +160,8 @@ const Listening = (() => {
         if (token !== generation) return;
         if (now-last >= (spectrum ? 110 : 30)) {
           last = now;
-          const paused = track.muted || ctx.state !== 'running';
+          if (track.readyState === 'ended') return fail('Microphone disconnected. Reconnect it and try again.');
+          const paused = track.muted || track.enabled === false || ctx.state !== 'running';
           // Reuse the same buffer for time samples and frequency bins.
           if (!spectrum || meter) {
             if (paused) buffer.fill(0);

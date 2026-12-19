@@ -273,7 +273,7 @@ const Tuner = (() => {
     const micHints={
       'Checking':'Play one steady note',
       'Paused':'Mic paused. Tap Retry mic.',
-      'No signal':'No sound received. Tap Retry mic.',
+      'No signal':'No sound yet. Play one steady note.',
       'Quiet':'Very quiet. Try moving closer.',
       'Active':'Sound detected. Hold one steady note.'
     };
@@ -290,7 +290,6 @@ const Tuner = (() => {
       $('micstop').hidden=idle;
       $('tuDemo').hidden=!idle;
       meter.hide();
-      $('tuRetry').hidden=true;
       $('tuLower').disabled=!idle || calibration<=430;
       $('tuRaise').disabled=!idle || calibration>=450;
       set('tuHz','A4 = '+calibration+' Hz');
@@ -307,7 +306,6 @@ const Tuner = (() => {
       changeMode('live',retry?'Reconnecting microphone…':'Waiting for microphone permission…');
       Listening.start(()=>{
         meter.show();
-        $('tuRetry').hidden=false;
         set('tuStatus','Mic on');
         standby('Play one steady note');
       },update,message=>{

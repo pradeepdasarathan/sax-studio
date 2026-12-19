@@ -473,10 +473,10 @@ const Practice = (() => {
         // Repeat only the current target. Completed notes and rounds stay intact.
         function connect() {
           const resting=state==='rest';
-          if(state) {
+          if(state || !retry.hidden) {
             halt();
             meter.hide();
-            skip.hidden=retry.hidden=true;
+            skip.hidden=true;
             phase.textContent='Reconnecting…';
             reading.textContent=cue.textContent=graph.textContent='';
             $('pcDots').replaceChildren();
@@ -484,11 +484,21 @@ const Practice = (() => {
           }
           Listening.start(()=>{
             meter.show();
-            retry.hidden=false;
             // A note is already scored when its rest begins. Never score it twice.
             if(resting)enter('rest',performance.now());
             else ready();
-          },tick,message=>{stop();setup(message)},{meter});
+          },tick,message=>{
+            // Keep the round available while the player reconnects or fixes permissions.
+            halt();
+            meter.hide();
+            skip.hidden=true;
+            retry.hidden=false;
+            phase.textContent='Mic unavailable';
+            cue.textContent=message;
+            reading.textContent=graph.textContent='';
+            $('pcDots').replaceChildren();
+            delete $('pcDots').dataset.key;
+          },{meter});
         }
         retry.onclick=connect;
         connect();
