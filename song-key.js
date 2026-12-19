@@ -55,7 +55,8 @@ const SongKey = (() => {
           <div class="sk-window" role="group" aria-label="Listening window">
             <button data-window="8">8 sec</button><button data-window="20">20 sec</button><button data-window="0">Whole song</button>
           </div>
-          <div class="sk-controls"><button id="skListen" class="on">${mic}Listen</button><button id="skDemo">Try demo</button></div>
+          <div class="mic-input" id="skInput" hidden></div>
+          <div class="sk-controls"><button id="skListen" class="on">${mic}Listen</button><button id="skRetry" hidden>Retry mic</button><button id="skDemo">Try demo</button></div>
           <div id="skHint" role="status"></div>
         </section>
         <div class="sk-right">
@@ -96,6 +97,7 @@ const SongKey = (() => {
   function open(root) {
     root.innerHTML=markup();
     const room=$('songRoom'), sectors=[...room.querySelectorAll('.sk-wheel g')];
+    const meter=Listening.levelMeter('sk');
     let key=previous, result=null, source=key?'Selected':'', mode='', demoTimer, playback=null;
     let compute, lastSound, lastUpdate, pending, wins=0, chartKey='', page='listen';
     let songs=[], storageOK=true;
@@ -117,6 +119,10 @@ const SongKey = (() => {
     }
     function stop(msg) {
       stopScale();
+      meter.hide();
+      $('skRetry').hidden=true;
+      $('skListen').hidden=false;
+      room.classList.remove('sk-hearing');
       if(mode){
         clearInterval(demoTimer);
         Listening.stop();
@@ -126,6 +132,7 @@ const SongKey = (() => {
         $('skListen').innerHTML=mic+'Listen';
         $('skDemo').hidden=false;
         room.classList.remove('sk-active');
+        if(!key)render();
         say(msg||'Stopped. Listen again to start a new scan.');
       }
       if(msg)say(msg);
@@ -166,9 +173,11 @@ const SongKey = (() => {
       const matches=result?.matches||[];
       const automatic=source==='Estimate'||source==='Demo';
       const confidence=same(key,matches[0]) ? result.confidence+'% confidence' : 'Comparing…';
-      $('skRoot').textContent=key?short(key):'?';
-      $('skKind').textContent=automatic?source.toUpperCase():'CONCERT';
-      $('skScore').textContent=key?(automatic?confidence:source):mode?'Listening…':'Choose a key';
+      const hearing=mode==='mic' && !key && result?.loud!=null;
+      room.classList.toggle('sk-hearing',hearing);
+      $('skRoot').textContent=key?short(key):hearing?N[result.loud]:'?';
+      $('skKind').textContent=automatic?source.toUpperCase():hearing?'NOTE HEARD':'CONCERT';
+      $('skScore').textContent=key?(automatic?confidence:source):hearing?'Finding key…':mode?'Listening…':'Choose a key';
       for(const g of sectors){
         const item={root:+g.dataset.root,minor:!!+g.dataset.minor};
         g.setAttribute('aria-pressed',String(same(item,key)));
@@ -220,7 +229,15 @@ const SongKey = (() => {
     function update(input,now,spacing) {
       const next=compute(input,now,spacing);
       if(next.signal)lastSound=now;
-      if(now-lastUpdate<280){highlight(next.loud);return}
+      // Report interruptions immediately, even between slower key estimates.
+      const inputState=mode==='mic'?meter.state:'';
+      const issue=inputState==='Paused'?'Mic paused. Tap Retry mic.':
+        inputState==='No signal'?'No sound received. Tap Retry mic.':'';
+      if(now-lastUpdate<280){
+        if(issue)say(issue);
+        highlight(next.loud);
+        return;
+      }
       lastUpdate=now;
       result=next;
       const best=next.matches[0];
@@ -238,14 +255,16 @@ const SongKey = (() => {
         source='';
       }
       if(mode==='demo')say('Silent demo · Simulated chords in G major.');
-      else if(now-lastSound>1300)say('No clear notes yet. Move closer to the music or try a quieter spot.');
+      else if(issue)say(issue);
+      else if(inputState==='Checking')say('Play a song near your microphone.');
+      else if(now-lastSound>1300)say(inputState==='Quiet'?'Very quiet. Move closer to the music.':'Sound detected. Play a clear melody or a few chords.');
       else if(next.heard.length>=10)say('Many notes overlap. Try a clearer melody or a shorter section.');
       else if(!key)say('Listening for more notes and chords…');
       else if(!same(key,best)||next.confidence<65)say('Several keys fit. Try another phrase or choose a match.');
       else say('Likely '+title(key)+'. Tap Stop to keep this result.');
       render();
     }
-    function start(demo) {
+    function start(demo,retry=false) {
       reset();
       mode=demo?'demo':'mic';
       compute=demo?SongAnalysis.session(windowSize):SongAnalysis.stream(windowSize);
@@ -270,9 +289,15 @@ const SongKey = (() => {
         demoTimer=setInterval(step,120);
         step();
       }else Listening.start(()=>{
-        $('skState').textContent='Listening';
+        meter.show();
+        $('skRetry').hidden=false;
+        $('skState').textContent='Mic on';
         say('Play a song near your microphone.');
-      },update,stop,true);
+      },update,msg=>{
+        stop(msg);
+        $('skListen').hidden=true;
+        $('skRetry').hidden=false;
+      },{spectrum:true,retry,meter});
     }
     function switchPage(to){
       if(page!==to)stop();
@@ -369,6 +394,7 @@ const SongKey = (() => {
     };
     $('skReset').onclick=reset;
     $('skListen').onclick=()=>mode?stop():start(false);
+    $('skRetry').onclick=()=>start(false,true);
     $('skDemo').onclick=()=>start(true);
     $('skPlay').onclick=play;
     $('skPractice').onclick=()=>openScale('practice');

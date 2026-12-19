@@ -2,6 +2,7 @@
 const Listening = (() => {
   // Cumulative mean normalized difference (YIN). Search complete periods,
   // excluding the short-lag shoulder that used to masquerade as a high note.
+  const minimumRms = .005;
   function detector(rate) {
     const stride = Math.max(1, Math.floor(rate / 21000));
     const fs = rate / stride;
@@ -21,7 +22,7 @@ const Listening = (() => {
         energy += x[i] * x[i];
       }
       const rms = Math.sqrt(Math.max(0, energy/x.length - (mean/x.length)**2));
-      if (rms < .005) return null;
+      if (rms < minimumRms) return null;
       let acc = 0, best = 0;
       for (let lag = 1; lag <= last + 1; lag++) {
         let d = 0;
@@ -45,15 +46,66 @@ const Listening = (() => {
     };
   }
 
-  let generation = 0, source, stream, frame;
+  // Show input before pitch or chord filtering, without storing audio.
+  function levelMeter(prefix) {
+    const row = document.getElementById(prefix+'Input');
+    row.innerHTML = `<span>Mic level</span>
+      <div class="mic-level" id="${prefix}Level" role="meter" aria-label="Microphone level"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <strong id="${prefix}Signal">Checking</strong>`;
+    const bar = row.querySelector('.mic-level'), label = row.querySelector('strong');
+    let peak, lastMeter, lastSound, lastStrong, started;
+    function draw(percent, state) {
+      bar.firstElementChild.style.transform = 'scaleX('+percent/100+')';
+      bar.setAttribute('aria-valuenow',percent);
+      if (label.textContent !== state) label.textContent = state;
+    }
+    function show() {
+      peak = 0;
+      lastMeter = lastSound = lastStrong = -Infinity;
+      started = performance.now();
+      draw(0,'Checking');
+      row.hidden = false;
+    }
+    function read(buffer,now,paused) {
+      if (now-lastMeter < 75) return;
+      if (paused) {
+        peak = 0;
+        lastSound = lastStrong = -Infinity;
+      }
+      lastMeter = now;
+      let sum = 0, energy = 0;
+      if (!paused) {
+        for (let i=0; i<buffer.length; i++) {
+          sum += buffer[i];
+          energy += buffer[i]*buffer[i];
+        }
+      }
+      const rms = Math.sqrt(Math.max(0,energy/buffer.length-(sum/buffer.length)**2));
+      peak = Math.max(rms,peak*.68);
+      if (rms > .00001) lastSound = now;
+      if (rms >= minimumRms) lastStrong = now;
+      const audible = now-lastSound < 700;
+      const state = paused ? 'Paused' : now-lastStrong < 550 ? 'Active' : audible ? 'Quiet' :
+        now-started < 1500 ? 'Checking' : 'No signal';
+      // Logarithmic display, from -90 to -6 dBFS. Hold peaks between note attacks.
+      const percent = paused || !audible ? 0 : Math.max(1,Math.min(100,Math.round((20*Math.log10(peak)+90)*100/84)));
+      draw(percent,state);
+    }
+    return {show,read,hide(){row.hidden=true},get state(){return label.textContent}};
+  }
+
+  let generation = 0, source, stream, frame, silentOutput;
   function stop() {
     generation++;
     cancelAnimationFrame(frame);
     source?.disconnect();
-    stream?.getTracks().forEach(t => t.stop());
+    silentOutput?.disconnect();
+    silentOutput = null;
+    stream?.getTracks().forEach(t => {t.onended = null; t.stop()});
     stream = source = null;
   }
-  async function start(ready, update, failed, spectrum = false) {
+  async function start(ready, update, failed, {spectrum = false, retry = false, meter} = {}) {
     stop();
     const token = generation;
     const fail = message => {
@@ -63,10 +115,15 @@ const Listening = (() => {
     };
     try {
       if (!navigator.mediaDevices?.getUserMedia) return fail('Open Sax Studio on localhost or HTTPS to use the microphone.');
+      // Retry from the tap itself so the new audio context has user activation.
+      if (ctx && (retry || ctx.state === 'closed')) {
+        if (ctx.state !== 'closed') ctx.close().catch(()=>{});
+        ctx = null;
+      }
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
       // Request both while the Start button still has user activation.
-      ctx.resume().catch(()=>fail('Audio could not start. Tap Start to retry.'));
-      const input = await navigator.mediaDevices.getUserMedia({audio:{
+      ctx.resume().catch(()=>fail('Audio could not start. Please try again.'));
+      const input = await navigator.mediaDevices.getUserMedia({audio:retry ? true : {
         echoCancellation:false, noiseSuppression:false, autoGainControl:false
       }});
       if (token !== generation) {
@@ -74,17 +131,26 @@ const Listening = (() => {
         return;
       }
       stream = input;
+      const track = input.getAudioTracks()[0];
+      if (!track || track.readyState === 'ended') return fail('No live microphone. Please try again.');
       for (const t of input.getTracks()) t.onended = () => fail('Microphone disconnected. Reconnect it and try again.');
       if(ctx.state!=='running') {
         await Promise.race([ctx.resume(),new Promise(resolve=>setTimeout(resolve,3000))]);
         if(token!==generation)return;
-        if(ctx.state!=='running')return fail('Audio is paused. Tap Start to retry.');
+        if(ctx.state!=='running')return fail('Audio is paused. Please try again.');
       }
       source = ctx.createMediaStreamSource(input);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = Math.min(32768,2**Math.ceil(Math.log2(ctx.sampleRate * (spectrum ? .3 : .06))));
       if(spectrum)analyser.smoothingTimeConstant=0;
       source.connect(analyser);
+      if (meter) {
+        // Keep the analysis graph rendering without playing the mic through the speaker.
+        silentOutput = ctx.createGain();
+        silentOutput.gain.value = 0;
+        analyser.connect(silentOutput);
+        silentOutput.connect(ctx.destination);
+      }
       const buffer = new Float32Array(spectrum ? analyser.frequencyBinCount : analyser.fftSize);
       const detect = spectrum ? null : detector(ctx.sampleRate);
       let last = -Infinity;
@@ -93,11 +159,18 @@ const Listening = (() => {
         if (token !== generation) return;
         if (now-last >= (spectrum ? 110 : 30)) {
           last = now;
-          if(spectrum){
-            analyser.getFloatFrequencyData(buffer);
+          const paused = track.muted || ctx.state !== 'running';
+          // Reuse the same buffer for time samples and frequency bins.
+          if (!spectrum || meter) {
+            if (paused) buffer.fill(0);
+            else analyser.getFloatTimeDomainData(buffer);
+            meter?.read(buffer,now,paused);
+          }
+          if (spectrum) {
+            if (paused) buffer.fill(-Infinity);
+            else analyser.getFloatFrequencyData(buffer);
             update(buffer,now,ctx.sampleRate/analyser.fftSize);
           } else {
-            analyser.getFloatTimeDomainData(buffer);
             update(detect(buffer),now);
           }
         }
@@ -109,5 +182,5 @@ const Listening = (() => {
         'Microphone unavailable. Check your input device and try again.');
     }
   }
-  return {start, stop, detector};
+  return {start, stop, detector, levelMeter};
 })();

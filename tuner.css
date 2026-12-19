@@ -49,6 +49,19 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 #tuFrequency {font-size:4.3cqw;color:var(--tu-sub)}
 .tu-meter,.tu-actions {width:min(100%,440px)}
 .tu-meter {margin-top:12px;font-size:14px;color:var(--tu-sub)}
+/* Shared microphone feedback in Tuner and Key Finder. */
+.mic-input {display:flex;align-items:center;gap:10px;color:var(--pc-grey);font-size:var(--caption,14px);line-height:1.3}
+.mic-input strong {color:#f4f6ff;min-width:5.3em;text-align:right}
+.mic-level {flex:1;height:12px;border-radius:6px;overflow:hidden;background:#334364}
+.mic-level i {display:block;height:100%;background:var(--pc-teal);transform-origin:left;transform:scaleX(0)}
+#tuInput {margin-top:16px}
+#tuRetry {flex:1;font-weight:650;color:var(--pc-gold);border-color:#796443}
+#tunerRoom[data-mode="idle"] #tuRetry {background:var(--pc-gold);color:#10172c}
+@media(max-width:739px) {
+  #tuInput {margin-top:10px}
+  #tunerRoom[data-mode="live"] .tu-wheel {max-width:40vh}
+  #tunerRoom[data-mode="live"] #tuHint {margin-block:6px}
+}
 .tu-scale strong {color:var(--tu-color);font-size:21px}
 .tu-track {position:relative;height:10px;border-radius:9px;margin:12px 5px 8px;background:linear-gradient(90deg,#6995c7,#384969 37%,#384969 63%,#c77b6e)}
 .tu-track i {position:absolute;left:50%;transform:translateX(-50%);height:100%;width:var(--target);background:var(--tu-mint)}

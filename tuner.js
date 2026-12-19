@@ -116,7 +116,7 @@ const Tuner = (() => {
               <svg class="tu-face" viewBox="0 0 64 64" aria-hidden="true">
                 <circle cx="32" cy="32" r="29" fill="currentColor"/>
                 <g fill="#0c1930"><circle cx="22" cy="26" r="3.4"/><circle cx="42" cy="26" r="3.4"/></g>
-                <path id="tuMouth" d="M21 39 Q32 48 43 39" stroke="#0c1930" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <path id="tuMouth" d="M22 41H42" stroke="#0c1930" stroke-width="4" stroke-linecap="round" fill="none"/>
               </svg>
               <span id="tuKind">Reference</span><strong id="tuned"></strong>
               <span id="tuConcert"></span><span id="tuFrequency"></span>
@@ -126,11 +126,13 @@ const Tuner = (() => {
             <div class="tu-scale"><span>Flat</span><strong id="cents">— cents</strong><span>Sharp</span></div>
             <div class="tu-track" aria-hidden="true"><i></i><b id="tuMarker" hidden></b></div>
             <div class="tu-ticks" aria-hidden="true"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
+            <div class="mic-input" id="tuInput" hidden></div>
           </div>
           <div id="tuHint" role="status"></div>
           <div class="tu-actions">
             <button id="mic" class="on">${micIcon}Start microphone</button>
             <button id="micstop" class="on" hidden>■ &nbsp; Stop</button>
+            <button id="tuRetry" hidden>Retry mic</button>
             <button id="tuDemo">Try demo</button>
           </div>
           <details id="beatTools">
@@ -196,7 +198,7 @@ const Tuner = (() => {
       const ok=state==='center';
       if (state!==room.dataset.pitch) {
         room.dataset.pitch=state;
-        $('tuMouth').setAttribute('d',ok?'M18 37 Q32 56 46 37':state==='idle'?'M21 39 Q32 48 43 39':'M22 41H42');
+        $('tuMouth').setAttribute('d',ok?'M18 37 Q32 56 46 37':'M22 41H42');
       }
       $('tuHold').setAttribute('stroke-dasharray',Math.min(100,held/20)+' 100');
       set('tuHint',message);
@@ -240,7 +242,9 @@ const Tuner = (() => {
     }
     function update(sample,now) {
       if(!sample) {
-        if(samples.length)standby('Listening for a steady note…');
+        const hint=mode==='live'?micHints[meter.state]:'Listening for a steady note…';
+        if(samples.length)standby(hint);
+        else if(mode==='live')set('tuHint',hint);
         samples=[];
         plot(track(null,now),now);
         return;
@@ -265,6 +269,14 @@ const Tuner = (() => {
       else feedback('sharp','Sharp · Lower the pitch slightly');
       plot(stats,now);
     }
+    const meter=Listening.levelMeter('tu');
+    const micHints={
+      'Checking':'Play one steady note',
+      'Paused':'Mic paused. Tap Retry mic.',
+      'No signal':'No sound received. Tap Retry mic.',
+      'Quiet':'Very quiet. Try moving closer.',
+      'Active':'Sound detected. Hold one steady note.'
+    };
     function changeMode(next,message) {
       halt();
       Listening.stop();
@@ -277,6 +289,8 @@ const Tuner = (() => {
       $('mic').hidden=!idle;
       $('micstop').hidden=idle;
       $('tuDemo').hidden=!idle;
+      meter.hide();
+      $('tuRetry').hidden=true;
       $('tuLower').disabled=!idle || calibration<=430;
       $('tuRaise').disabled=!idle || calibration>=450;
       set('tuHz','A4 = '+calibration+' Hz');
@@ -289,13 +303,21 @@ const Tuner = (() => {
       changeMode('idle',message);
     }
     $('micstop').onclick=()=>stopTuner();
-    $('mic').onclick=()=>{
-      changeMode('live','Waiting for microphone permission…');
+    function startMic(retry) {
+      changeMode('live',retry?'Reconnecting microphone…':'Waiting for microphone permission…');
       Listening.start(()=>{
-        set('tuStatus','Listening');
+        meter.show();
+        $('tuRetry').hidden=false;
+        set('tuStatus','Mic on');
         standby('Play one steady note');
-      },update,stopTuner);
-    };
+      },update,message=>{
+        stopTuner(message);
+        $('mic').hidden=true;
+        $('tuRetry').hidden=false;
+      },{retry,meter});
+    }
+    $('mic').onclick=()=>startMic(false);
+    $('tuRetry').onclick=()=>startMic(true);
     $('tuDemo').onclick=()=>{
       changeMode('demo','Demo · Watch the pitch move toward the center');
       const origin=performance.now(), midi=reference-horn+12*Math.log2(calibration/440);

@@ -24,6 +24,14 @@ Tap the sun beside the instrument in any section. Gold means the browser granted
 
 Use HTTPS or localhost. For a Home Screen web app on iPhone or iPad, use iOS or iPadOS 18.4 or newer ([WebKit release notes](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/)). Run `node tests/screen-awake.cjs` for lifecycle checks. For a physical test, leave a scale visible past the normal idle timeout, switch apps and return, then check the gold sun and turn it off.
 
+## Microphone input in Tuner and Key Finder
+
+After you allow microphone access, **Mic level** shows input before pitch and key detection. **Quiet** means a weak signal is reaching the app. **Active** can include room noise. For **No signal** or **Paused**, tap **Retry mic** to release the previous input and reconnect with the browser’s default audio settings. Retrying starts a fresh scan or tuning session. If permission was denied, allow microphone access in site settings first.
+
+In Key Finder, a teal **Note heard** shows a prominent concert note while the app listens for a key. One sustained note can move the meter without establishing a major or minor key. Play a few chords or a clear melody to see a key estimate in gold.
+
+Run `node tests/microphone.cjs` for simulated input and recovery checks. On iPhone and iPad, check Safari and the installed app separately. Start with a quiet room, hum a steady note in Tuner, then use music from a nearby speaker in Key Finder. Check Retry, Stop and switching tabs. No microphone audio is saved.
+
 ## Key Finder
 
 Open [Key Finder](http://127.0.0.1:4173/sax-studio/#key-finder) on the computer running the preview. Choose Try demo for a silent G major progression. For real music, choose Listen, allow microphone access and play music aloud nearby. Keep Sax Studio visible. A separate speaker or second device is useful. The app receives only microphone input and does not read a YouTube stream, link or another app’s audio.
