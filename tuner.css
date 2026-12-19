@@ -44,9 +44,9 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 #tunerRoom[data-pitch="center"] .tu-face {transform:scale(1.13)}
 #tunerRoom[data-mode="idle"] .tu-face {display:none}
 #tuKind {color:var(--tu-sub);font-size:clamp(10px,3.15cqw,13px);letter-spacing:.12em;font-weight:650;text-transform:uppercase}
-#tuned {font-size:18cqw;font-weight:730;line-height:1;letter-spacing:-.045em;color:var(--tu-color)}
-#tuConcert {color:var(--pc-teal);font-weight:600;font-size:5cqw}
-#tuFrequency {font-size:4cqw;color:var(--tu-sub)}
+#tuned {font-size:19.5cqw;font-weight:730;line-height:1;letter-spacing:-.045em;color:var(--tu-color)}
+#tuConcert {color:var(--pc-teal);font-weight:600;font-size:5.4cqw}
+#tuFrequency {font-size:4.3cqw;color:var(--tu-sub)}
 .tu-meter,.tu-actions {width:min(100%,440px)}
 .tu-meter {margin-top:12px;font-size:14px;color:var(--tu-sub)}
 .tu-scale strong {color:var(--tu-color);font-size:21px}
@@ -55,7 +55,7 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 .tu-track::after {content:"";height:100%;width:2px;position:absolute;background:#0d1732;left:50%}
 #tuMarker {position:absolute;top:50%;width:8px;height:24px;background:#fff;border:2px solid #101930;border-radius:8px;transform:translate(-50%,-50%);z-index:1}
 .tu-ticks {font-size:12px}
-#tuHint {margin:14px auto;min-height:1.45em;font-size:16px;color:var(--tu-color);font-weight:560;line-height:1.45}
+#tuHint {margin:14px auto;min-height:1.45em;font-size:clamp(18px,1.4vw,22px);color:var(--tu-color);font-weight:560;line-height:1.45}
 #tunerRoom[data-mode="idle"] #tuHint {color:#c7d3ea}
 .tu-actions,.tu-actions button,#tuListen {justify-content:center;gap:9px}
 .tu-actions button {font-size:16px;min-height:50px}
@@ -208,6 +208,16 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
 
 @media (min-width:740px) and (orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)) {
   #tunerRoom {--tu-gap:clamp(14px,1.8vw,21px)}
+  #tunerRoom h2 {font-size:var(--heading)}
+  #tunerRoom h3 {font-size:var(--subhead)}
+  #tuStatus,.tu-a,.tu-meter,.tu-history small,.tu-stats,.tu-accuracy,.tu-accuracy button,#beatNumber,.bt-fields label,.bt-sound {font-size:var(--caption)}
+  .tu-ticks,.tu-plot>div {font-size:clamp(14px,1.55vw,18px)}
+  #beatTools summary,.tu-actions button,#tuListen,.bt-actions button {font-size:var(--action)}
+  .tu-ring text {font-size:20px}
+  #tuKind {font-size:3.6cqw}
+  #tuned {font-size:20cqw}
+  #tuConcert {font-size:5.7cqw}
+  #tuFrequency {font-size:4.5cqw}
   .tu-layout {grid-template-rows:auto auto;align-items:stretch}
   #tunerRoom .tu-main {
     grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);
@@ -215,15 +225,15 @@ main[data-view="Tuner"]:has(#visual[hidden]) #extra {width:min(100%,1110px);marg
   }
   #tunerRoom .tu-main .tu-wheel {grid-area:1/1/5/2;width:100%;max-width:48vh;justify-self:center}
   .tu-main .tu-meter {margin:0;align-self:end}
-  .tu-scale strong {font-size:clamp(25px,3.4vw,36px)}
-  #tuHint {margin:22px auto;font-size:18px}
+  .tu-scale strong {font-size:clamp(28px,4vw,46px)}
+  #tuHint {margin:22px auto;font-size:var(--subhead)}
   #beatTools {align-self:start}
   #tunerRoom .tu-actions {flex-wrap:wrap}
   #tunerRoom .tu-actions button {padding-inline:8px;white-space:nowrap}
   .tu-plot svg {height:clamp(124px,calc(29vh - 164px),260px)}
-  .tu-stats strong {font-size:28px}
+  .tu-stats strong {font-size:clamp(30px,3.1vw,36px)}
   #tunerRoom .tu-ref {grid-template-columns:42% minmax(0,1fr);gap:12px}
   #tuDiagram {height:clamp(233px,29vh,376px)}
-  #tuNote {font-size:30px}
-  #tuHelp,.tu-foot {font-size:16px}
+  #tuNote {font-size:var(--heading)}
+  #tuHelp,.tu-foot {font-size:var(--reading)}
 }

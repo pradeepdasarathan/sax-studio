@@ -2,6 +2,10 @@
 
 Key Finder estimates the key of nearby music and lets you explore keys manually. Beat is now inside Tuner. The main PWA entry is index.html. The old sax-studio-standalone.html is a separate historical version.
 
+## Reading while playing
+
+Note names, concert pitches, finger instructions and playback controls scale with the available screen space. On portrait tablets the active Practice round gives the largest text to the target note and the Listen or Play cue. Eight-note exercises display the fingerings in two rows of four during the round. For a microphone-free check, choose Scale practice, Play along and Start play-along.
+
 ## Tablet portrait layout
 
 Portrait tablets use bottom navigation across all six tabs. Above 1100 CSS pixels, the portrait layout stays active when the device reports a coarse pointer such as a touchscreen. This covers wider iPad display settings and zoomed-out Safari pages. Fingerings and Scales pair a larger diagram with written and concert pitch. Range puts the staff beside the scrubber. Key Finder shows the selected scale across one row below the wheel and piano. Tuner pairs the dial with the meter, and Practice places the routine beside its exercise list.

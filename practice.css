@@ -1,15 +1,15 @@
 /* Practice uses the shared app header and the same key shapes as the explorer. */
 :root {--pc-line:#2c395c;--pc-gold:#f4c56d;--pc-teal:#64d8c6;--pc-grey:#b0bedb}
 main[data-view="Practice"] #extra {width:100%;max-width:1120px}
-#studio {font-size:15px;line-height:1.5;color:#f4f6ff}
+#studio {font-size:clamp(16px,1.32vw,19px);line-height:1.45;color:#f4f6ff}
 #studio h2,#studio h3,#studio h4,#studio p {margin:0}
 #studio h2 {font-size:clamp(26px,3vw,36px);letter-spacing:-.04em}
 #studio h3 {font-size:clamp(20px,2vw,24px);letter-spacing:-.025em;line-height:1.25}
 #studio h4 {font-size:17px;margin-bottom:10px}
 #studio p {color:var(--pc-grey);margin:12px 0}
-#studio small {display:block;color:var(--pc-grey);font-size:13px;line-height:1.45}
+#studio small {display:block;color:var(--pc-grey);font-size:clamp(14px,1.16vw,17px);line-height:1.45}
 #studio em {color:var(--pc-teal);font-size:14px;font-style:normal;font-weight:550;white-space:nowrap}
-#studio button {font-weight:600;font-size:14px;min-height:44px;line-height:1.35;transition:background .15s}
+#studio button {font-weight:600;font-size:clamp(15px,1.18vw,18px);min-height:44px;line-height:1.35;transition:background .15s}
 #studio button:focus-visible {outline:2px solid var(--pc-teal);outline-offset:-2px}
 #studio button.on {background:var(--pc-gold);border-color:var(--pc-gold);color:#171727}
 #studio button.on:hover {background:#ffdb95}
@@ -59,9 +59,9 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .pc-tempo b {color:var(--pc-gold)}
 .pc-tempo input {padding:0;width:100%;accent-color:var(--pc-gold);min-height:36px;margin:0}
 .pc-target {display:grid;grid-template-columns:45% 55%;align-items:center;min-height:252px;text-align:center;scroll-margin-top:70px}
-.pc-target b {display:block;font-size:clamp(46px,5vw,64px);line-height:1.1;color:var(--pc-gold);margin-block:4px}
+.pc-target b {display:block;font-size:clamp(52px,5.6vw,82px);line-height:1.1;color:var(--pc-gold);margin-block:4px}
 .pc-target>div>svg {display:block;height:105px}
-#studio .pc-target p {font-size:14px}
+#studio .pc-target p {font-size:clamp(15px,1.2vw,18px);text-wrap:balance}
 .pc-keys {display:block;height:250px}
 .pc-strip {position:relative;display:flex;gap:7px;overflow:auto;scrollbar-width:thin;padding:10px 0}
 #studio .pc-strip button {min-width:64px;flex:1 0 auto;background:#0f172e;border:1px solid var(--pc-line);border-radius:12px;padding:9px 8px;white-space:nowrap}
@@ -72,11 +72,11 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .pc-work:has(#pcRun:not([hidden])) .pc-strip .pc-keys {height:55px}
 .pc-work:has(#pcRun:not([hidden])) .pc-strip button:not([aria-pressed=true]) {opacity:.68}
 #pcRun {text-align:center;padding:20px 0}
-#pcPhase {font-size:28px!important}
+#studio #pcRun #pcPhase {font-size:clamp(30px,2.75vw,42px)}
 #pcDots {display:flex;gap:9px;justify-content:center;margin:19px 0}
 #pcDots i {display:block;height:7px;width:40px;border-radius:5px;background:#344260}
 #pcDots .lit {background:var(--pc-gold)}
-#pcRead {font-size:20px;font-weight:650;min-height:30px}
+#pcRead {font-size:clamp(22px,2vw,30px);font-weight:650;min-height:30px}
 .pc-graph {display:block;background:#0c152b;height:105px;margin:12px 0;border-radius:10px}
 #pcPlot {min-height:110px}
 .pc-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:14px 0 20px}
@@ -105,7 +105,7 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   .pc-work:has(#pcRun:not([hidden])) .pc-strip .pc-keys {height:42px}
   #pcRun {padding:0}
   #pcPlot,.pc-graph {min-height:66px;height:66px}
-  #studio #pcRun h3 {font-size:23px!important}
+  #studio #pcRun #pcPhase {font-size:clamp(26px,4vw,32px)}
   #studio #pcDots {margin:12px 0}
   .pc-right:has(#pcRun:not([hidden])) .pc-caption {display:none}
   .pc-work:has(#pcRun:not([hidden])) .pc-target>div>svg {height:58px}
@@ -116,7 +116,7 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   .pc-top .pc-switch {width:100%}
   #studio .pc-row {gap:8px;padding-block:12px}
   .pc-symbol {width:34px;height:34px;border-radius:10px}
-  .pc-row strong {font-size:15px}
+  .pc-row strong {font-size:17px}
   .pc-review,.pc-quiz {grid-template-columns:minmax(0,1fr);gap:12px}
   .pc-summary {flex-wrap:wrap}
   .pc-summary button {width:100%}
@@ -126,8 +126,8 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   .pc-work {gap:10px}
   #studio .pc-strip button {min-width:56px;padding:6px}
   .pc-strip .pc-keys {height:56px}
-  #studio .pc-switch button {font-size:13px}
-  #studio .pc-target p {font-size:12px}
+  #studio .pc-switch button {font-size:14px;padding-inline:2px}
+  #studio .pc-target p {font-size:14px}
   .pc-log {flex-wrap:wrap;gap:4px}
   .pc-log span {text-align:left}
   #studio .pc-stats {grid-template-columns:1fr 1fr;gap:6px}
@@ -152,7 +152,7 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   #nav button,#nav button.on {font-size:0;background:none;border:none;border-radius:8px;padding:2px 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#adbcda}
   #nav button.on {color:var(--pc-gold)}
   #nav svg {display:block;width:21px;height:21px}
-  #nav button::after {content:attr(data-short);font-size:clamp(10px,2.8vw,13px);font-weight:550;line-height:1.1}
+  #nav button::after {content:attr(data-short);font-size:clamp(10px,3.05vw,14px);font-weight:550;line-height:1.1}
   #noteLab #resultCard {top:0}
   .pc-target {scroll-margin-top:12px}
   .pc-work:has(#pcRun:not([hidden])) .pc-target {min-height:155px}
@@ -235,8 +235,8 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   .explorerIntro .eyebrow {display:none}
   .altrow {margin:0}
   #notes {gap:8px;margin:0 0 8px;padding-bottom:8px}
-  #notes button {font-size:22px;min-height:64px;padding:6px}
-  #notes button small {margin-top:2px}
+  #notes button {font-size:25px;min-height:64px;padding:6px}
+  #notes button small {margin-top:2px;font-size:14px}
   #visual {display:grid;grid-template-columns:44% minmax(0,1fr);align-items:center;text-align:center;padding:12px;margin:10px auto}
   #visual :where(#detailTitle,#notes,#fingers,.legend,#transport) {grid-column:1/-1;min-width:0}
   #visual .diagram,#visual .diagram>div {display:contents}
@@ -244,13 +244,13 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   main[data-view="Range"] #visual #keys {height:clamp(186px,28vh,320px)}
   #visual #keys {grid-column:1;grid-row:3/7;height:clamp(196px,31vh,340px);max-height:none}
   #visual .diagram small {grid-column:2;grid-row:3;align-self:end;font-size:12px}
-  #visual #note {grid-column:2;grid-row:4;font-size:clamp(40px,13vw,58px);line-height:1.1;color:var(--pc-gold)}
-  #visual #concert {grid-column:2;grid-row:5;font-size:clamp(16px,4.8vw,22px);color:var(--pc-teal)}
+  #visual #note {grid-column:2;grid-row:4;font-size:clamp(44px,14.5vw,68px);line-height:1.1;color:var(--pc-gold)}
+  #visual #concert {grid-column:2;grid-row:5;font-size:clamp(17px,5vw,24px);color:var(--pc-teal)}
   #visual #staff {grid-column:2;grid-row:6;height:clamp(74px,12vh,120px);align-self:start}
-  #visual #fingers {grid-row:9;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--pc-line);color:#c4cee6}
+  #visual #fingers {font-size:16px;grid-row:9;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--pc-line);color:#c4cee6}
   #visual .legend {grid-row:7;margin:8px 0;font-size:12px}
   #transport {grid-row:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:4px 0 0;gap:6px}
-  #transport button {padding-inline:2px;font-size:14px}
+  #transport button {padding-inline:2px;font-size:clamp(14px,4vw,16px)}
   .scales #transport {grid-template-columns:repeat(3,minmax(0,1fr))}
   #play,#hear {color:var(--pc-gold)}
   #extra summary {padding-block:10px;min-height:44px}
@@ -260,7 +260,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   main:not(.scales) #transport button {grid-column:span 2}
   main:not(.scales) #transport :is(#play,#stop) {grid-column:span 3}
   .scale-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .scale-tools button {padding-inline:3px;font-size:14px}
+  .scale-tools button {padding-inline:3px;font-size:15px}
   #detailLink {grid-column:1/-1}
 }
 @media(max-width:359px) {
@@ -275,7 +275,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 /* Use the space alongside the target note for Live Coach. */
 @media(min-width:740px) and ((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))) {
   .pc-work,.pc-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #studio .pc-switch button {font-size:13px}
+  #studio .pc-switch button {font-size:14px;padding-inline:2px}
   #studio .pc-target .pc-keys {height:220px}
   #studio .pc-strip button {padding:6px;min-width:56px}
   .pc-strip .pc-keys {height:60px}
@@ -396,9 +396,34 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 #pcSettings .pc-tempo+.pc-switch {margin-top:10px}
 #studio:has(#pcScale) {padding-bottom:12px}
 
+/* Use the wider chart and pitch columns on desktop and landscape tablets. */
+@media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px) {
+  main:not(.scales) #visual #note {font-size:clamp(62px,6vw,94px)}
+  main:not(.scales) #visual #concert {font-size:clamp(24px,2.2vw,34px)}
+  main:not(.scales) #visual #fingers {font-size:clamp(15px,1.2vw,18px);line-height:1.45}
+  main:not(.scales) #notes button {font-size:clamp(25px,2vw,30px)}
+  main:not(.scales) #notes button small {font-size:15px}
+  #nav button {font-size:clamp(14px,1.22vw,18px)}
+  #transport button,.scale-tools button,#coachScale {font-size:clamp(16px,1.25vw,19px);padding-inline:5px}
+  .scales #fingerList strong,.scales #fingerList span {font-size:clamp(15px,1.12vw,18px)}
+  .scales .diagram #note {font-size:clamp(50px,4.2vw,70px)}
+  .scales .diagram #concert {font-size:clamp(18px,1.35vw,22px)}
+  .score-key .name {font-size:clamp(23px,2vw,32px)}
+  #keytiles button {font-size:clamp(16px,1.25vw,19px)}
+}
+
 /* Portrait tablets share a full-width practice surface and bottom navigation. */
 @media (min-width:740px) and (orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)) {
-  body {background:#0b1021}
+  /* Keep instructions legible at playing distance and give notes the most emphasis. */
+  body {
+    --caption:clamp(15px,1.65vw,19px);
+    --reading:clamp(17px,1.95vw,23px);
+    --action:clamp(17px,2vw,23px);
+    --subhead:clamp(21px,2.45vw,29px);
+    --heading:clamp(31px,4vw,46px);
+    background:#0b1021;font-size:var(--reading)
+  }
+  html {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}
   body main[data-view],body main.scales[data-view] {
     --gutter:clamp(18px,2.6vw,30px);
     --space-y:clamp(12px,1.55vh,22px);
@@ -407,67 +432,82 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   main[data-view] #topbar {
     padding-bottom:var(--space-y);margin-bottom:var(--space-y);border-bottom:1px solid var(--pc-line)
   }
-  main #topbar h1,main.scales #topbar h1 {display:flex;align-items:center;gap:9px;color:white;font-size:26px;letter-spacing:-.7px}
+  main #topbar h1,main.scales #topbar h1 {display:flex;align-items:center;gap:9px;color:white;font-size:clamp(28px,3vw,34px);letter-spacing:-.7px}
   #topbar #brand {display:block;height:34px;width:22px;color:var(--pc-gold)}
   #topbar h1 small {display:none}
-  #topbar #horn,#topbar #keepAwake {height:46px}
-  #nav button::after {font-size:14px;line-height:1.2}
+  #topbar #horn,#topbar #keepAwake {height:clamp(46px,4.6vw,54px)}
+  main #topbar #horn {font-size:var(--action)}
+  #topbar #keepAwake {font-size:var(--caption)}
+  #nav button::after {font-size:clamp(15px,1.8vw,21px);font-weight:600;line-height:1.2}
   #nav button[aria-current=page]::after {font-weight:750}
   #nav svg {width:24px;height:24px}
   main #topbar #nav {padding-block:8px calc(8px + env(safe-area-inset-bottom));margin:0}
-  main>small {display:block;margin-top:var(--space-y);padding-top:12px;border-top:1px solid var(--pc-line);font-size:13px;line-height:1.5;color:#97a7ca}
+  main>small {display:block;margin-top:var(--space-y);padding-top:12px;border-top:1px solid var(--pc-line);font-size:clamp(14px,1.45vw,17px);line-height:1.4;color:#b4c2df}
   main #error:empty {display:none}
-  .explorerIntro h2,#studio h2,#songRoom h2,#tunerRoom h2 {font-size:clamp(28px,3.6vw,36px)}
-  .explorerIntro p {font-size:16px}
+  .explorerIntro h2,#studio h2,#songRoom h2,#tunerRoom h2,.scale-heading h2 {font-size:var(--heading)}
+  .explorerIntro p {font-size:var(--reading)}
   main.scales #visual,main.scales #extra {max-width:none}
   #visual {padding:var(--gutter);margin-block:var(--space-y);background:#131b35}
   #visual #notes {gap:10px}
-  #notes button {flex-basis:clamp(68px,8.8vw,92px);min-height:clamp(72px,7vh,94px);font-size:25px}
-  #notes button small {font-size:16px}
+  #notes button {flex-basis:clamp(68px,8.8vw,92px);min-height:clamp(72px,7vh,94px);font-size:clamp(29px,3.25vw,38px)}
+  #notes button small {font-size:var(--reading)}
   #visual #keys {height:clamp(320px,calc(66vh - 355px),566px)}
-  #visual .diagram small {font-size:15px;letter-spacing:.09em}
-  #visual #note {font-size:clamp(70px,10vw,104px)}
-  #visual #concert {font-size:clamp(24px,3.5vw,36px)}
+  #visual .diagram small {font-size:var(--caption);letter-spacing:.07em;font-weight:600}
+  #visual #note {font-size:clamp(80px,11.6vw,136px)}
+  #visual #concert {font-size:clamp(27px,4vw,46px)}
   #visual #staff {height:clamp(145px,17vh,245px)}
-  #visual .legend {font-size:14px;line-height:1.5;margin:10px 0}
+  #visual .legend {font-size:var(--caption);line-height:1.35;margin:10px 0;color:#bfcae2}
   #transport {gap:10px}
-  #transport button,.scale-tools button {min-height:52px;font-size:16px;font-weight:600}
+  #transport button,.scale-tools button,#coachScale {min-height:clamp(52px,5.3vw,62px);font-size:var(--action);font-weight:600}
   #visual #fingers {display:none}
   #visual #fingerList {
     display:grid;grid-area:9/1/10/-1;grid-template-columns:repeat(auto-fit,minmax(21%,1fr));
     gap:12px 8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--pc-line)
   }
-  #fingerList strong,#fingerList span {display:block;font-size:16px}
-  #fingerList span {margin-top:3px;color:var(--pc-grey);font-size:14px}
+  #fingerList strong,#fingerList span {display:block;font-size:var(--reading)}
+  #fingerList span {margin-top:3px;color:#c0cee7;font-size:var(--caption)}
   #fingerList p {grid-column:1/-1;margin:0}
   #extra .guide {gap:24px}
+  #extra summary,.scales #visual h2,#noteLab h2 {font-size:var(--subhead)}
+  #signature,.scale-caption,#scaleSettings label {font-size:var(--caption)}
+  #scaleSettings :is(select,input),#editScale,#backToScale {font-size:var(--action)}
+  .score-key .name {font-size:clamp(25px,3vw,36px)}
+  .score-key .name small {font-size:.74em}
+  #keytiles button {font-size:var(--reading)}
   main.scales #visual #keys {height:clamp(225px,calc(43vh - 240px),376px)}
-  main.scales #visual #note {font-size:clamp(52px,7vw,76px)}
+  main.scales #visual #note {font-size:clamp(60px,8.7vw,100px)}
   main.scales #visual #staff {height:clamp(110px,12vh,164px)}
   .scale-tools button {flex:1;max-width:none}
   #scalePlay,#detailLink {max-width:none}
   .score-key .mini {height:clamp(134px,18cqw,190px)}
   .accgrid {grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
   .accgrid section {padding:9px}
-  .accgrid section strong {font-size:19px}
+  .accgrid section strong {font-size:var(--subhead)}
+  .accgrid small,.accgrid button {font-size:var(--caption)}
   .accgrid button {float:right;margin-bottom:4px}
   .accgrid svg {height:clamp(130px,15vw,167px)}
   #rangeBar .seg {max-width:520px}
-  #rangeBar button {min-height:46px;font-size:17px}
+  #rangeBar button {min-height:46px;font-size:var(--action)}
+  main[data-view="Range"] #controls label,.touchLegend,.findFoot,#resultType,.listenTools label {font-size:var(--caption)}
+  #resultName:not(.unmatched) {font-size:clamp(56px,6.5vw,78px)}
+  #resultConcert {font-size:var(--subhead)}
+  .answer .eyebrow,#heldList,#nearNotes button {font-size:var(--caption)}
+  #nearNotes strong {font-size:var(--subhead)}
+  #releaseAll,#listenFound {font-size:var(--action)}
   body main[data-view="Range"] {--space-y:12px}
   main[data-view="Range"] #controls section {margin:0;padding:12px 14px}
   main[data-view="Range"] #controls .row {grid-template-columns:1fr 1fr .94fr 2.1fr .9fr 1.8fr}
-  main[data-view="Range"] #controls :is(select,#bpm) {appearance:none;height:44px;font-size:16px}
+  main[data-view="Range"] #controls :is(select,#bpm) {appearance:none;height:clamp(44px,4.6vw,54px);font-size:clamp(16px,1.86vw,22px)}
   main[data-view="Range"] #controls select {
     padding-right:19px;
     background:#202541 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23bbcae9' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 6px center / 10px
   }
   main[data-view="Range"] #notes {display:none}
   /* Reserve two rows so the scrubber stays still as fingerings change. */
-  main[data-view="Range"] #fingerList {min-height:110px;line-height:1.25;align-content:center}
+  main[data-view="Range"] #fingerList {min-height:calc(35px + 2.5 * (var(--reading) + var(--caption)));line-height:1.25;align-content:center}
   main[data-view="Range"] #visual #keys {height:clamp(220px,calc(80vh - 590px),510px)}
   main[data-view="Range"] #visual #staff {height:clamp(94px,11vh,148px)}
-  main[data-view="Range"] #visual #note {font-size:clamp(50px,6.5vh,82px)}
+  main[data-view="Range"] #visual #note {font-size:clamp(59px,7.4vh,106px)}
   main[data-view="Range"] #visual {padding-block:14px}
   main[data-view="Range"] #extra section {
     display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) auto;
@@ -482,19 +522,47 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #noteLab #resultCard {top:0}
   #touchChart {max-height:clamp(465px,48vh,665px)}
   #nearNotes {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #studio {font-size:var(--reading);line-height:1.4;--pc-grey:#c1cde5}
+  #studio button,#studio em,#studio .pc-log,#studio .pc-target p {font-size:var(--caption)}
+  #studio h3,#studio h4,#studio .pc-stats b {font-size:var(--subhead)}
+  #studio .pc-hero h3 {font-size:clamp(29px,3.35vw,40px)}
+  #studio .pc-caption {font-size:clamp(14px,1.52vw,18px)}
+  #studio .pc-target em,#studio .pc-strip button,#studio .pc-actions button {font-size:var(--reading)}
+  #studio .pc-strip button {font-weight:700}
+  #studio .pc-stats {grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+  #studio .pc-answers button {font-size:var(--subhead)}
+  #studio .pc-roots button {padding-inline:1px;font-size:var(--action)}
+  #studio #pcOther {font-size:var(--caption)}
+  /* Keep the current note and the coach cue prominent while the horn is up. */
+  #studio #pcRun #pcPhase {font-size:clamp(35px,4.8vw,56px);line-height:1.15}
+  #pcRun .pc-actions button {min-height:56px;font-size:var(--subhead)}
+  #studio .pc-work:has(#pcRun:not([hidden])) .pc-right {display:grid;align-items:center}
+  #studio .pc-work:has(#pcRun:not([hidden])) .pc-target .pc-keys {height:clamp(240px,28svh,432px)}
+  #studio .pc-work:has(#pcRun:not([hidden])) .pc-target em {font-size:var(--subhead)}
+  #studio .pc-work:has(#pcRun:not([hidden])) #pcStrip:has(>button:nth-child(8):last-child) {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr))
+  }
+  #studio .pc-work:has(#pcRun:not([hidden])) #pcStrip .pc-keys {height:clamp(72px,9svh,145px)}
+  #studio .pc-work:has(#pcRun:not([hidden])) #pcStrip button {font-size:var(--subhead);padding-inline:2px}
+  #pcRead,#pcCue {font-size:clamp(23px,2.8vw,34px);line-height:1.3;text-wrap:balance}
   #studio .pc-grid,#studio .pc-work {gap:var(--space-y)}
+  #studio .pc-work:has(#pcRun:not([hidden])) .pc-target b {font-size:clamp(64px,8.6vw,102px)}
+  #studio .pc-work:has(#pcRun:not([hidden])) .pc-target p {font-size:var(--reading)}
   #studio .pc-row {padding:clamp(14px,1.45vh,21px) 0}
-  #studio .pc-row strong {font-size:clamp(17px,2vw,21px)}
-  #studio small,#studio .pc-row em {font-size:clamp(14px,1.65vw,17px)}
+  #studio .pc-row small {text-wrap:pretty}
+  #studio .pc-row strong {font-size:clamp(19px,2.35vw,28px)}
+  #studio small,#studio .pc-row em {font-size:var(--caption);line-height:1.35}
   #studio .pc-card {padding:var(--gutter)}
   #studio .pc-clock svg {height:clamp(134px,16vh,203px)}
   #studio .pc-clock b {font-size:clamp(40px,5vw,56px)}
-  #studio .pc-primary {min-height:54px;font-size:18px}
-  #studio .pc-top .pc-switch {width:45%}
-  #studio .pc-switch button {font-size:15px}
+  #studio .pc-primary {min-height:54px;font-size:var(--reading)}
+  #studio .pc-top .pc-switch {width:48%}
+  #studio .pc-switch button {font-size:clamp(15px,1.7vw,20px)}
+  #studio .pc-top .pc-switch button {font-size:var(--action)}
+  #pcSettings .pc-switch button {padding-inline:2px}
   #studio .pc-summary {padding:var(--gutter)}
   #studio .pc-target .pc-keys {height:clamp(224px,23vh,320px)}
-  #studio .pc-target b {font-size:clamp(44px,6vw,65px)}
+  #studio .pc-target b {font-size:clamp(54px,7.6vw,90px)}
   #studio .pc-strip .pc-keys {height:clamp(54px,6.2vh,84px)}
   #pcScale .pc-quality {gap:10px}
 
@@ -507,22 +575,27 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
     }
     main[data-view="Practice"]:has(.pc-plan) :is(#extra,#studio,.pc-grid,.pc-plan .pc-row) {flex:1}
     main[data-view="Practice"] #extra {max-width:none}
-    #studio .pc-hero p,#studio .pc-summary strong {font-size:clamp(17px,1.7vw,21px)}
+    #studio .pc-hero p,#studio .pc-summary strong {font-size:var(--reading)}
     #studio .pc-plan .pc-row {padding-block:12px}
     #studio .pc-plan:has(.pc-row:nth-of-type(8)) .pc-row {padding-block:clamp(6px,4vh - 42px,12px)}
     #studio .pc-plan .pc-symbol {width:48px;height:48px}
-    #studio .pc-hero .pc-switch button,#studio .pc-summary button {min-height:52px;font-size:17px}
-    #studio .pc-hero .pc-primary {min-height:64px;font-size:20px}
+    #studio .pc-hero .pc-switch button,#studio .pc-summary button {min-height:52px;font-size:var(--action)}
+    #studio .pc-hero .pc-primary {min-height:64px;font-size:var(--subhead)}
     #studio .pc-clock {padding-block:clamp(30px,3vw,40px)}
     #studio .pc-clock svg {height:auto;width:100%;overflow:visible}
     #studio .pc-clock circle {r:84px}
-    #studio .pc-clock div {margin:0;font-size:18px}
-    #studio .pc-clock b {font-size:clamp(56px,6vw,74px)}
+    #studio .pc-clock div {margin:0;font-size:var(--reading)}
+    #studio .pc-clock b {font-size:clamp(62px,7.2vw,88px)}
   }
 
-  @media (max-height:1100px) {
-    #studio .pc-row {padding-block:11px}
-    #studio .pc-card {padding:16px}
+  @media (max-width:959px) {
+    #studio .pc-row {gap:8px;padding-block:clamp(8px,calc(4vh - 34px),16px)}
+    #studio .pc-row .pc-symbol {width:34px;height:34px}
     #studio .pc-summary {padding:14px}
+  }
+  @media (max-height:1100px) {
+    main.scales #visual {padding-block:10px}
+    main.scales .scale-caption {margin-block:6px}
+    #studio .pc-card {padding:16px}
   }
 }
