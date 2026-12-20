@@ -22,7 +22,9 @@ In **Key Finder → Melody** choose one of these paths.
 
 In the preview, select one part, staff and voice. For piano try staff 1. The preview shows the first concert pitch and the note to finger on the current sax. The importer reads the [MusicXML transposition](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/transpose/) before generating written notes. When the file omits transposition it assumes concert pitch. Check **Already written for my sax** only for an unmarked part written for your selected horn. A range warning means the app shifted octaves to make the line playable. Open melody replaces the draft and offers immediate Undo. Save the melody to reopen it offline.
 
-This editor extracts one melody. It takes the highest pitch in each chord, joins ties, skips grace notes and plays repeat sections once. It rounds rhythms to eighth notes, so shorter notes can disappear. It uses one tempo (50–150 quarter notes per minute) and one time signature (1–12 over 2, 4 or 8). Pickup measures may gain opening rests. Export preserves the edited melody, meter and sax transposition. Other parts, lyrics, dynamics and the original page layout stay in the source file.
+The editor follows one staff and voice, uses the highest pitch of a chord, merges ties and plays each repeat section once. MusicXML imports keep changing meters, pickup lengths and rhythms down to 32nd notes. The app uses the first tempo (50–150 quarter notes per minute). Scores without a time signature display as free meter, grouped by the original measure boundaries. The first sounding bar is shown for pieces that open with silent bars. Choose Loop and set From bar to skip the rest when practicing.
+
+Playback interprets slurs, staccato, tenuto, accents, soft and loud dynamics, crescendos and diminuendos on the selected line. Grace groups borrow a short part of a neighboring note. Timing, articulation lengths and volume curves are approximations. Score display and export keep supported musical markings alongside the written sax pitches. Other parts, lyrics, detailed page engraving and continuous tempo changes stay in the source. Reimport older scores to recover discarded notes and markings. Saved drafts remain readable.
 
 With Playwright, Chrome and WebKit installed, run `node tests/musicxml.mjs` for browser import and round-trip checks.
 
@@ -38,7 +40,7 @@ Check Practice on both sides of 1100 CSS pixels, including 1138 × 1464 with tou
 
 ## Connected playback
 
-Walk in Fingerings and Range, Play scale in Scales, and Key Finder scale playback use a legato phrase. The first note has a natural attack. Later notes use the sustained sound of the selected instrument, with a 44 ms crossfade centered on the beat and a gradual release on the final note. The player preloads each required sample once and uses the Web Audio clock for note changes and diagram cues. Stop cancels pending playback and fades out active notes. Single-note references, the tuner, metronome and graded practice exercises keep their own timing. The sample library and licenses are unchanged.
+Walk in Fingerings and Range, Play scale in Scales, and Key Finder scale playback use a legato phrase. The first note has a natural attack. Later notes use the sustained sound of the selected instrument, with a 44 ms crossfade centered on the beat and a gradual release on the final note. The player preloads each required sample once and uses the Web Audio clock for note changes and diagram cues. Stop cancels pending playback and fades out active notes. Single-note references, the tuner, metronome and graded practice exercises keep their own timing. Melody adapts transition lengths for fast notes and slurs.
 
 Run `node tests/legato.cjs` to exercise the sample assignments, timing, directions and cancellation with a simulated audio clock. Listen on a real device to check the result.
 
@@ -189,7 +191,9 @@ Run `node tests/practice.cjs` for the signal and scoring checks. For release tes
 
 ## Sample tuning
 
-The player corrects pitch at playback using the signed offsets in `sampleOffsets` in index.html. For each of the 46 original files, measure harmonics 1–9 from 0.15–1.20 s with a Hann window, interpolate spectral peaks near their expected frequencies, then average the cents offsets weighted by peak power. Subtract the offset from the required pitch shift before applying the concert A setting. The two highest alto notes use the more stable 78 sample because the 81 sample drifts during long notes.
+All playing screens share [MTG Solo Sax](audio/MTG-NOTICE.txt) banks with soft and strong recordings for each saxophone. Each MP3 holds 17 tuned samples every two semitones from written B♭3 through F♯6. Slots last 1.5 seconds, with a sustain loop inside each sample. The current concert A setting applies to every instrument. Melody selects the stronger layer for loud or accented notes. Reference tones use the soft layer. The service worker caches all eight banks for offline playback.
+
+If a bank fails to load, the player falls back to the original audio. For these older samples the player corrects pitch at playback using the signed offsets in `sampleOffsets` in index.html. For each of the 46 original files, measure harmonics 1–9 from 0.15–1.20 s with a Hann window, interpolate spectral peaks near their expected frequencies, then average the cents offsets weighted by peak power. Subtract the offset from the required pitch shift before applying the concert A setting. The two highest alto notes use the more stable 78 sample because the 81 sample drifts during long notes.
 
 Run `node tests/legato.cjs`, `node tests/tuner.cjs` and `node tests/microphone.cjs` for playback rates, target comparison, reference isolation and cancellation. To check the audio itself, render written MIDI 58–90 through the app’s sample player for each saxophone and compare the steady pitches to the expected sounding frequencies. Attacks and vibrato can still vary within a note.
 

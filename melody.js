@@ -1,8 +1,8 @@
-// Single-line transcription. Store concert MIDI and eighth-note units in 4/4.
+// Single-line transcription. Store concert MIDI with lengths in eighth-note units.
 // Written pitch, diagrams and the playback voice follow the current sax.
 const Melody=(()=>{
   const storage='sax-studio-melodies-v1';
-  const types={1:'eighth',2:'quarter',3:'quarter',4:'half',6:'half',8:'whole'};
+  const types={.25:'32nd',.5:'16th',.75:'16th',1:'eighth',1.5:'eighth',2:'quarter',3:'quarter',4:'half',6:'half',8:'whole'};
   const horn=()=>Number($('horn').value);
   const beats=n=>n/2+(n===2?' beat':' beats');
   const fit=m=>m<58?m+12*Math.ceil((58-m)/12):m>90?m-12*Math.ceil((m-90)/12):m;
@@ -86,52 +86,171 @@ const Melody=(()=>{
     const [top,bottom]=meter.split('/').map(Number);
     return top*8/bottom;
   }
-  function measures(events,notes,meter='4/4'){
-    const width=barLength(meter);
-    const bars=[];
-    let tick=0;
-    events.forEach(({n},i)=>{
+  const sizes=[8,6,4,3,2,1.5,1,.75,.5,.25];
+  const dottedSize=n=>[6,3,1.5,.75].includes(n);
+  const articulations=['staccato','staccatissimo','tenuto','accent','strong-accent'];
+  function meterLabel(score){
+    return score.free?'Free meter':score.layout?.some(b=>b.meter!==score.meter)?'Mixed meter':score.meter;
+  }
+  function measures(events,notes,meter='4/4',score={}){
+    const bars=[],layout=score.layout||[],directions=score.directions||[];
+    let tick=0,room=0,bar,di=0;
+    events.forEach((event,i)=>{
+      const {n}=event,m=notes[i];
       let left=n;
-      while(left){
-        if(tick%width===0)bars.push([]);
-        const size=[8,6,4,3,2,1].find(k=>k<=left && k<=width-tick%width);
-        const m=notes[i];
-        bars.at(-1).push({i,m,n:size,from:m!==null&&left<n,to:m!==null&&size<left});
-        tick+=size;
-        left-=size;
+      while(left>0){
+        if(!room){
+          const spec=layout[bars.length];
+          const signature=spec?.meter||bars.at(-1)?.meter||meter;
+          room=spec?.n||barLength(signature);
+          bar=Object.assign([],{meter:signature,start:tick,free:!!score.free,directions:[]});
+          bars.push(bar);
+          while(di<directions.length && directions[di].at<tick+room)
+            bar.directions.push(directions[di++]);
+        }
+        const size=sizes.find(k=>k<=left&&k<=room);
+        if(!size)throw Error('Invalid note duration');
+        const from=m!==null&&left<n,to=m!==null&&size<left;
+        const e={i,m,n:size,from,to,at:tick};
+        if(!from&&m!==null){
+          for(const key of [...articulations,'starts','velocity'])if(event[key]!=null)e[key]=event[key];
+          if(event.graces)e.graces=event.graces.map(g=>({...g,m:fit(g.m+(m-event.m))}));
+        }
+        if(!to&&event.stops)e.stops=event.stops;
+        bar.push(e);
+        tick+=size;left-=size;room-=size;
       }
     });
+    while(di<directions.length&&directions[di].at===tick)bar.directions.push(directions[di++]);
     return bars;
   }
+
+  function pitchXML(m){
+    if(m===null)return '<rest/>';
+    const name=pitch(m),alter=name.includes('♯')?1:name.includes('♭')?-1:0;
+    return `<pitch><step>${name[0]}</step><alter>${alter}</alter><octave>${name.at(-1)}</octave></pitch>`;
+  }
+  function graceXML(g){
+    let attrs=g.slash?' slash="yes"':'';
+    for(const a of ['steal-time-previous','steal-time-following','make-time'])
+      if(g[a])attrs+=` ${a}="${a==='make-time'?g[a]*4:g[a]}"`;
+    return `<note><grace${attrs}/>${pitchXML(g.m)}<type>eighth</type></note>`;
+  }
+  function directionXML(d,at){
+    const symbol=d.symbol||'other-dynamics';
+    const mark=d.wedge?`<wedge type="${d.wedge}" number="${d.number}"/>`:
+      `<dynamics><${symbol}/></dynamics>`;
+    return `<direction><direction-type>${mark}</direction-type><offset sound="yes">${(d.at-at)*4}</offset>${d.level!=null?`<sound dynamics="${d.level}"/>`:''}</direction>`;
+  }
   function xml(bars,bpm,offset,meter='4/4',title=''){
-    const [top,bottom]=meter.split('/');
     const escaped=title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     const transpose=({2:1,9:5,14:8,21:12})[offset];
     const part=bars.map((bar,i)=>{
-      const header=i?'':`<attributes><divisions>2</divisions><key><fifths>0</fifths></key>
-        <time><beats>${top}</beats><beat-type>${bottom}</beat-type></time><clef><sign>G</sign><line>2</line></clef>
+      const signature=bar.meter||meter,[top,bottom]=signature.split('/');
+      const time=bar.free?'':`<time><beats>${top}</beats><beat-type>${bottom}</beat-type></time>`;
+      const header=i?(signature!==bars[i-1].meter?`<attributes>${time}</attributes>`:''):
+        `<attributes><divisions>8</divisions><key><fifths>0</fifths></key>
+        ${time}<clef><sign>G</sign><line>2</line></clef>
         <transpose><diatonic>-${transpose%7}</diatonic><chromatic>-${offset%12}</chromatic>${offset>=12?'<octave-change>-1</octave-change>':''}</transpose></attributes>
         <direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
-      const body=bar.map(({m,n,from,to})=>{
-        const name=m===null?'':pitch(m);
-        const alter=name.includes('♯')?1:name.includes('♭')?-1:0;
-        const value=m===null?'<rest/>':`<pitch><step>${name[0]}</step><alter>${alter}</alter><octave>${name.at(-1)}</octave></pitch>`;
+      const directions=bar.directions.map(d=>directionXML(d,bar.start)).join('');
+      const body=bar.map(e=>{
+        const {m,n,from,to}=e;
         const ties=kind=>(from?`<${kind} type="stop"/>`:'')+(to?`<${kind} type="start"/>`:'');
-        return `<note>${value}<duration>${n}</duration>${ties('tie')}<type>${types[n]}</type>${n===3||n===6?'<dot/>':''}${from||to?'<notations>'+ties('tied')+'</notations>':''}</note>`;
+        const slurs=kind=>(e[kind+'s']||[]).map(num=>`<slur type="${kind}" number="${num}"/>`).join('');
+        const art=articulations.filter(a=>e[a]).map(a=>`<${a}/>`).join('');
+        const marks=ties('tied')+slurs('stop')+slurs('start')+(art?'<articulations>'+art+'</articulations>':'');
+        const velocity=e.velocity!=null?` dynamics="${e.velocity}"`:'';
+        return (e.graces||[]).map(graceXML).join('')+`<note${velocity}>${pitchXML(m)}<duration>${n*4}</duration>${ties('tie')}<type>${types[n]}</type>${dottedSize(n)?'<dot/>':''}${marks?'<notations>'+marks+'</notations>':''}</note>`;
       }).join('');
-      const incomplete=bar.reduce((a,e)=>a+e.n,0)<barLength(meter);
-      return `<measure number="${i+1}"${incomplete?' implicit="yes"':''}>${header}${body}</measure>`;
+      const incomplete=bar.free||bar.reduce((a,e)=>a+e.n,0)!==barLength(signature);
+      return `<measure number="${i+1}"${incomplete?' implicit="yes"':''}>${header}${directions}${body}</measure>`;
     }).join('\n');
     return `<?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="4.0">${title?'<movement-title>'+escaped+'</movement-title>':''}<part-list><score-part id="P1"><part-name>Saxophone</part-name></score-part></part-list><part id="P1">${part}</part></score-partwise>`;
   }
 
+  // Resolve wedges against the whole piece so a loop can start mid-crescendo.
+  function envelope(directions=[]){
+    const levels=new Map(),open=new Map(),ramps=[];
+    for(const d of directions){
+      if(d.level!=null)levels.set(d.at,d.level);
+      if(!d.wedge)continue;
+      if(d.wedge!=='stop')open.set(d.number,d);
+      else{
+        const start=open.get(d.number);
+        if(start&&start.at<d.at)ramps.push({start,end:d.at});
+        open.delete(d.number);
+      }
+    }
+    const points=[...levels].map(([at,value])=>({at,value}));
+    for(const {start,end} of ramps){
+      const lower=points.findLast(p=>p.at<=start.at)?.value??71;
+      const upper=levels.get(end)??Math.max(20,Math.min(127,lower+(start.wedge==='crescendo'?34:-34)));
+      points.push({at:start.at,value:lower});
+      const target=points.find(p=>p.at===end);
+      if(target)target.ramp=true;
+      else points.push({at:end,value:upper,ramp:true});
+      points.sort((a,b)=>a.at-b.at);
+    }
+    return t=>{
+      let lo={at:0,value:71};
+      for(const p of points){
+        if(p.at>t)return p.ramp?lo.value+(p.value-lo.value)*(t-lo.at)/(p.at-lo.at):lo.value;
+        lo=p;
+      }
+      return lo.value;
+    };
+  }
+  function performanceNotes(bars,score,first=1,last=bars.length,speed=1){
+    const beat=30/score.bpm/speed,levelAt=envelope(score.directions);
+    const sequence=[],slurs=new Set();
+    for(let j=0;j<last;j++)for(const e of bars[j]){
+      const tail=sequence.at(-1);
+      for(const n of e.stops||[])slurs.delete(n);
+      for(const n of e.starts||[])slurs.add(n);
+      if(j<first-1)continue;
+      if(tail&&tail.i===e.i){
+        tail.n+=e.n;tail.join=slurs.size>0;
+      }else sequence.push({...e,bar:j,join:slurs.size>0});
+    }
+    const out=[];
+    const gain=x=>Math.min(1.18,x/100);
+    for(const e of sequence){
+      const level=e.velocity??levelAt(e.at),end=e.velocity??levelAt(e.at+e.n-.0001);
+      const loud=e.accent||e['strong-accent'];
+      const gate=e.staccatissimo?.3:e.staccato?.5:e.tenuto||e.join?1:loud?.91:1;
+      const style={level:gain(level*(e['strong-accent']?1.4:loud?1.24:1)),endLevel:gain(end),
+        strong:level>=98||!!loud,separate:gate<1,gate};
+      let seconds=e.n*beat;
+      if(e.graces?.length){
+        const prev=out.at(-1),group=e.graces;
+        const sum=k=>group.reduce((s,g)=>s+(g[k]||0),0);
+        const takePrevious=prev&&sum('steal-time-previous');
+        const budget=takePrevious?Math.min(.48,takePrevious/100)*prev.seconds:
+          Math.min(seconds*.48,sum('make-time')*beat||sum('steal-time-following')*.01*seconds||group.length*Math.min(.085,beat*.3));
+        if(takePrevious)prev.seconds-=budget;
+        else seconds-=budget;
+        for(const g of group)out.push({i:e.i,bar:e.bar,m:g.m,seconds:budget/group.length,join:true,
+          style:{level:gain(level*.78),endLevel:gain(level*.85)}});
+      }
+      out.push({...e,seconds,style});
+    }
+    for(let i=1;i<out.length;i++){
+      const a=out[i-1],b=out[i];
+      a.style.after=b.style.before=Math.min(a.join?.035:.022,a.seconds*.23,b.seconds*.23);
+    }
+    return out;
+  }
+
+
   function glyph({m,n,from,to},cancel){
-    const dotted=n===3||n===6;
+    const dotted=dottedSize(n),flags=n<.5?3:n<1?2:n<2?1:0;
     const dot=y=>dotted?`<circle cx="13" cy="${y}" r="1.9"/>`:'';
     if(m===null){
       const rest=n>=4?`<rect x="-6" y="${n===8?42:47}" width="12" height="5"/>`:
-        n===1?'<circle cx="-4" cy="45" r="3"/><path d="M-5 47 Q0 49 6 43 L-2 64" fill="none" stroke="currentColor" stroke-width="2.6"/>':
+        flags?`<path d="M6 40 L-3 67" fill="none" stroke="currentColor" stroke-width="2.4"/>`+
+          Array.from({length:flags},(_,i)=>`<g transform="translate(${-i*2.5} ${i*7})"><circle cx="-4" cy="41" r="3"/><path d="M-5 43 Q0 45 6 40" fill="none" stroke="currentColor" stroke-width="2"/></g>`).join(''):
         '<path d="M-4 35 L5 46 L0 52 L6 60 Q-6 55 0 68 Q-12 56 2 57 L-5 49 L0 44 Z"/>';
       return rest+dot(48);
     }
@@ -143,31 +262,50 @@ const Melody=(()=>{
     if(name.length>2||cancel)g+=`<text x="-21" y="${y+6}" font-size="18">${cancel?'♮':name[1]}</text>`;
     g+=`<ellipse cy="${y}" rx="6" ry="4" transform="rotate(-20 0 ${y})" fill="${n>=4?'#101931':'currentColor'}" stroke="currentColor" stroke-width="2"/>`+dot(y-3);
     if(n<8)g+=`<path stroke="currentColor" stroke-width="1.7" d="M${dir*5.5} ${y}V${tip}"/>`;
-    if(n===1)g+=`<path d="M${dir*5.5} ${tip}q15 ${12*dir} 6 ${21*dir}q5 ${-9*dir} -6 ${-13*dir}"/>`;
+    for(let f=0;f<flags;f++)g+=`<path d="M${dir*5.5} ${tip+f*6*dir}q15 ${10*dir} 6 ${17*dir}q5 ${-7*dir} -6 ${-11*dir}"/>`;
     if(from||to)g+=`<path d="${from?`M-24 ${y+dir*11} Q-14 ${y+dir*14} -6 ${y+dir*7}`:''} ${to?`M6 ${y+dir*7} Q14 ${y+dir*14} 24 ${y+dir*11}`:''}" stroke="currentColor" fill="none" stroke-width="2"/>`;
     return g;
   }
 
   function measure(bar,index){
-    const [top,bottom]=draft.meter.split('/');
-    const width=55+Math.max(4,bar.length)*64,cell=(width-55)/bar.length;
+    const [top,bottom]=bar.meter.split('/');
+    const width=55+Math.max(4,bar.length)*(bar.some(e=>e.graces)?94:72),cell=(width-55)/bar.length;
+    const center=j=>55+cell*(j+.5);
+    const marks=bar.directions.map(d=>{
+      const j=bar.findLastIndex(e=>e.at<=d.at);
+      const label=d.symbol||(d.wedge==='crescendo'?'cresc.':d.wedge==='diminuendo'?'dim.':'');
+      return label?`<text x="${center(Math.max(0,j))}" y="121" font-size="15" fill="#77ded0" font-style="italic" text-anchor="middle">${label}</text>`:'';
+    }).join('');
+    let slurs='';
+    const arcs=new Map();
+    function arc(left,right){
+      if(right<=left)return;
+      slurs+=`<path d="M${left} 9 Q${(left+right)/2} -5 ${right} 9" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+    }
+    bar.forEach((e,i)=>{
+      for(const id of e.stops||[]){arc(arcs.get(id)??55,center(i));arcs.delete(id)}
+      for(const id of e.starts||[])arcs.set(id,center(i));
+    });
+    for(const left of arcs.values())arc(left,width-3);
     const altered=new Set();
-    const tiles=bar.map(({i,m,n,from})=>`<button class="hm-note" data-i="${i}" aria-label="${m===null?'Rest':pitch(m)}, ${beats(n)}">
-      <strong>${m===null?'Rest':pitch(m)}</strong><small>${from?'tie · ':''}${beats(n)}</small>
+    const tiles=bar.map(({i,m,n,from,graces})=>`<button class="hm-note" data-i="${i}" aria-label="${m===null?'Rest':pitch(m)}, ${beats(n)}">
+      ${graces?`<small>${graces.map(g=>pitch(g.m)).join(' ')} ↗</small>`:''}<strong>${m===null?'Rest':pitch(m)}</strong><small>${from?'tie · ':''}${beats(n)}</small>
       ${m===null?'<span>–</span>':`<svg viewBox="0 0 220 410" aria-hidden="true">${diagram(fing(m,false))}</svg>`}</button>`).join('');
     const symbols=bar.map((e,j)=>{
       const name=e.m===null?'':pitch(e.m),line=name[0]+name.at(-1);
       const cancel=name.length===2&&altered.has(line);
       if(name.length>2)altered.add(line);
       else altered.delete(line);
-      return `<g data-i="${e.i}" transform="translate(${55+cell*(j+.5)},0)">${glyph(e,cancel)}</g>`;
+      const art=e.staccato?'●':e.staccatissimo?'▼':e['strong-accent']?'∧':e.accent?'>':e.tenuto?'–':'';
+      const grace=(e.graces||[]).slice(-1).map(g=>`<g transform="translate(-34 22) scale(.57)">${glyph({m:g.m,n:1},false)}</g>`).join('');
+      return `<g data-i="${e.i}" transform="translate(${center(j)},0)">${grace}${glyph(e,cancel)}${art?`<text text-anchor="middle" y="105" font-size="13">${art}</text>`:''}</g>`;
     }).join('');
-    return `<div class="hm-bar"><div style="min-width:${Math.max(260,bar.length*65+55)}px">
-      <svg class="hm-staff" viewBox="0 0 ${width} 110" aria-hidden="true">
+    return `<div class="hm-bar"><div style="min-width:${width}px">
+      <svg class="hm-staff" viewBox="0 0 ${width} ${marks?128:110}" aria-hidden="true">
       <path d="M0 32H${width}M0 42H${width}M0 52H${width}M0 62H${width}M0 72H${width}M${width-1} 32v40" stroke="#7588a9" fill="none"/>
-      <text x="4" y="19" fill="#aebfde" font-size="13">Bar ${index+1}</text>
+      <text x="4" y="19" fill="#aebfde" font-size="13">${bar.free?'Line':'Bar'} ${index+1}</text>
       <text x="2" y="67" font-size="51" font-family="serif">𝄞</text>
-      <text x="34" y="49" font-weight="bold" font-size="19" text-anchor="middle" transform="translate(7 0)">${top}<tspan x="34" dy="19">${bottom}</tspan></text>${symbols}</svg>
+      ${bar.free?'':`<text x="34" y="49" font-weight="bold" font-size="19" text-anchor="middle" transform="translate(7 0)">${top}<tspan x="34" dy="19">${bottom}</tspan></text>`}${slurs}${symbols}${marks}</svg>
       <div class="hm-tiles" style="padding-left:${5500/width}%">${tiles}</div></div></div>`;
   }
 
@@ -175,9 +313,11 @@ const Melody=(()=>{
     const list=JSON.parse(localStorage.getItem(storage)||'[]');
     return list.filter(s=>s && typeof s.name==='string' &&
       (s.meter===undefined||typeof s.meter==='string'&&/^(?:[1-9]|1[0-2])\/(?:2|4|8)$/.test(s.meter)) && Number.isInteger(s.bpm) &&
+      (!s.layout||Array.isArray(s.layout)&&s.layout.every(b=>b&&/^(?:[1-9]|1[0-2])\/(?:2|4|8)$/.test(b.meter)&&Number.isInteger(b.n*4)&&b.n>0)) &&
+      (!s.directions||Array.isArray(s.directions)&&s.directions.every(d=>d&&Number.isFinite(d.at)&&(!d.symbol||/^(?:p{1,3}|f{1,3}|mf|mp)$/.test(d.symbol)))) &&
       s.bpm>=50&&s.bpm<=150&&Array.isArray(s.events)&&s.events.length>0&&s.events.length<=5000&&
       s.events.every(e=>e && (e.m===null||Number.isInteger(e.m)&&e.m>=20&&e.m<=112) &&
-        Number.isInteger(e.n)&&e.n>0&&e.n<=4000) && s.events.reduce((t,e)=>t+e.n,0)<20000);
+        Number.isInteger(e.n*4)&&e.n>0&&e.n<=4000) && s.events.reduce((t,e)=>t+e.n,0)<20000);
   }
 
   function open(root){
@@ -202,7 +342,7 @@ const Melody=(()=>{
         root.append(host);
         importer=MusicXML.picker(host,score=>{
           const previous=draft;
-          load(score.events,score.bpm,score.title,null,score.meter,true);
+          load(score.events,score.bpm,score.title,null,score.meter,true,score);
           if(previous)undo={label:'import',snapshot:previous};
           tempo=score.bpm;
           notice=score.warnings.join(' ');
@@ -212,10 +352,11 @@ const Melody=(()=>{
       if(file)importer.file(file);
       else importer.browse('muse');
     }
-    function load(events,bpm,name='',id=null,meter='4/4',sheet=false){
-      draft={events,bpm,name,id,meter,sheet};
+    function load(events,bpm,name='',id=null,meter='4/4',sheet=false,meta={}){
+      const {layout,directions,free}=meta;
+      draft={events,bpm,name,id,meter,sheet,layout,directions,free};
       choice=0;undo=null;
-      selected=-1; page=0; speed=1; loop=false; first=1;last=Math.ceil(events.reduce((a,e)=>a+e.n,0)/barLength(meter));
+      selected=-1; page=0; speed=1; loop=false; first=1;last=Infinity;
       notice='';failed=false;
     }
     function library(box,show){
@@ -229,7 +370,7 @@ const Melody=(()=>{
       list.forEach((s,i)=>{
         const row=document.createElement('div'),pick=document.createElement('button'),remove=document.createElement('button');
         pick.textContent=s.name+' · '+s.bpm+' BPM';
-        pick.onclick=()=>{load(s.events,s.bpm,s.name,s.id,s.meter,s.sheet);tempo=s.bpm;show()};
+        pick.onclick=()=>{load(s.events,s.bpm,s.name,s.id,s.meter,s.sheet,s);tempo=s.bpm;show()};
         remove.textContent='Remove';
         remove.onclick=()=>{
           if(!confirm('Remove “'+s.name+'” from this device?'))return;
@@ -337,17 +478,11 @@ const Melody=(()=>{
     function play(){
       halt();
       playing=true;selected=-1;
-      const section=loop?bars.slice(first-1,last):bars;
-      const sequence=[];
-      section.forEach((bar,j)=>bar.forEach(e=>{
-        const tail=sequence.at(-1);
-        if(tail&&tail.i===e.i)tail.n+=e.n;
-        else sequence.push({...e,bar:j+(loop?first-1:0)});
-      }));
+      const sequence=performanceNotes(bars,draft,loop?first:1,loop?last:bars.length,speed);
       page=Math.floor(sequence[0].bar/4);
       render();
       function run(){
-        playPhrase(sequence.map(e=>e.m),i=>sequence[i].n*30/draft.bpm/speed,i=>{
+        playPhrase(sequence.map(e=>e.m),i=>sequence[i].seconds,i=>{
           const e=sequence[i];
           selected=e.i;
           const next=Math.floor(e.bar/4);
@@ -356,7 +491,7 @@ const Melody=(()=>{
         },ok=>{
           if(ok!==false&&loop&&playing){run();return}
           playing=false;selected=-1;render();
-        });
+        },sequence.map(e=>e.style));
       }
       run();
     }
@@ -373,7 +508,7 @@ const Melody=(()=>{
     }
     function drawBars(){
       get('Sheet').innerHTML=bars.slice(page*4,page*4+4).map((b,i)=>measure(b,page*4+i)).join('');
-      get('Position').textContent='Bars '+(page*4+1)+'–'+Math.min(page*4+4,bars.length)+' of '+bars.length;
+      get('Position').textContent=(draft.free?'Lines ':'Bars ')+(page*4+1)+'–'+Math.min(page*4+4,bars.length)+' of '+bars.length;
       get('Prev').disabled=page===0||playing;
       get('Next').disabled=(page+1)*4>=bars.length||playing;
       mark();
@@ -384,7 +519,7 @@ const Melody=(()=>{
       if(!e||playing)return;
       get('Edit').innerHTML=`<div class="hm-line">
         <label>Written note<select id="hmPitch"><option value="">Rest</option>${range(58,90).map(v=>`<option value="${v}" ${v===m?'selected':''}>${pitch(v)}</option>`).join('')}</select></label>
-        <label>Length<select id="hmLength">${[...new Set([...range(1,8),e.n])].map(n=>`<option value="${n}" ${n===e.n?'selected':''}>${beats(n)}</option>`).join('')}</select></label>
+        <label>Length<select id="hmLength">${[...new Set([...(draft.sheet?[.25,.5,.75,1,1.5]:[]),...range(1,8),e.n])].map(n=>`<option value="${n}" ${n===e.n?'selected':''}>${beats(n)}</option>`).join('')}</select></label>
         <button data-hm="insert">+ Note</button><button data-hm="delete" ${draft.events.length===1?'disabled':''}>Delete</button>
         <button data-hm="done">Done</button></div>
         <div class="hm-line"><button data-hm="before" ${selected===0?'disabled':''}>Trim before</button>
@@ -450,7 +585,7 @@ const Melody=(()=>{
       }
       const {events,bpm}=draft;
       written=transpose(events,horn());
-      bars=measures(events,written.notes,draft.meter);
+      bars=measures(events,written.notes,draft.meter,draft);
       choices=matches(events,horn());
       if(choice>=choices.length)choice=0;
       key=choices[choice];
@@ -458,21 +593,23 @@ const Melody=(()=>{
       last=Math.max(1,Math.min(last,bars.length));first=Math.min(first,last);
       const disabled=playing?'disabled':'';
       const barOptions=value=>bars.map((_,i)=>`<option ${value===i+1?'selected':''}>${i+1}</option>`).join('');
+      const entry=bars.findIndex(b=>b.some(n=>n.m!==null));
+      const intro=entry>0?`Melody starts at ${draft.free?'line':'bar'} ${entry+1}. `:'';
       const hint=written.folded?'Some notes moved by octaves to fit your sax.':written.shift?'Shifted '+Math.abs(written.shift/12)+' octave(s) '+(written.shift>0?'up':'down')+' to fit your sax.':'';
       get('Editor').insertAdjacentHTML('beforeend',`<div class="hm-card">
-        <div class="hm-tools"><div><h3>Written melody</h3><p>${events.filter(e=>e.m!==null).length} notes · ${draft.meter} · ${bpm} BPM · Tap a note to hear or edit it. ${hint}</p></div>
+        <div class="hm-tools"><div><h3>Written melody</h3><p>${events.filter(e=>e.m!==null).length} notes · ${meterLabel(draft)} · ${bpm} BPM · ${intro}Tap a note to hear or edit it. ${hint}</p></div>
         <div class="hm-line"><button class="hm-main" data-hm="play" aria-pressed="${playing}">${playing?'■ Stop':'▶ Play'}</button>
         <select id="hmSpeed" aria-label="Playback speed" ${disabled}>${[1,.75,.5].map(v=>`<option value="${v}" ${v===speed?'selected':''}>${v*100}%</option>`).join('')}</select>
         <button data-hm="loop" aria-pressed="${loop}" ${disabled}>Loop</button></div></div>
         ${draft.sheet?'':scalePanel(disabled)}
-        ${loop?`<div class="hm-line">From bar <select id="hmFirst" aria-label="First bar" ${disabled}>${barOptions(first)}</select> to <select id="hmLast" aria-label="Last bar" ${disabled}>${barOptions(last)}</select></div>`:''}
+        ${loop?`<div class="hm-line">From ${draft.free?'line':'bar'} <select id="hmFirst" aria-label="First bar" ${disabled}>${barOptions(first)}</select> to <select id="hmLast" aria-label="Last bar" ${disabled}>${barOptions(last)}</select></div>`:''}
         <div class="hm-line" ${bars.length<=4?'hidden':''}><button id="hmPrev" data-hm="prev" aria-label="Previous bars">←</button><strong id="hmPosition"></strong><button id="hmNext" data-hm="next" aria-label="Next bars">→</button></div>
         <div id="hmEdit" hidden></div><div id="hmSheet"></div>
         ${draft.sheet?scalePanel(disabled):''}
         <div class="hm-line hm-save"><input id="hmName" aria-label="Melody title" maxlength="60" placeholder="Name this melody">
         <button data-hm="save">Save</button><button data-hm="export">Export MusicXML</button>
         <button data-hm="import" ${disabled}>Import MusicXML</button><button data-hm="browse" ${disabled}>Browse scores</button></div>
-        <p>Draft rhythm rounds to half beats. Save keeps notes and timing on this device. No voice recording is saved.</p></div>`);
+        <p>${draft.sheet?'':'Draft rhythm rounds to half beats. '} Save keeps notes and timing on this device. No voice recording is saved.</p></div>`);
       get('Name').value=draft.name;
       get('Name').oninput=e=>{
         draft.name=e.target.value;
@@ -481,6 +618,32 @@ const Melody=(()=>{
       drawBars();editor();
     }
 
+    function retime(at,oldLength,newLength){
+      if(!draft.directions)return;
+      draft.directions=draft.directions.map(d=>{
+        if(d.at<at)return d;
+        if(d.at<at+oldLength)return {...d,at:at+Math.round((d.at-at)*newLength/oldLength*4)/4};
+        return {...d,at:d.at+newLength-oldLength};
+      });
+    }
+    const onset=index=>draft.events.slice(0,index).reduce((n,e)=>n+e.n,0);
+    function trim(start,end){
+      const {layout,directions}=draft;
+      if(layout){
+        let pos=0;
+        draft.layout=layout.map(b=>{
+          const lo=Math.max(start,pos);
+          pos+=b.n;
+          return {...b,n:Math.min(end,pos)-lo};
+        }).filter(b=>b.n>0);
+        draft.meter=draft.layout[0]?.meter||draft.meter;
+      }
+      if(directions){
+        draft.directions=directions.filter(d=>d.at>=start&&d.at<end).map(d=>({...d,at:d.at-start}));
+        if(start&&!draft.directions.some(d=>d.at===0&&d.level!=null))
+          draft.directions.unshift({at:0,level:envelope(directions)(start)});
+      }
+    }
     function edit(){
       choice=0;undo=null;notice='';
       render();
@@ -496,10 +659,11 @@ const Melody=(()=>{
         case 'hmPitch':{
           const note=draft.events[selected];
           const delta=note.m===null?written.shift:written.notes[selected]-note.m-horn();
-          note.m=value?value-horn()-delta:null;
+          if(!value)draft.events[selected]={m:null,n:note.n};
+          else note.m=value-horn()-delta;
           edit();break;
         }
-        case 'hmLength':draft.events[selected].n=value;edit();break;
+        case 'hmLength':retime(onset(selected),draft.events[selected].n,value);draft.events[selected].n=value;edit();break;
         case 'hmSpeed':speed=value;break;
         case 'hmFirst':first=value;last=Math.max(last,value);render();break;
         case 'hmLast':last=value;first=Math.min(first,value);render();break;
@@ -532,10 +696,12 @@ const Melody=(()=>{
           halt();remember('discard');draft=null;notice='Draft discarded. ';failed=false;render();break;
         case 'undo':{
           const old=undo.snapshot;
-          load(old.events,old.bpm,old.name,old.id,old.meter,old.sheet);tempo=old.bpm;render();break;
+          load(old.events,old.bpm,old.name,old.id,old.meter,old.sheet,old);tempo=old.bpm;render();break;
         }
         case 'before':case 'after':{
           halt();remember('trim');
+          if(b.dataset.hm==='before')trim(onset(selected),onset(draft.events.length));
+          else trim(0,onset(selected+1));
           draft.events=b.dataset.hm==='before'?draft.events.slice(selected):draft.events.slice(0,selected+1);
           selected=-1;choice=page=0;loop=false;first=1;last=Infinity;
           notice='Melody trimmed. ';render();break;
@@ -551,8 +717,8 @@ const Melody=(()=>{
         case 'loop':loop=!loop;render();break;
         case 'prev':case 'next':page+=b.id==='hmNext'?1:-1;selected=-1;drawBars();editor();break;
         case 'done':selected=-1;editor();mark();break;
-        case 'insert':draft.events.splice(selected+1,0,{m:draft.events[selected].m,n:2});selected++;edit();break;
-        case 'delete':draft.events.splice(selected,1);selected=Math.min(selected,draft.events.length-1);edit();break;
+        case 'insert':retime(onset(selected+1),0,2);draft.events.splice(selected+1,0,{m:draft.events[selected].m,n:2});selected++;edit();break;
+        case 'delete':retime(onset(selected),draft.events[selected].n,0);draft.events.splice(selected,1);selected=Math.min(selected,draft.events.length-1);edit();break;
         case 'save':save();break;
         case 'export':{
           const file=new Blob([xml(bars,draft.bpm,horn(),draft.meter,draft.name)],{type:'application/vnd.recordare.musicxml+xml'});
@@ -566,5 +732,5 @@ const Melody=(()=>{
     };
     return {render,stop,library};
   }
-  return {open,capture,transcribe,transpose,suggestion,matches,measures,xml};
+  return {open,capture,transcribe,transpose,suggestion,matches,measures,xml,performance:performanceNotes};
 })();
