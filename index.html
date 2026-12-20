@@ -657,7 +657,7 @@ const sampleOffsets={
   2:{first:57,cents:[-2.00,1.16,-2.49,-1.72,-1.54,-0.24,1.09,0.19,2.22,0.69,0.54]},
   21:{first:36,cents:[22.89,23.26,4.87,2.87,2.65,11.14,-1.19,3.84,4.10,-0.63,3.14,3.16]}
 };
-let voices=[],audioGeneration=0,phraseBus=null;
+let voices=[],audioGeneration=0,musicBus=null;
 function audioError(e){$('error').textContent='Audio unavailable: '+e.message}
 // A tab or route change can leave a running-looking context with a dead clock.
 // Rebuild on the next user gesture. Never close an active microphone graph.
@@ -793,7 +793,9 @@ async function sound(m,click=false,accent=false,duration=.65){
     }
     const [sample]=await Promise.all([sampleFor(m),ready]);
     if(generation!==audioGeneration)return;
-    const {source,level}=voice(sample,ctx.destination),t=ctx.currentTime;
+    // Keep both the Tuner wheel and its microphone matching cue dry.
+    const output=tab==='Tuner'?ctx.destination:musicInput();
+    const {source,level}=voice(sample,output),t=ctx.currentTime;
     level.setValueAtTime(.8,t);
     level.setValueAtTime(.8,t+Math.max(.05,duration-.09));
     level.linearRampToValueAtTime(0,t+duration);
@@ -806,12 +808,12 @@ function halt(){
   scalePlaying(false);
   clearTimeout(timer);
   timer=null;
-  // Soften an interrupted phrase, including notes already queued on the audio clock.
-  const end=phraseBus ? ctx.currentTime+.014 : 0;
-  if(phraseBus){
-    phraseBus.gain.setValueAtTime(1,ctx.currentTime);
-    phraseBus.gain.linearRampToValueAtTime(0,end);
-    phraseBus=null;
+  // Fade both the direct sound and the room, including queued notes.
+  const end=musicBus ? ctx.currentTime+.014 : 0;
+  if(musicBus){
+    musicBus.master.gain.setValueAtTime(1,ctx.currentTime);
+    musicBus.master.gain.linearRampToValueAtTime(0,end);
+    musicBus=null;
   }
   voices.forEach(v=>{try{v.stop(end)}catch{}});
   voices=[];
@@ -819,29 +821,39 @@ function halt(){
 function cleanup(){halt();SongKey.close();Practice.close();Tuner.close();Listening.stop()}
 const tempo=()=>+($('bpm')?.value||60);
 
-// Short, diffuse room reflections for musical phrases only. Route both
-// paths through the same master so Stop silences the tail as well.
+// Keep the attack centered and let quieter stereo reflections follow it.
+// Reuse the room across taps and loop boundaries until Stop or navigation.
 const rooms=new WeakMap();
-function phraseInput(master){
+const roomSeconds=.95;
+function musicInput(){
+  if(musicBus?.context===ctx)return musicBus.input;
+  const master=ctx.createGain();
+  master.connect(ctx.destination);
   const input=ctx.createGain();
   input.connect(master);
   if(!rooms.has(ctx)){
-    const sr=ctx.sampleRate,impulse=ctx.createBuffer(1,Math.ceil(sr*.24),sr);
-    const x=impulse.getChannelData(0);
-    let seed=7351,power=0;
-    for(let i=Math.floor(.014*sr);i<x.length;i++){
-      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      x[i]=(seed/2147483648-1)*Math.exp(-i/(sr*.046));
-      power+=x[i]*x[i];
+    const sr=ctx.sampleRate,impulse=ctx.createBuffer(2,Math.ceil(sr*roomSeconds),sr);
+    const start=Math.round(.021*sr);
+    let seed=7351;
+    for(let channel=0;channel<2;channel++){
+      const x=impulse.getChannelData(channel);
+      let power=0;
+      for(let i=start;i<x.length;i++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        x[i]=(seed/2147483648-1)*Math.exp(-(i-start)/(sr*.135));
+        power+=x[i]*x[i];
+      }
+      // Normalize each side independently of the device sample rate.
+      const scale=.19/Math.sqrt(power);
+      for(let i=start;i<x.length;i++)x[i]*=scale;
     }
-    const scale=.105/Math.sqrt(power);
-    for(let i=0;i<x.length;i++)x[i]*=scale;
     rooms.set(ctx,impulse);
   }
   const room=ctx.createConvolver(),damp=ctx.createBiquadFilter();
   room.normalize=false;room.buffer=rooms.get(ctx);
   damp.type='lowpass';damp.frequency.value=3400;
   input.connect(room).connect(damp).connect(master);
+  musicBus={context:ctx,input,master};
   return input;
 }
 // Start the phrase with a natural attack. Subsequent notes enter on the
@@ -906,9 +918,7 @@ async function playPhrase(notes,seconds,onNote,done,styles=[]){
     if(generation!==audioGeneration)return;
     const context=ctx;
     let lastTime=context.currentTime,stalledAt;
-    const bus=phraseBus=ctx.createGain();
-    bus.connect(ctx.destination);
-    const input=phraseInput(bus);
+    const input=musicInput();
     let next=0, at=ctx.currentTime+.035;
     const cues=[];
     // Schedule the next transition ahead of time. The UI follows the audio
@@ -938,7 +948,8 @@ async function playPhrase(notes,seconds,onNote,done,styles=[]){
         }
         while(cues.length && cues[0].at<=now)onNote(cues.shift().index);
         if(next===tones.length && now>=at){
-          timer=null;phraseBus=null;bus.disconnect();done();return;
+          // Finish on the beat and leave the room to decay naturally.
+          timer=null;done();return;
         }
         const deadline=Math.min(cues[0]?.at??Infinity,next<tones.length?at-.16:at);
         timer=setTimeout(tick,Math.max(5,Math.min(100,(deadline-now)*1000)));
