@@ -1,0 +1,25 @@
+MTG Solo Saxophones · Sax Studio audio
+Files mtg-{2,9,14,21}-{p,f}.mp3
+
+The recordings are by Music Technology Group (MTG), Universitat Pompeu Fabra.
+Original sample packs
+https://freesound.org/people/MTG/packs/20251/
+https://freesound.org/people/MTG/packs/20239/
+https://freesound.org/people/MTG/packs/20247/
+https://freesound.org/people/MTG/packs/20253/
+Creative Commons Attribution 3.0
+https://creativecommons.org/licenses/by/3.0/
+
+MTG Solo Saxophones, prepared for SFZ by kinwie (trimmed, looped, FLAC).
+https://github.com/sfzinstruments/MTG.SoloSax
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Sax Studio selected the soft and loud samples for soprano, alto, tenor
+and baritone. The extracts were trimmed, retuned, level matched, faded,
+grouped by instrument and layer and encoded as mono MP3. These adapted
+sample banks are distributed under CC BY 4.0. Credit the above sources,
+link to the license and indicate further changes when sharing them.
+
+The separate numeric MP3 files and TimGM6mb SoundFont retain their
+original notices in NOTICE.txt and LICENSE.txt.
