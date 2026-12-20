@@ -673,11 +673,11 @@ function decoded(url){
   }
   return samples.get(url);
 }
-// VCSL's 14 concert pitches, in 3.5 second slots. Use the recorded
-// vibrato only for longer tenor lines. Reference tones omit the duration.
+// VCSL's 14 concert pitches, in 3.5 second slots. Keep one player across
+// dynamics and tempos. legatoNote shapes volume, attacks and articulation.
 const tenorAnchors=[46,48,50,52,54,58,60,62,64,66,70,72,74,76];
-async function phraseSample(m,duration,style){
-  if(+$('horn').value===14 && duration>=.5 && !style?.strong && !(style?.gate<1)){
+async function phraseSample(m,style){
+  if(+$('horn').value===14){
     const pitch=m-14;
     const anchor=tenorAnchors.reduce((a,b)=>Math.abs(b-pitch)<Math.abs(a-pitch)?b:a);
     try{
@@ -686,7 +686,8 @@ async function phraseSample(m,duration,style){
         buffer,start:tenorAnchors.indexOf(anchor)*3.5,vibrato:true,
         hz:440*2**((anchor-69)/12),rate:Tuning.a/440*2**((pitch-anchor)/12)
       };
-    }catch{/* Offline or incomplete update. Use the regular tenor bank. */}
+    }catch{/* Offline or incomplete update. Keep one fallback voice too. */}
+    return sampleFor(m);
   }
   return sampleFor(m,style?.strong);
 }
@@ -855,7 +856,10 @@ function legatoNote(sample,bus,at,beat,first,last,style={},index=0){
     source.loop=source.loopEnd>source.loopStart;
   }
   const entry=sample.vibrato ? .24+.071*(index%5) : .15;
-  source.start(start,(sample.start||0)+(first&&beat>=.18?0:entry));
+  // The tenor attack can take 150 ms to develop. Short notes and grace
+  // notes need the sustained sound even when following a rest.
+  const useAttack=first&&(sample.vibrato?boundary-at>=.32:beat>=.18);
+  source.start(start,(sample.start||0)+(useAttack?0:entry));
   source.stop(end);
 }
 async function playPhrase(notes,seconds,onNote,done,styles=[]){
@@ -867,7 +871,7 @@ async function playPhrase(notes,seconds,onNote,done,styles=[]){
   }
   try{
     const ready=resumeAudio();
-    const [tones]=await Promise.all([Promise.all(notes.map((m,i)=>m===null?null:phraseSample(m,seconds(i),styles[i]))),ready]);
+    const [tones]=await Promise.all([Promise.all(notes.map((m,i)=>m===null?null:phraseSample(m,styles[i]))),ready]);
     if(generation!==audioGeneration)return;
     const bus=phraseBus=ctx.createGain();
     bus.connect(ctx.destination);
