@@ -11,10 +11,13 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
   const nodes=[], cues=[], fetched=new Set();
   const controls={horn:{value:horn},bpm:{value:bpm},direction:{value:direction},error:{}};
   const ctx={
-    currentTime:0,
+    currentTime:0,sampleRate:1000,
+    createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
+    createConvolver:()=>({connect(node){return node}}),
+    createBiquadFilter:()=>({frequency:{},connect(node){return node}}),
     resume:async()=>{},
-    decodeAudioData:async data=>({path:data,duration:25.5,sampleRate:1000,getChannelData:()=>new Float32Array(25500)}),
-    createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}}),
+    decodeAudioData:async data=>({path:data,duration:data.includes('vcsl')?49:25.5,sampleRate:1000,getChannelData:()=>new Float32Array(49000)}),
+    createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(node){return node},disconnect(){}}),
     createBufferSource(){
       const v={playbackRate:{},connect(node){return node},start(at,offset){nodes.push({at,offset,v})},stop(t){this.end=t}};
       return v;
@@ -59,6 +62,15 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       assert(Math.abs(s.cues[i][1]-expected)<.006);
       assert(Math.abs(at-expected+(i?.022:0))<1e-6);
       if(i)assert(Math.abs(s.nodes[i-1].v.end-at-.044)<1e-6);
+      if(horn===14&&bpm<=120){
+        const anchors=[46,48,50,52,54,58,60,62,64,66,70,72,74,76];
+        const slot=Math.floor(offset/3.5),concert=notes[indices[i]]-horn;
+        assert.equal(v.buffer.path,'audio/vcsl-tenor-vibrato.mp3');
+        assert(Math.abs(anchors[slot]-concert)<=2);
+        assert(Math.abs(v.playbackRate.value-2**((concert-anchors[slot])/12))<1e-6);
+        assert(v.loop&&v.loopStart>slot*3.5&&v.loopEnd<slot*3.5+3.3);
+        return;
+      }
       const anchor=2*Math.round(notes[indices[i]]/2);
       assert.equal(offset,(anchor-58)*.75+(i?.15:0));
       assert(v.loop&&v.loopEnd<=(anchor-58)*.75+1.4);
@@ -106,6 +118,7 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       tuning.a=a;
       const sample=await env.sampleFor(m);
       assert.equal(sample.buffer,original.buffer);
+      assert.equal(sample.buffer.path,'audio/mtg-'+horn+'-p.mp3');
       assert(Math.abs(sample.rate/original.rate-a/440)<1e-9);
       assert(Math.abs(tuning.offset-12*Math.log2(a/440))<1e-9);
     }
@@ -117,6 +130,14 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
     const old=await env.legacySample(70,horn);
     assert(old.buffer.path.startsWith('audio/'+horn+'-'));
   }
+  settings.controls.horn.value=14;
+  for(const [duration,style,bank] of [[.2,{},'mtg-14-p'],[1,{gate:.5},'mtg-14-p'],
+    [1,{strong:true},'mtg-14-f'],[1,{},'vcsl-tenor-vibrato']]){
+    const sample=await env.phraseSample(74,duration,style);
+    assert.equal(sample.buffer.path,'audio/'+bank+'.mp3');
+    assert(Math.abs(sample.rate-450/440)<1e-9);
+  }
+  assert(fs.readFileSync('sw.js','utf8').includes('audio/vcsl-tenor-vibrato.mp3'));
   const pending=setup(14,60,'up',[60],true);
   await flush();pending.env.halt();pending.load();await flush();
   assert.equal(pending.nodes.length,0);
