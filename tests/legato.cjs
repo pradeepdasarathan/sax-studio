@@ -62,7 +62,7 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       assert(Math.abs(s.cues[i][1]-expected)<.006);
       assert(Math.abs(at-expected+(i?.022:0))<1e-6);
       if(i)assert(Math.abs(s.nodes[i-1].v.end-at-.044)<1e-6);
-      if(horn===14&&bpm<=120){
+      if(horn===14){
         const anchors=[46,48,50,52,54,58,60,62,64,66,70,72,74,76];
         const slot=Math.floor(offset/3.5),concert=notes[indices[i]]-horn;
         assert.equal(v.buffer.path,'audio/vcsl-tenor-vibrato.mp3');
@@ -131,12 +131,25 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
     assert(old.buffer.path.startsWith('audio/'+horn+'-'));
   }
   settings.controls.horn.value=14;
-  for(const [duration,style,bank] of [[.2,{},'mtg-14-p'],[1,{gate:.5},'mtg-14-p'],
-    [1,{strong:true},'mtg-14-f'],[1,{},'vcsl-tenor-vibrato']]){
-    const sample=await env.phraseSample(74,duration,style);
-    assert.equal(sample.buffer.path,'audio/'+bank+'.mp3');
-    assert(Math.abs(sample.rate-450/440)<1e-9);
+  // Gnossienne No. 1 goes from a quiet written A4 to a forte A4 after
+  // a rest. Keep the pitch and player across dynamics and articulations.
+  const quiet=await env.phraseSample(69,{level:.417});
+  assert.equal(quiet.buffer.path,'audio/vcsl-tenor-vibrato.mp3');
+  for(const style of [{level:1.067,strong:true},{gate:.5},{gate:.91,strong:true},undefined]){
+    const sample=await env.phraseSample(69,style);
+    assert.equal(sample.buffer,quiet.buffer);
+    assert.equal(sample.start,quiet.start);
+    assert.equal(sample.rate,quiet.rate);
   }
+  for(const horn of [2,9,21]){
+    settings.controls.horn.value=horn;
+    assert.equal((await env.phraseSample(69,{strong:true})).buffer.path,'audio/mtg-'+horn+'-f.mp3');
+  }
+  const fallback=setup(14,60,'up',[69]);
+  await flush();
+  fallback.nodes[0].v.buffer.duration=10; // incomplete vibrato bank
+  for(const strong of [false,true])
+    assert.equal((await fallback.env.phraseSample(69,{strong})).buffer.path,'audio/mtg-14-p.mp3');
   assert(fs.readFileSync('sw.js','utf8').includes('audio/vcsl-tenor-vibrato.mp3'));
   const pending=setup(14,60,'up',[60],true);
   await flush();pending.env.halt();pending.load();await flush();
