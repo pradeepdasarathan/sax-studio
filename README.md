@@ -32,6 +32,14 @@ The player interprets slurs, staccato, tenuto, accents, sudden dynamics, crescen
 
 Reimport older scores to recover previously discarded notes and markings. Saved drafts remain readable. For a test, open OpenScore Lieder and search for Schubert 839. The vocal line starts in bar 3 at 44 BPM. Bar 6 ends with two groups of three evenly spaced notes. The MuseTrainer piano arrangement starts at 40 BPM and includes later tempo changes.
 
+### Returning to a score
+
+When Safari backgrounds Sax Studio or the audio clock stops, tap **Resume** in Melody to restart from the interrupted note. The next tap can reopen the playback connection without reopening the microphone. If another app still owns audio, pause that app and try again.
+
+The open sheet and playback settings have a temporary recovery copy in this tab’s session storage, when available. Reloading can restore the draft without starting playback. Discard removes that copy. Use **Save** for longer-term storage. Recovery does not store microphone recordings or the original file.
+
+Run `node tests/audio-recovery.mjs` against a local server on port 4173 at /sax-studio/ or pass the base URL as the first argument. The tests simulate browser interruptions. Also check physical devices by switching to another media tab during a phrase, then returning and tapping Resume.
+
 With Playwright, Chrome and WebKit installed, run `node tests/musicxml.mjs` for browser import and round-trip checks.
 
 ## Reading while playing

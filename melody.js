@@ -510,15 +510,18 @@ const Melody=(()=>{
       <div class="hm-tiles" style="padding-left:${margin*100/width}%">${tiles}</div></div></div>`;
   }
 
+  const tabKey='sax-studio-score-tab-v1';
   function saved(){
-    const list=JSON.parse(localStorage.getItem(storage)||'[]');
-    return list.filter(s=>s && typeof s.name==='string' &&
+    return JSON.parse(localStorage.getItem(storage)||'[]').filter(validScore);
+  }
+  function validScore(s){
+    return s && typeof s.name==='string' &&
       (s.meter===undefined||typeof s.meter==='string'&&/^(?:[1-9]|1[0-2])\/(?:2|4|8)$/.test(s.meter)) && Number.isFinite(s.bpm) &&
       (!s.layout||Array.isArray(s.layout)&&s.layout.every(b=>b&&/^(?:[1-9]|1[0-2])\/(?:2|4|8)$/.test(b.meter)&&Number.isFinite(b.n)&&b.n>=1/5040&&b.n>0)) &&
       (!s.directions||Array.isArray(s.directions)&&s.directions.every(d=>d&&Number.isFinite(d.at)&&(!d.symbol||/^(?:p{1,4}|f{1,4}|mf|mp)$/.test(d.symbol)))) &&
       s.bpm>=10&&s.bpm<=360&&Array.isArray(s.events)&&s.events.length>0&&s.events.length<=5000&&
       s.events.every(e=>e && (e.m===null||Number.isInteger(e.m)&&e.m>=20&&e.m<=112) &&
-        Number.isFinite(e.n)&&e.n>=1/5040&&e.n>0&&e.n<=4000) && s.events.reduce((t,e)=>t+e.n,0)<20000);
+        Number.isFinite(e.n)&&e.n>=1/5040&&e.n>0&&e.n<=4000) && s.events.reduce((t,e)=>t+e.n,0)<20000;
   }
 
   function open(root){
@@ -527,7 +530,35 @@ const Melody=(()=>{
     let notice='', failed=false, choices=[], choice=0, undo=null;
     const get=id=>root.querySelector('#hm'+id);
     const say=text=>{notice=text;if(get('Notice'))get('Notice').textContent=text};
-    let importer,details=false;
+    let importer,details=false,resumeAt=null,position=0,restored=false;
+    // Session recovery is independent of the user's Saved library. Only keep
+    // sheet data and playback options, never microphone input or the source file.
+    function checkpoint(active=true){
+      try{
+        if(!draft?.sheet){sessionStorage.removeItem(tabKey);return}
+        sessionStorage.setItem(tabKey,JSON.stringify({draft,active,page,first,last,loop,speed,details,resumeAt,horn:horn()}));
+      }catch{
+        try{sessionStorage.removeItem(tabKey)}catch{}
+      }
+    }
+    if(!draft){
+      try{
+        const state=JSON.parse(sessionStorage.getItem(tabKey));
+        if(state?.draft?.sheet&&validScore(state.draft)){
+          draft=state.draft;
+          if([1,.75,.5].includes(state.speed))speed=state.speed;
+          if(Number.isInteger(state.page)&&state.page>=0)page=state.page;
+          if(Number.isInteger(state.first)&&Number.isInteger(state.last)&&state.first>0&&state.last>=state.first){
+            first=state.first;last=state.last;loop=!!state.loop;
+          }
+          if(Number.isInteger(state.resumeAt)&&state.resumeAt>=0)resumeAt=state.resumeAt;
+          details=!!state.details;
+          restored=!!state.active;
+          if(restored&&[2,9,14,21].includes(state.horn))$('horn').value=state.horn;
+          notice='Score restored in this tab.';
+        }
+      }catch{}
+    }
     function closeImport(){
       importer?.cancel();importer=null;
       get('Picker')?.remove();
@@ -556,7 +587,7 @@ const Melody=(()=>{
     function load(events,bpm,name='',id=null,meter='4/4',sheet=false,meta={}){
       const {layout,directions,free}=meta;
       draft={events,bpm,name,id,meter,sheet,layout,directions,free,hold:meta.hold};
-      details=false;
+      details=false;resumeAt=null;
       choice=0;undo=null;
       selected=-1; page=0; speed=1; loop=false; first=1;last=Infinity;
       notice='';failed=false;
@@ -577,7 +608,11 @@ const Melody=(()=>{
         remove.onclick=()=>{
           if(!confirm('Remove “'+s.name+'” from this device?'))return;
           list.splice(i,1);
-          try{localStorage.setItem(storage,JSON.stringify(list));library(box,show)}
+          try{
+            localStorage.setItem(storage,JSON.stringify(list));
+            if(draft?.id===s.id){draft.id=null;checkpoint(false)}
+            library(box,show);
+          }
           catch{remove.textContent='Remove failed'}
         };
         row.append(pick,remove);box.append(row);
@@ -590,6 +625,7 @@ const Melody=(()=>{
         localStorage.setItem(storage,JSON.stringify([draft,...saved().filter(s=>s.id!==draft.id)]));
         get('Name').value=draft.name;
         if(get('Title'))get('Title').textContent=draft.name;
+        checkpoint();
         say('Saved on this device. Open Saved to play it again.');
       }catch{say('Could not save locally. Export the sheet to keep it.')}
     }
@@ -675,7 +711,16 @@ const Melody=(()=>{
     function stop(){
       closeImport();halt();
       if(recording)finish();
-      if(playing){playing=false;selected=-1;render()}
+      if(playing){playing=false;selected=-1;resumeAt=null;render()}
+      checkpoint(false);
+    }
+    function suspend(){
+      halt();
+      if(recording)finish();
+      if(playing){
+        resumeAt=position;
+        playing=false;selected=-1;render();
+      }else checkpoint();
     }
     function play(){
       halt();
@@ -683,21 +728,28 @@ const Melody=(()=>{
       let sequence;
       try{sequence=performanceNotes(bars,draft,loop?first:1,loop?last:bars.length,speed,!loop)}
       catch(e){playing=false;say(e.message);return}
-      page=Math.floor(sequence[0].bar/4);
+      position=resumeAt!=null&&resumeAt<sequence.length?resumeAt:0;
+      // Replay the current note from its attack, including any grace group.
+      while(position>0&&sequence[position-1].i===sequence[position].i)position--;
+      resumeAt=null;
+      page=Math.floor(sequence[position].bar/4);
       render();
-      function run(){
-        playPhrase(sequence.map(e=>e.m),i=>sequence[i].seconds,i=>{
-          const e=sequence[i];
+      function run(start){
+        const part=start?sequence.slice(start):sequence;
+        playPhrase(part.map(e=>e.m),i=>part[i].seconds,i=>{
+          position=start+i;
+          const e=part[i];
           selected=e.i;
           const next=Math.floor(e.bar/4);
           if(next!==page){page=next;drawBars()}
           mark();
         },ok=>{
-          if(ok!==false&&loop&&playing){run();return}
+          if(ok!==false&&loop&&playing){position=0;run(0);return}
+          if(ok===false)resumeAt=position;
           playing=false;selected=-1;render();
-        },sequence.map(e=>e.style));
+        },part.map(e=>e.style));
       }
-      run();
+      run(position);
     }
     function mark(){
       root.querySelectorAll('[data-i]').forEach(el=>el.classList.toggle('hm-on',Number(el.dataset.i)===selected));
@@ -779,6 +831,7 @@ const Melody=(()=>{
       if(undo && !playing)get('Notice').insertAdjacentHTML('beforeend',`<button data-hm="undo">Undo ${undo.label}</button>`);
       root.querySelectorAll('.hm-setup button').forEach(b=>b.disabled=playing);
       if(!draft){
+        checkpoint();
         get('Editor').insertAdjacentHTML('beforeend',`<div class="hm-card hm-build">
           <div><div class="hm-kicker">Sheet music</div><h3>Build a melody</h3>
           <p>Open a score from Files, browse online or begin with a single note.</p></div>
@@ -795,6 +848,7 @@ const Melody=(()=>{
       key=choices[choice];
       page=Math.min(page,Math.floor((bars.length-1)/4));
       last=Math.max(1,Math.min(last,bars.length));first=Math.min(first,last);
+      if(!playing)checkpoint();
       const disabled=playing?'disabled':'';
       const barOptions=value=>bars.map((_,i)=>`<option ${value===i+1?'selected':''}>${i+1}</option>`).join('');
       const lyrics=events.some(e=>e.lyrics?.length),chords=draft.directions?.some(d=>d.harmony);
@@ -804,7 +858,7 @@ const Melody=(()=>{
       const hint=written.folded?'Some notes moved by octaves to fit your sax.':written.shift?'Shifted '+Math.abs(written.shift/12)+' octave(s) '+(written.shift>0?'up':'down')+' to fit your sax.':'';
       get('Editor').insertAdjacentHTML('beforeend',`<div class="hm-card">
         <div class="hm-tools"><div><h3>Written melody</h3><p>${events.filter(e=>e.m!==null).length} notes · ${meterLabel(draft)} · ${bpm} BPM · ${intro}Tap a note to hear or edit it. ${hint}</p></div>
-        <div class="hm-line"><button class="hm-main" data-hm="play" aria-pressed="${playing}">${playing?'■ Stop':'▶ Play'}</button>
+        <div class="hm-line"><button class="hm-main" data-hm="play" aria-pressed="${playing}">${playing?'■ Stop':resumeAt!==null?'▶ Resume':'▶ Play'}</button>
         <select id="hmSpeed" aria-label="Playback speed" ${disabled}>${[1,.75,.5].map(v=>`<option value="${v}" ${v===speed?'selected':''}>${v*100}%</option>`).join('')}</select>
         <button data-hm="loop" aria-pressed="${loop}" ${disabled}>Loop</button>
         ${extra?`<button data-hm="details" aria-pressed="${details}">${extra}</button>`:''}
@@ -819,6 +873,7 @@ const Melody=(()=>{
         <button data-hm="import" ${disabled}>Import MusicXML</button><button data-hm="browse" ${disabled}>Browse scores</button></div>
         <p>${draft.sheet?'':'Draft rhythm rounds to half beats. '} Save keeps notes and timing on this device. No voice recording is saved.</p></div>`);
       get('Name').value=draft.name;
+      get('Name').onchange=()=>checkpoint();
       get('Name').oninput=e=>{
         draft.name=e.target.value;
         if(get('Title'))get('Title').textContent=draft.name||'New melody';
@@ -859,7 +914,7 @@ const Melody=(()=>{
       }
     }
     function edit(){
-      choice=0;undo=null;notice='';
+      resumeAt=null;choice=0;undo=null;notice='';
       render();
       page=Math.floor(bars.findIndex(b=>b.some(e=>e.i===selected))/4);
       drawBars();
@@ -878,10 +933,10 @@ const Melody=(()=>{
           edit();break;
         }
         case 'hmLength':retime(onset(selected),draft.events[selected].n,value);draft.events[selected].n=value;delete draft.events[selected].ratio;delete draft.events[selected].pieces;edit();break;
-        case 'hmSpeed':speed=value;break;
-        case 'hmHold':draft.hold=value;break;
-        case 'hmFirst':first=value;last=Math.max(last,value);render();break;
-        case 'hmLast':last=value;first=Math.min(first,value);render();break;
+        case 'hmSpeed':speed=value;checkpoint();break;
+        case 'hmHold':draft.hold=value;checkpoint();break;
+        case 'hmFirst':resumeAt=null;first=value;last=Math.max(last,value);render();break;
+        case 'hmLast':resumeAt=null;last=value;first=Math.min(first,value);render();break;
       }
     };
     root.onclick=e=>{
@@ -923,7 +978,7 @@ const Melody=(()=>{
           if(b.dataset.hm==='before')trim(onset(selected),onset(draft.events.length));
           else trim(0,onset(selected+1));
           draft.events=b.dataset.hm==='before'?draft.events.slice(selected):draft.events.slice(0,selected+1);
-          selected=-1;choice=page=0;loop=false;first=1;last=Infinity;
+          resumeAt=null;selected=-1;choice=page=0;loop=false;first=1;last=Infinity;
           notice='Melody trimmed. The selection plays straight through. ';render();break;
         }
         case 'choose':choice=+b.dataset.option;render();break;
@@ -935,7 +990,7 @@ const Melody=(()=>{
           render();break;
         case 'play':if(playing)stop();else play();break;
         case 'details':details=!details;render();break;
-        case 'loop':loop=!loop;render();break;
+        case 'loop':resumeAt=null;loop=!loop;render();break;
         case 'prev':case 'next':page+=b.id==='hmNext'?1:-1;selected=-1;drawBars();editor();break;
         case 'done':selected=-1;editor();mark();break;
         case 'insert':retime(onset(selected+1),0,2);draft.events.splice(selected+1,0,{m:draft.events[selected].m,n:2});selected++;edit();break;
@@ -951,7 +1006,7 @@ const Melody=(()=>{
           navigateToTab('Scales');$('root').value=key.root;$('scale').value=key.type;regenerate();break;
       }
     };
-    return {render,stop,library};
+    return {render,stop,suspend,restored,library};
   }
   return {open,capture,transcribe,transpose,suggestion,matches,measures,xml,performance:performanceNotes};
 })();

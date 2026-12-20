@@ -448,7 +448,7 @@ const SongKey = (() => {
         $('skForm').hidden=true;
       }else message('Could not save. Check available browser storage.');
     };
-    current={stop,choose,transpose(){
+    current={stop,choose,suspend(){if(page==='melody')melody.suspend();else stop()},transpose(){
       if(page==='melody'){melody.stop();melody.render();return}
       if(mode==='mic')stop();
       else stopScale();
@@ -456,8 +456,8 @@ const SongKey = (() => {
       if(page==='saved')library();
       render();
     }};
-    switchPage('listen');
+    switchPage(melody.restored?'melody':'listen');
     windows();render();say(liveHelp);
   }
-  return {open,pitchWheel:()=>wheel(true),transposed,relative,close(){current?.stop();current=null},suspend(){current?.stop()},transpose(){current?.transpose()},pick(root,minor){current.choose(root,minor)}};
+  return {open,pitchWheel:()=>wheel(true),transposed,relative,close(){current?.stop();current=null},suspend(){current?.suspend()},transpose(){current?.transpose()},pick(root,minor){current.choose(root,minor)}};
 })();

@@ -659,9 +659,40 @@ const sampleOffsets={
 };
 let voices=[],audioGeneration=0,phraseBus=null;
 function audioError(e){$('error').textContent='Audio unavailable: '+e.message}
+// A tab or route change can leave a running-looking context with a dead clock.
+// Rebuild on the next user gesture. Never close an active microphone graph.
+let staleOutput,startingOutput;
+function interruptedAudio(){
+  return new Error('Audio paused. Pause other media, then tap Play again.');
+}
 function resumeAudio(){
-  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
-  return ctx.resume();
+  if(ctx&&startingOutput?.context===ctx&&ctx!==staleOutput)return startingOutput.ready;
+  const usingMic=typeof Listening!=='undefined'&&Listening.active;
+  if(!ctx||(!usingMic&&(ctx===staleOutput||['closed','suspended','interrupted'].includes(ctx.state)))){
+    const old=ctx;
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    staleOutput=null;
+    if(old&&old.state!=='closed')old.close().catch(()=>{});
+  }
+  const context=ctx;
+  if($('error')?.textContent?.startsWith('Audio unavailable:'))$('error').textContent='';
+  const resume=context.resume();
+  if(!context.state)return resume;
+  // Safari can leave resume() pending while another app owns the route.
+  let timeout;
+  const ready=Promise.race([resume,new Promise((_,reject)=>{
+    timeout=setTimeout(()=>reject(interruptedAudio()),2000);
+  })]).then(()=>{
+    if(context.state!=='running')throw interruptedAudio();
+  }).catch(error=>{
+    if(context===ctx)staleOutput=context;
+    throw error;
+  }).finally(()=>{
+    clearTimeout(timeout);
+    if(startingOutput?.context===context)startingOutput=null;
+  });
+  startingOutput={context,ready};
+  return ready;
 }
 function decoded(url){
   if(!samples.has(url)){
@@ -873,6 +904,8 @@ async function playPhrase(notes,seconds,onNote,done,styles=[]){
     const ready=resumeAudio();
     const [tones]=await Promise.all([Promise.all(notes.map((m,i)=>m===null?null:phraseSample(m,styles[i]))),ready]);
     if(generation!==audioGeneration)return;
+    const context=ctx;
+    let lastTime=context.currentTime,stalledAt;
     const bus=phraseBus=ctx.createGain();
     bus.connect(ctx.destination);
     const input=phraseInput(bus);
@@ -883,7 +916,15 @@ async function playPhrase(notes,seconds,onNote,done,styles=[]){
     function tick(){
       if(generation!==audioGeneration)return;
       try{
-        const now=ctx.currentTime;
+        const now=context.currentTime;
+        if(now!==lastTime)stalledAt=undefined;
+        else stalledAt??=Date.now();
+        lastTime=now;
+        const stalled=stalledAt!=null&&Date.now()-stalledAt>900;
+        if(ctx!==context||(context.state&&context.state!=='running')||stalled){
+          if(ctx===context)staleOutput=context;
+          return fail(interruptedAudio());
+        }
         while(next<tones.length && at-now<.22){
           const beat=seconds(next);
           at=Math.max(at,now+.025);
@@ -1158,8 +1199,14 @@ function openRoute(){
 }
 openRoute();
 window.addEventListener('hashchange',openRoute);
-window.addEventListener('pagehide',()=>{if(tab==='Tuner')Tuner.suspend();if(tab==='Key Finder')SongKey.suspend()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tab==='Tuner')Tuner.suspend();if(tab==='Key Finder')SongKey.suspend()}});
+function pauseForBackground(){
+  if(tab==='Tuner')Tuner.suspend();
+  if(tab==='Key Finder')SongKey.suspend();
+  halt();
+  staleOutput=ctx;
+}
+window.addEventListener('pagehide',pauseForBackground);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseForBackground()});
 
 if('serviceWorker' in navigator&&window.isSecureContext&&['http:','https:'].includes(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 // Keep the display awake only while this page is visible. The system may

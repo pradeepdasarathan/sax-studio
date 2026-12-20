@@ -110,9 +110,9 @@ const Listening = (() => {
   }
 
   let generation = 0, source, stream, frame, silentOutput;
-  let tracking;
+  let tracking,opening=false;
   function stop() {
-    generation++;
+    generation++;opening=false;
     tracking?.disconnect();
     tracking = null;
     cancelAnimationFrame(frame);
@@ -125,6 +125,7 @@ const Listening = (() => {
   async function start(ready, update, failed, {spectrum = false, meter, session, beforeListen} = {}) {
     stop();
     const token = generation;
+    opening=true;
     const fail = message => {
       if (token !== generation) return;
       stop();
@@ -206,7 +207,9 @@ const Listening = (() => {
     } catch (err) {
       fail(err.name === 'NotAllowedError' ? 'Microphone access is off. Allow it in your browser settings and try again.' :
         'Microphone unavailable. Check your input device and try again.');
+    }finally{
+      if(token===generation)opening=false;
     }
   }
-  return {start, stop, detector, levelMeter};
+  return {start, stop, detector, levelMeter,get active(){return opening||!!stream}};
 })();
