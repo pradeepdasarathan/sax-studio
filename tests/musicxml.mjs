@@ -71,6 +71,41 @@ for(const engine of [chromium,webkit]){
       assert.equal(result.bpm,96);
       assert.deepEqual(result.events,[{m:60,n:2},{m:null,n:1},{m:63,n:5},{m:65,n:4}],'round trip '+offset);
     }
+    const expression=await page.evaluate(async()=>{
+      const decode=async src=>(await MusicXML.open(new TextEncoder().encode(src),'test.xml')).select(0);
+      const note=(step,n,marks='')=>`<note><pitch><step>${step}</step><octave>4</octave></pitch>
+        <duration>${n}</duration><notations>${marks}</notations></note>`;
+      const src=`<score-partwise><part-list><score-part id="P1"><part-name>Solo</part-name></score-part></part-list>
+      <part id="P1"><measure number="1"><attributes><divisions>8</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+      <direction><direction-type><dynamics><p/></dynamics></direction-type><sound dynamics="50"/></direction>
+      <direction><direction-type><wedge type="crescendo"/></direction-type></direction>
+      ${note('C',2,'<articulations><staccato/></articulations>')}
+      ${note('D',1,'<slur type="start"/>')}${note('E',1)}${note('F',28)}
+      </measure><measure number="2"><attributes><time><beats>5</beats><beat-type>4</beat-type></time></attributes>
+      <direction><direction-type><wedge type="stop"/></direction-type></direction>
+      <direction><direction-type><dynamics><f/></dynamics></direction-type></direction>
+      <note><grace slash="yes"/><pitch><step>G</step><octave>4</octave></pitch></note>
+      ${note('A',8,'<slur type="stop"/><articulations><accent/></articulations>')}${note('B',32)}
+      </measure></part></score-partwise>`;
+      const track=await decode(src),written=Melody.transpose(track.events,14);
+      const bars=Melody.measures(track.events,written.notes,track.meter,track);
+      const back=await decode(Melody.xml(bars,track.bpm,14,track.meter));
+      const seq=Melody.performance(bars,track);
+      const loop=Melody.performance(bars,track,2,2,.5);
+      return {track,back,seq,loop};
+    });
+    const {track,back,seq,loop}=expression;
+    assert.deepEqual(back.layout,track.layout);
+    assert.deepEqual(back.events,track.events);
+    assert.deepEqual(back.directions,track.directions);
+    assert.equal(track.meterLabel,'Mixed meter');
+    assert.deepEqual(seq.map(e=>e.m),[74,76,78,79,81,83,85]);
+    assert.equal(seq[0].style.gate,.5);
+    assert.equal(seq[1].join,true);
+    assert(seq[3].style.endLevel>seq[3].style.level);
+    assert(loop[1].style.strong);
+    assert.equal(loop[1].join,false);
+    assert(Math.abs(loop.reduce((n,e)=>n+e.seconds,0)-7.5)<1e-6);
     assert.deepEqual(errors,[]);
     console.log(engine.name(),'passed MusicXML import, voices, ties, written pitch override, malformed files and all four sax round trips');
   }finally{await browser.close()}

@@ -13,7 +13,7 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
   const ctx={
     currentTime:0,
     resume:async()=>{},
-    decodeAudioData:async data=>data,
+    decodeAudioData:async data=>({path:data,duration:25.5,sampleRate:1000,getChannelData:()=>new Float32Array(25500)}),
     createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}}),
     createBufferSource(){
       const v={playbackRate:{},connect(node){return node},start(at,offset){nodes.push({at,offset,v})},stop(t){this.end=t}};
@@ -59,13 +59,11 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       assert(Math.abs(s.cues[i][1]-expected)<.006);
       assert(Math.abs(at-expected+(i?.022:0))<1e-6);
       if(i)assert(Math.abs(s.nodes[i-1].v.end-at-.044)<1e-6);
-      assert.equal(offset,i?.15:0);
-      const pitch=notes[indices[i]]-horn;
-      const base=horn===9 && pitch>=80 ? 78 : Math.round(pitch/3)*3;
-      assert.equal(v.buffer,'audio/'+horn+'-'+base+'.mp3');
-      const {first,cents}=s.offsets[horn];
-      const measured=base+cents[(base-first)/3]/100;
-      assert(Math.abs(12*Math.log2(v.playbackRate.value)+measured-pitch)<1e-6);
+      const anchor=2*Math.round(notes[indices[i]]/2);
+      assert.equal(offset,(anchor-58)*.75+(i?.15:0));
+      assert(v.loop&&v.loopEnd<=(anchor-58)*.75+1.4);
+      assert.equal(v.buffer.path,'audio/mtg-'+horn+'-p.mp3');
+      assert(Math.abs(v.playbackRate.value-2**((notes[indices[i]]-anchor)/12))<1e-6);
     });
     assert(Math.abs(s.nodes.at(-1).v.end-(.035+indices.length*60/bpm))<1e-6);
   }
@@ -93,7 +91,7 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
   assert.equal(tuning.a,440);
   assert.equal(offsets[14].cents[3],3.46);
   assert.equal(offsets[21].cents[0],22.89);
-  const files=fs.readdirSync('audio').filter(f=>f.endsWith('.mp3'));
+  const files=fs.readdirSync('audio').filter(f=>/^\d+.*\.mp3$/.test(f));
   assert.equal(files.length,46);
   for(const file of files){
     const [h,base]=file.slice(0,-4).split('-').map(Number);
@@ -111,6 +109,13 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
       assert(Math.abs(sample.rate/original.rate-a/440)<1e-9);
       assert(Math.abs(tuning.offset-12*Math.log2(a/440))<1e-9);
     }
+  }
+  for(const horn of [2,9,14,21]){
+    settings.controls.horn.value=horn;
+    const strong=await env.sampleFor(70,true);
+    assert.equal(strong.buffer.path,'audio/mtg-'+horn+'-f.mp3');
+    const old=await env.legacySample(70,horn);
+    assert(old.buffer.path.startsWith('audio/'+horn+'-'));
   }
   const pending=setup(14,60,'up',[60],true);
   await flush();pending.env.halt();pending.load();await flush();
