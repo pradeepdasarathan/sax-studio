@@ -23,3 +23,17 @@ link to the license and indicate further changes when sharing them.
 
 The separate numeric MP3 files and TimGM6mb SoundFont retain their
 original notices in NOTICE.txt and LICENSE.txt.
+
+Versilian Community Sample Library · Tenor Saxophone Vibrato
+File vcsl-tenor-vibrato.mp3
+
+Recorded samples by Versilian Studios / VCSL contributors.
+https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Aerophones/Reed%20Aerophones/Tenor%20Saxophone/Vibrato
+Creative Commons CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Sax Studio uses 14 BrettTenor_Vib_Main recordings (A#1 through E4
+in the source filenames). Each is mixed to mono, trimmed, centered
+on its average pitch without removing the player's vibrato, level
+matched and faded. The clips are packed in concert pitch order as
+3.5 second slots in a 48 kHz MP3 for offline phrase playback.
