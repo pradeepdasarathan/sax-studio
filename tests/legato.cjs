@@ -8,22 +8,30 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
   let timer,decode,playing=false;
-  const nodes=[], cues=[], fetched=new Set();
+  const nodes=[], cues=[], fetched=new Set(), rooms=[], convolvers=[];
   const controls={horn:{value:horn},bpm:{value:bpm},direction:{value:direction},error:{}};
   const ctx={
-    currentTime:0,sampleRate:1000,
-    createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
-    createConvolver:()=>({connect(node){return node}}),
+    currentTime:0,sampleRate:1000,destination:{},
+    createBuffer(channels,n){
+      const data=Array.from({length:channels},()=>new Float32Array(n));
+      rooms.push(data);
+      return {getChannelData:i=>data[i]};
+    },
+    createConvolver(){
+      const room={connect(node){return node}};
+      convolvers.push(room);
+      return room;
+    },
     createBiquadFilter:()=>({frequency:{},connect(node){return node}}),
     resume:async()=>{},
     decodeAudioData:async data=>({path:data,duration:data.includes('vcsl')?49:25.5,sampleRate:1000,getChannelData:()=>new Float32Array(49000)}),
-    createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(node){return node},disconnect(){}}),
+    createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},outputs:[],connect(node){this.outputs.push(node);return node}}),
     createBufferSource(){
-      const v={playbackRate:{},connect(node){return node},start(at,offset){nodes.push({at,offset,v})},stop(t){this.end=t}};
+      const v={playbackRate:{},connect(node){this.level=node;return node},start(at,offset){nodes.push({at,offset,v})},stop(t){this.end=t}};
       return v;
     }
   };
-  const env={seq,ctx,range,idx:0,timer:null,$:id=>controls[id],
+  const env={seq,ctx,range,tab:'Scales',idx:0,timer:null,$:id=>controls[id],
     render:()=>cues.push([env.idx,ctx.currentTime]),scalePlaying:v=>playing=v,
     setTimeout(fn,ms){timer={fn,ms};return 1},clearTimeout(){timer=null},
     async fetch(url){
@@ -42,9 +50,39 @@ function setup(horn,bpm,direction,seq,delay=false,rhythm=null){
     ctx.currentTime+=ms/1000;
     timer=null;fn();
   }
-  return {env,cues,nodes,ctx,controls,tick,offsets,tuning,done:()=>!timer&&!playing,load:()=>decode('audio')};
+  return {env,cues,nodes,ctx,controls,tick,offsets,tuning,rooms,convolvers,done:()=>!timer&&!playing,load:()=>decode('audio')};
 }
 (async()=>{
+  // At this simulated sample rate each frame is one millisecond.
+  const phrase=setup(14,60,'up',[69]);
+  await flush();
+  const [left,right]=phrase.rooms[0];
+  assert.notDeepEqual(left,right);
+  for(const channel of [left,right]){
+    assert.equal(channel.findIndex(v=>v!==0),21);
+    assert(Math.abs(Math.hypot(...channel)-.19)<1e-6);
+    assert(Math.hypot(...channel.slice(600))<.003);
+  }
+  while(!phrase.done())phrase.tick();
+  assert(Math.abs(phrase.ctx.currentTime-1.035)<.006);
+  const input=phrase.nodes[0].v.level.outputs[0];
+  assert(input.outputs.includes(phrase.convolvers[0]));
+  assert.equal((await phrase.env.sound(69)).level.outputs[0],input);
+  assert.equal(phrase.convolvers.length,1);
+  phrase.env.halt();
+  for(const tab of ['Fingerings','Scales','Range','Key Finder','Practice','Tuner']){
+    phrase.env.tab=tab;
+    const count=phrase.convolvers.length;
+    const source=await phrase.env.sound(69);
+    if(tab==='Tuner'){
+      assert.equal(source.level.outputs[0],phrase.ctx.destination);
+      assert.equal(phrase.convolvers.length,count);
+    }else{
+      assert(source.level.outputs[0].outputs.includes(phrase.convolvers[count]));
+    }
+    phrase.env.halt();
+  }
+  assert.equal(phrase.rooms.length,1);
   for(const horn of [2,9,14,21])for(const bpm of [30,60,240])for(const dir of ['up','down','both']){
     const notes=range(58,90),s=setup(horn,bpm,dir,notes);
     await flush();
