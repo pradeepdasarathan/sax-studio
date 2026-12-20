@@ -1,7 +1,7 @@
 // Bump the release whenever a shell file or a sample changes.
-const CACHE='sax-studio-v3.8-expressive-1';
+const CACHE='sax-studio-v3.8-vibrato-1';
 const SHELL=['./','./index.html','./practice.js','./practice.css','./tracking.js','./dashboard.js','./tracking.css','./listening.js','./song-key.js','./musicxml.js','./melody.js','./melody.css','./song-analysis.js','./song-key.css','./tuner.js','./tuner.css','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
-const AUDIO=['./audio/MTG-NOTICE.txt'];
+const AUDIO=['./audio/MTG-NOTICE.txt','./audio/vcsl-tenor-vibrato.mp3'];
 for(const [horn,lo,hi] of [[14,45,75],[2,57,87],[9,48,81],[21,36,69]]) {
   AUDIO.push('./audio/mtg-'+horn+'-p.mp3','./audio/mtg-'+horn+'-f.mp3');
   for(let m=lo;m<=hi;m+=3) AUDIO.push('./audio/'+horn+'-'+m+'.mp3');

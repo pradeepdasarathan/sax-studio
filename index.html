@@ -453,7 +453,7 @@ main #editScale[aria-expanded=true],main #studio [data-do=staff][aria-expanded=t
   </section>
 </div>
 <div id="controls"></div><section id="visual"><h2 id="detailTitle" hidden>Fingering detail <button id="backToScale">↑ Full scale</button></h2><div class="row" id="notes"></div><div id="selectedHeader"><h2>Selected note</h2><span id="stepNumber"></span></div>
-<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend">● Pressed · ○ Open · ◌ Rear key<br>Facing the horn — left-hand auxiliary keys on the right.</p><div class="row" id="transport"><button id="prev">← Previous</button><button id="next">Next →</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div></section><div id="extra"></div><p id="error" role="alert"></p><small>Independent practice tool. Standard written B♭3–F♯6 fingerings; high F♯ optional; altissimo excluded. Sax audio from <a href="audio/MTG-NOTICE.txt">MTG Solo Sax</a> and TimGM6mb. Beat uses clicks.</small><noscript>JavaScript is required. Open in Safari via GitHub Pages.</noscript></main><div role="status" id="wakeStatus"></div><div id="trackingStatus" role="status"></div><span id="trackingHelp" hidden>Save microphone sessions of 15 seconds or more in Dashboard. No audio is saved.</span><script src="tracking.js"></script><script src="dashboard.js"></script><script src="listening.js"></script><script src="tuner.js"></script><script src="song-analysis.js"></script><script src="musicxml.js"></script><script src="melody.js"></script><script src="song-key.js"></script><script src="practice.js"></script><script>
+<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend">● Pressed · ○ Open · ◌ Rear key<br>Facing the horn — left-hand auxiliary keys on the right.</p><div class="row" id="transport"><button id="prev">← Previous</button><button id="next">Next →</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div></section><div id="extra"></div><p id="error" role="alert"></p><small>Independent practice tool. Standard written B♭3–F♯6 fingerings; high F♯ optional; altissimo excluded. Sax audio from <a href="audio/MTG-NOTICE.txt">MTG, Versilian and TimGM6mb</a>. Beat uses clicks.</small><noscript>JavaScript is required. Open in Safari via GitHub Pages.</noscript></main><div role="status" id="wakeStatus"></div><div id="trackingStatus" role="status"></div><span id="trackingHelp" hidden>Save microphone sessions of 15 seconds or more in Dashboard. No audio is saved.</span><script src="tracking.js"></script><script src="dashboard.js"></script><script src="listening.js"></script><script src="tuner.js"></script><script src="song-analysis.js"></script><script src="musicxml.js"></script><script src="melody.js"></script><script src="song-key.js"></script><script src="practice.js"></script><script>
 'use strict';const $=id=>document.getElementById(id), N=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'], natural=[0,2,4,5,7,9,11],letters='CDEFGAB',patterns={Major:[0,2,4,5,7,9,11], 'Natural minor':[0,2,3,5,7,8,10], 'Harmonic minor':[0,2,3,5,7,8,11], 'Melodic minor (ascending)':[0,2,3,5,7,9,11], 'Major pentatonic':[0,2,4,7,9], 'Minor pentatonic':[0,3,5,7,10],Blues:[0,3,5,6,7,10],Dorian:[0,2,3,5,7,9,10],Mixolydian:[0,2,4,5,7,9,10],Chromatic:[0,1,2,3,4,5,6,7,8,9,10,11]};const pitch=m=>N[(m%12+12)%12]+(Math.floor(m/12)-1), range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i), opts=(a,fn=x=>x)=>a.map(x=>`<option value="${x}">${fn(x)}</option>`).join(''), noteOpts=()=>opts(range(58,90),pitch);let tab='Fingerings',seq=[60],idx=0,timer=null,ctx,alternate=false;const base=[['B','A','G','F','E','D','C'],['B','A','G','F','E','D','C','Cs'],['B','A','G','F','E','D'],['B','A','G','F','E','D','Eb'],['B','A','G','F','E'],['B','A','G','F'],['B','A','G','E'],['B','A','G'],['B','A','G','Gs'],['B','A'],['B','bis'],['B']];function fing(m,useSide=alternate){let p=m%12;if(m===58)return [...base[0],'Bb'];if(m===59)return [...base[0],'lowB'];if(m===72||m===84)return [...(m===84?['oct']:[]),'A'];if(m===73||m===85)return m===85?['oct']:[];if(m===90)return ['oct','pD','pEb','pF','sideE','highFs'];if(m>=86)return ['oct','pD',...(m>=87?['pEb']:[]),...(m>=88?['sideE']:[]),...(m>=89?['pF']:[])];if(p===10&&useSide)return ['B','A','sideBb',...(m>=74?['oct']:[])];return [...base[p],...(m>=74?['oct']:[])];}
 const defs=[['oct',42,66,'Octave key','Left thumb','Rear lever beside the thumb rest.'],['pEb',159,20,'Palm E♭','Left palm','Add to palm D for high E♭.'],['pD',180,57,'Palm D','Left palm','Used with octave lever for high D.'],['pF',159,94,'Palm F','Left palm','Used in high F fingering.'],['front',110,25,'Front F','Left index','Auxiliary high-note touchpiece above B.'],['B',110,65,'B pearl','Left index','First main pearl; alone gives B.'],['bis',110,92,'Bis B♭','Left index','Roll onto this and B together for B♭.'],['A',110,119,'A pearl','Left middle','With B gives A; alone gives middle C.'],['G',110,161,'G pearl','Left ring','With B and A gives G.'],['Gs',150,190,'G♯','Left pinky','Adds G♯ to the three upper pearls.'],['lowB',150,212,'Low B','Left pinky','Bell key for low B.'],['Bb',168,219,'Low B♭','Left pinky','Bell key for the lowest standard note.'],['Cs',180,192,'Low C♯','Left pinky','Hold low C with the right pinky and add this outer key for low C♯.'],['sideE',48,190,'Side E','Right index / knuckle','Use with the palm keys for high E, F and keyed F♯.'],['sideC',48,213,'Side C','Right index','With B gives alternate C.'],['sideBb',48,236,'Side B♭','Right index','With B and A gives alternate B♭.'],['highFs',70,262,'High F♯','Right hand','Optional key on some instruments.'],['F',110,228,'F pearl','Right index','Upper three plus this gives F.'],['E',110,270,'E pearl','Right middle','Add to F for E; without F gives fork F♯.'],['D',110,312,'D pearl','Right ring','All six main pearls give D.'],['Eb',70,350,'Low E♭','Right pinky','Upper right-pinky touchpiece.'],['C',70,375,'Low C','Right pinky','Lower right-pinky touchpiece.']];
 function diagram(f){const shapes={front:'<path d="M89 42 Q73 35 92 27 Q103 23 109 10 Q115 12 111 29 Q109 44 89 42Z"/>',oct:'<path d="M47 76 Q34 68 34 55 Q25 78 36 84 Q48 88 51 99 Q59 84 47 76Z" stroke-dasharray="4 3"/>',pEb:'<path d="M147 10 Q141 2 145 2 Q151 2 153 15 L163 42 Q168 58 157 60 Q145 60 148 44Z"/>',pD:'<path d="M175 35 Q169 27 173 27 Q179 27 181 40 L191 67 Q196 83 185 85 Q173 85 176 69Z"/>',pF:'<path d="M131 50 Q125 42 129 42 Q135 42 137 55 L147 82 Q152 98 141 100 Q129 100 132 84Z"/>',Gs:'<path d="M145 170 Q145 156 168 156 Q191 156 191 170 Q191 174 187 174 H149 Q145 174 145 170Z"/>',lowB:'<rect x="145" y="179" width="21" height="27" rx="5"/>',Cs:'<rect x="170" y="179" width="21" height="27" rx="5"/>',Bb:'<path d="M145 211 H191 Q191 228 168 228 Q145 228 145 211Z"/>',sideE:'<rect x="43" y="171" width="16" height="29" rx="4"/>',sideC:'<rect x="43" y="205" width="16" height="29" rx="4"/>',sideBb:'<rect x="43" y="239" width="16" height="29" rx="4"/>',highFs:'<rect x="60" y="273" width="15" height="24" rx="6"/>',Eb:'<path d="M23 354 A23 23 0 0 1 69 354Z"/>',C:'<path d="M23 362 H69 A23 23 0 0 1 23 362Z"/>'};const pearls={B:[100,69,20],bis:[120,94,7],A:[100,119,20],G:[100,169,20],F:[100,236,20],E:[100,286,20],D:[100,336,20]};return '<path d="M80 202 H120" stroke="#7884aa" stroke-width="1.5"/>'+defs.map(([k,x,y,l])=>{const on=f.includes(k),p=pearls[k];return `<g fill="${on?'#dfa638':'#171d37'}" stroke="${on?'#ffd17c':'#647095'}" stroke-width="1.8" stroke-linejoin="round"><title>${l}</title>${p?`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}"/>`:shapes[k]}</g>`}).join('')}
@@ -673,6 +673,23 @@ function decoded(url){
   }
   return samples.get(url);
 }
+// VCSL's 14 concert pitches, in 3.5 second slots. Use the recorded
+// vibrato only for longer tenor lines. Reference tones omit the duration.
+const tenorAnchors=[46,48,50,52,54,58,60,62,64,66,70,72,74,76];
+async function phraseSample(m,duration,style){
+  if(+$('horn').value===14 && duration>=.5 && !style?.strong && !(style?.gate<1)){
+    const pitch=m-14;
+    const anchor=tenorAnchors.reduce((a,b)=>Math.abs(b-pitch)<Math.abs(a-pitch)?b:a);
+    try{
+      const buffer=await decoded('audio/vcsl-tenor-vibrato.mp3');
+      if(buffer.duration>=48.9)return {
+        buffer,start:tenorAnchors.indexOf(anchor)*3.5,vibrato:true,
+        hz:440*2**((anchor-69)/12),rate:Tuning.a/440*2**((pitch-anchor)/12)
+      };
+    }catch{/* Offline or incomplete update. Use the regular tenor bank. */}
+  }
+  return sampleFor(m,style?.strong);
+}
 // Each bank contains 17 tuned, 1.5 second slots from written B-flat 3
 // through F-sharp 6. The intervening pitches move by one semitone.
 async function sampleFor(m,strong=false){
@@ -698,12 +715,13 @@ function legacySample(m,horn){
 // Keep long notes inside their own slot. Match waveform phase and shape
 // across the join once per decoded sample, including at half speed.
 const loopPoints=new WeakMap();
-function sustain(source,{buffer,start,hz}){
+function sustain(source,{buffer,start,hz,vibrato}){
   let points=loopPoints.get(buffer);
   if(!points)loopPoints.set(buffer,points=new Map());
   if(!points.has(start)){
     const x=buffer.getChannelData(0),sr=buffer.sampleRate;
-    const a=Math.round((start+.36)*sr),b=Math.round((start+1.08)*sr);
+    const a=Math.round((start+(vibrato ? .78 : .36))*sr);
+    const b=Math.round((start+(vibrato?2.97:1.08))*sr);
     const period=Math.ceil(sr/hz);
     let best=Infinity,join=b;
     for(let j=b-period;j<=b+period;j++){
@@ -769,23 +787,59 @@ function halt(){
 function cleanup(){halt();SongKey.close();Practice.close();Tuner.close();Listening.stop()}
 const tempo=()=>+($('bpm')?.value||60);
 
+// Short, diffuse room reflections for musical phrases only. Route both
+// paths through the same master so Stop silences the tail as well.
+const rooms=new WeakMap();
+function phraseInput(master){
+  const input=ctx.createGain();
+  input.connect(master);
+  if(!rooms.has(ctx)){
+    const sr=ctx.sampleRate,impulse=ctx.createBuffer(1,Math.ceil(sr*.24),sr);
+    const x=impulse.getChannelData(0);
+    let seed=7351,power=0;
+    for(let i=Math.floor(.014*sr);i<x.length;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      x[i]=(seed/2147483648-1)*Math.exp(-i/(sr*.046));
+      power+=x[i]*x[i];
+    }
+    const scale=.105/Math.sqrt(power);
+    for(let i=0;i<x.length;i++)x[i]*=scale;
+    rooms.set(ctx,impulse);
+  }
+  const room=ctx.createConvolver(),damp=ctx.createBiquadFilter();
+  room.normalize=false;room.buffer=rooms.get(ctx);
+  damp.type='lowpass';damp.frequency.value=3400;
+  input.connect(room).connect(damp).connect(master);
+  return input;
+}
 // Start the phrase with a natural attack. Subsequent notes enter on the
 // sustained part of the sample, with equal-power fades across each beat.
-function legatoNote(sample,bus,at,beat,first,last,style={}){
+function legatoNote(sample,bus,at,beat,first,last,style={},index=0){
   const {source,level}=voice(sample,bus);
   const before=style.before??.022,after=style.after??.022;
   const start=first?at:at-before,boundary=at+beat*(style.gate??1);
   const end=last?boundary:boundary+after;
   const v=style.level??.8,finish=style.endLevel??v;
-  if(first)level.setValueAtTime(v,start);
-  else {
+  const shaped=beat>=.32 && !(style.gate<1);
+  const attack=first?(shaped&&!style.strong ? .042 : .008):before;
+  if(first){
+    level.setValueAtTime(0,start);
+    level.linearRampToValueAtTime(v,at+Math.min(attack,(end-at)*.18));
+  }else {
     level.setValueAtTime(0,start);
     level.linearRampToValueAtTime(v*Math.SQRT1_2,at);
     level.linearRampToValueAtTime(v,at+before);
   }
-  const release=last?end-Math.min(style.gate<1?.05:.18,(end-at)*.4):boundary-after;
-  level.linearRampToValueAtTime(finish,release);
+  const release=last?end-Math.min(style.gate<1 ? .05 : .23,(end-at)*.4):boundary-after;
+  // A small swell follows the written dynamics. Keep timing and attacks
+  // reproducible when the player repeats a passage for practice.
+  if(shaped){
+    const swell=1.035+.022*Math.sin(index*2.4);
+    level.linearRampToValueAtTime((v+finish)*.5*swell,at+(release-at)*.51);
+  }
+  level.linearRampToValueAtTime(last&&shaped?finish*.89:finish,release);
   if(!last)level.linearRampToValueAtTime(finish*Math.SQRT1_2,boundary);
+  if(last&&shaped)level.linearRampToValueAtTime(finish*.26,release+(end-release)*.64);
   level.linearRampToValueAtTime(0,end);
   // At half speed a held note can outlast the recording. Loop the
   // sustained middle between rising zero crossings, keeping the attack.
@@ -800,7 +854,8 @@ function legatoNote(sample,bus,at,beat,first,last,style={}){
     source.loopEnd=crossing(.65);
     source.loop=source.loopEnd>source.loopStart;
   }
-  source.start(start,(sample.start||0)+(first&&beat>=.18?0:.15));
+  const entry=sample.vibrato ? .24+.071*(index%5) : .15;
+  source.start(start,(sample.start||0)+(first&&beat>=.18?0:entry));
   source.stop(end);
 }
 async function playPhrase(notes,seconds,onNote,done,styles=[]){
@@ -812,10 +867,11 @@ async function playPhrase(notes,seconds,onNote,done,styles=[]){
   }
   try{
     const ready=resumeAudio();
-    const [tones]=await Promise.all([Promise.all(notes.map((m,i)=>m===null?null:sampleFor(m,styles[i]?.strong))),ready]);
+    const [tones]=await Promise.all([Promise.all(notes.map((m,i)=>m===null?null:phraseSample(m,seconds(i),styles[i]))),ready]);
     if(generation!==audioGeneration)return;
     const bus=phraseBus=ctx.createGain();
     bus.connect(ctx.destination);
+    const input=phraseInput(bus);
     let next=0, at=ctx.currentTime+.035;
     const cues=[];
     // Schedule the next transition ahead of time. The UI follows the audio
@@ -829,9 +885,9 @@ async function playPhrase(notes,seconds,onNote,done,styles=[]){
           at=Math.max(at,now+.025);
           const style=styles[next];
           // A rest advances the same clock. Re-articulate repeated notes.
-          if(tones[next])legatoNote(tones[next],bus,at,beat,
+          if(tones[next])legatoNote(tones[next],input,at,beat,
             !tones[next-1]||!!styles[next-1]?.separate||notes[next]===notes[next-1],
-            !tones[next+1]||!!style?.separate||notes[next]===notes[next+1],style);
+            !tones[next+1]||!!style?.separate||notes[next]===notes[next+1],style,next);
           cues.push({at,index:next++});
           at+=beat;
         }
