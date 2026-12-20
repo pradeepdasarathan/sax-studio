@@ -84,23 +84,58 @@ const MusicXML=(()=>{
       for(const [id,detail] of [...found].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})))lines.push({part,id,name:name+(found.size>1?' · '+detail:'')});
     }
     check(lines.length,'No pitched melody found. Choose a score with sung or instrumental notes.');
-    const tempo=all(score,'sound').find(s=>Number(s.getAttribute('tempo'))>0);
-    const metronome=all(score,'metronome')[0];
-    let bpm=Number(tempo?.getAttribute('tempo'));
-    if(!bpm&&metronome){
-      const factor=({half:2,quarter:1,eighth:.5})[value(metronome,'beat-unit')]||1;
-      bpm=Number(value(metronome,'per-minute'))*factor*(first(metronome,'beat-unit-dot')?1.5:1);
-    }
+    const bpm=all(score,'direction').map(tempoOf).find(Boolean)||
+      all(score,'sound').map(tempoOf).find(Boolean);
     return {title,lines:lines.map(l=>l.name),select:(index,writtenFor=0)=>melody(lines[index],bpm,writtenFor)};
   }
 
-  // Event lengths are in eighths. Keep the existing hum grid independent.
-  const grid=t=>Math.round(t*4)/4;
-  const dynamicLevels={ppp:25,pp:37,p:54,mp:71,mf:89,f:107,ff:121,fff:127};
+  // Units are eighth notes. This grid includes the 480-divisions scores,
+  // triplets, quintuplets and septuplets without changing the hum editor.
+  const grid=t=>Math.round(t*5040)/5040;
+  const dynamicLevels={pppp:16,ppp:25,pp:37,p:54,mp:71,mf:89,f:107,ff:121,fff:127,ffff:127};
+  const attacks=['sf','sfp','sfpp','sfz','sffz','fp','fz','rf','rfz'];
+  function tempoOf(el){
+    const sound=el.localName==='sound'?el:first(el,'sound');
+    let bpm=Number(sound?.getAttribute('tempo'));
+    const mark=all(el,'metronome')[0];
+    if(!bpm&&mark){
+      const factor=({whole:4,half:2,quarter:1,eighth:.5,'16th':.25})[value(mark,'beat-unit')]||1;
+      bpm=Number(value(mark,'per-minute'))*factor*(first(mark,'beat-unit-dot')?1.5:1);
+    }
+    return bpm>0&&Number.isFinite(bpm)?Math.round(Math.max(10,Math.min(360,bpm))*100)/100:0;
+  }
+  function chord(el,offset){
+    function pc(tag){
+      const note=first(el,tag);
+      if(!note)return;
+      const n=({C:0,D:2,E:4,F:5,G:7,A:9,B:11})[value(note,tag+'-step')]+Number(value(note,tag+'-alter')||0)+offset;
+      if(Number.isInteger(n))return (n%12+12)%12;
+    }
+    const root=pc('root'),kind=value(el,'kind');
+    if(root==null||!kind||!/^[a-z0-9-]+$/.test(kind))return;
+    return {root,kind,bass:pc('bass'),label:first(el,'kind').getAttribute('text')?.slice(0,24)||''};
+  }
   function direction(el,at,staffId,voiceId,list){
+    const tempo=tempoOf(el);
+    if(tempo)list.push({at,tempo});
     if(value(el,'staff')&&staff(el)!==staffId||value(el,'voice')&&voice(el)!==voiceId)return;
+    for(const tag of ['words','rehearsal']){
+      for(const item of all(el,tag)){
+        const label=item.textContent.trim().slice(0,240);
+        if(label)list.push({at,[tag]:label});
+      }
+    }
     const sound=el.localName==='sound'?el:first(el,'sound');
     const symbol=all(el,'dynamics')[0]?.firstElementChild?.localName;
+    if(attacks.includes(symbol)){
+      list.push({at,attack:symbol});
+      if(symbol.endsWith('p'))list.push({at,level:symbol==='sfpp'?37:54});
+      return;
+    }
+    if(symbol==='other-dynamics'){
+      const label=all(el,'other-dynamics')[0].textContent.trim();
+      if(label)list.push({at,words:label.slice(0,48)});
+    }
     const numeric=sound?.getAttribute('dynamics');
     const level=numeric!=null?Number(numeric):dynamicLevels[symbol];
     if(Number.isFinite(level))list.push({at,level:Math.max(0,Math.min(level,127)),
@@ -119,6 +154,27 @@ const MusicXML=(()=>{
       const key=({start:'starts',stop:'stops'})[s.getAttribute('type')];
       if(typeof key==='string')(out[key]??=[]).push(Number(s.getAttribute('number'))||1);
     }
+    for(const tag of ['fermata','breath-mark','caesura','arpeggiate'])
+      if(all(el,tag).length)out[tag]=true;
+    const ornament=['trill-mark','mordent','inverted-mordent','turn','inverted-turn'].find(k=>all(el,k).length);
+    if(ornament)out.ornament=ornament;
+    const lyrics=children(el,'lyric').slice(0,12).map(l=>({
+      text:(value(l,'text')||'').slice(0,100),syllabic:value(l,'syllabic')||''
+    })).filter(l=>l.text);
+    if(lyrics.length)out.lyrics=lyrics;
+    const ratio=first(el,'time-modification');
+    if(ratio){
+      const actual=Number(value(ratio,'actual-notes')),normal=Number(value(ratio,'normal-notes'));
+      if([actual,normal].every(v=>Number.isInteger(v)&&v>0&&v<=1024)){
+        out.ratio={actual,normal};
+        const print=({whole:8,half:4,quarter:2,eighth:1,'16th':.5,'32nd':.25})[value(el,'type')];
+        if(typeof print==='number')out.ratio.printed=print*(first(el,'dot')?1.5:1);
+        for(const t of all(el,'tuplet')){
+          const type=t.getAttribute('type');
+          if(type==='start'||type==='stop')out.ratio[type]=true;
+        }
+      }
+    }
     if(el.hasAttribute('dynamics'))out.velocity=Math.max(0,Math.min(127,Number(el.getAttribute('dynamics'))||0));
     return out;
   }
@@ -128,10 +184,13 @@ const MusicXML=(()=>{
     const free=!all(part,'time').length;
     const marked=all(part,'transpose').some(tr=>!tr.hasAttribute('number')||tr.getAttribute('number')===staffId);
     const warnings=new Set(),timeline=[];
-    const bpm=Math.max(50,Math.min(150,Math.round(speed||80)));
+    let bpm=speed||80;
     if(!speed)warnings.add('No tempo marked. Using 80 BPM.');
-    else if(speed!==bpm)warnings.add('Tempo adjusted to '+bpm+' BPM.');
-    if(all(part,'repeat').length)warnings.add('Repeats play once.');
+    let fifths,mode;
+    if(all(part,'sound').some(d=>['dacapo','dalsegno','tocoda'].some(k=>d.hasAttribute(k))))
+      warnings.add('Da capo, dal segno and coda jumps are not played.');
+    if(all(part,'octave-shift').length)warnings.add('Octave lines use the pitches encoded in the file.');
+    if(all(part,'words').length)warnings.add('Text directions are reading cues.');
     let divisions,offset=marked?0:-writtenFor,meter='4/4',barSize=8,base=0;
     const durations=el=>{
       const duration=Number(value(el,'duration'))*2/divisions;
@@ -140,7 +199,22 @@ const MusicXML=(()=>{
     };
     for(const measure of children(part,'measure')){
       let cursor=0,onset=0,extent=0;
-      const group=[];
+      const group=[],spec={};
+      for(const bar of children(measure,'barline')){
+        const repeat=first(bar,'repeat');
+        if(repeat?.getAttribute('direction')==='forward')spec.forward=true;
+        if(repeat?.getAttribute('direction')==='backward'){
+          const times=Number(repeat.getAttribute('times'));
+          spec.repeat=Number.isInteger(times)&&times>0?Math.min(8,times):2;
+        }
+        for(const ending of children(bar,'ending')){
+          const type=ending.getAttribute('type'),nums=ending.getAttribute('number')||'';
+          if(!/^\d+(?:,\s*\d+)*$/.test(nums))continue;
+          if(type==='start')spec.ending=nums;
+          else if(['stop','discontinue'].includes(type))spec.end={type,nums};
+        }
+      }
+
       for(const el of measure.children){
         if(el.localName==='attributes'){
           if(first(el,'divisions'))divisions=Number(value(el,'divisions'));
@@ -156,6 +230,18 @@ const MusicXML=(()=>{
             offset=Number(value(tr,'chromatic'))+12*Number(value(tr,'octave-change')||0);
             check(Number.isInteger(offset),'This score has an unsupported transposition.');
           }
+          const key=children(el,'key').find(k=>!k.hasAttribute('number')||k.getAttribute('number')===staffId);
+          if(key&&first(key,'fifths')){
+            const f=Number(value(key,'fifths'));
+            if(Number.isInteger(f)){
+              fifths=f+7*(offset%12);
+              mode=value(key,'mode');
+            }
+          }
+        }else if(el.localName==='harmony'&&staff(el)===staffId){
+          const harmony=chord(el,offset);
+          const at=grid(base+cursor+Number(value(el,'offset')||0)*2/(divisions||1));
+          if(harmony&&Number.isFinite(at))directions.push({at:Math.max(0,at),harmony});
         }else if(el.localName==='direction'||el.localName==='sound'){
           const at=grid(base+cursor+Number(value(el,'offset')||0)*2/(divisions||1));
           if(Number.isFinite(at))direction(el,Math.max(0,at),staffId,voiceId,directions);
@@ -169,14 +255,19 @@ const MusicXML=(()=>{
           if(!chord){onset=cursor;cursor+=n}
           extent=Math.max(extent,onset+n);
           if(line(el)!==id)continue;
-          if(first(el,'rest')){graces.length=0;continue}
+          if(first(el,'rest')){
+            graces.length=0;
+            const marks=expression(el);
+            if(Object.keys(marks).length)group.push({m:null,marks,start:onset,end:onset+n});
+            continue;
+          }
           const pitch=first(el,'pitch');
           check(pitch,'Choose a pitched part.');
           const step=value(pitch,'step'),alter=Number(value(pitch,'alter')||0);
           const m=12*(Number(value(pitch,'octave'))+1)+({C:0,D:2,E:4,F:5,G:7,A:9,B:11})[step]+alter+offset;
           check(Number.isInteger(m)&&m>=20&&m<=112,'This part has an unsupported pitch. Try another part.');
           if(grace){
-            const g={m,slash:grace.getAttribute('slash')==='yes'};
+            const g={m,slash:grace.getAttribute('slash')==='yes',...expression(el)};
             for(const attr of ['steal-time-following','steal-time-previous','make-time']){
               const v=Number(grace.getAttribute(attr));
               if(v>0&&Number.isFinite(v))g[attr]=attr==='make-time'?v*2/divisions:Math.min(100,v);
@@ -198,14 +289,25 @@ const MusicXML=(()=>{
         }
       }
       const width=extent||barSize;
-      const length=grid(base+width)-grid(base);
+      const length=grid(grid(base+width)-grid(base));
       check(length>0 && layout.length<5000,'Invalid measure length or score too long.');
-      layout.push({meter,n:length});
+      if(fifths!=null){
+        spec.fifths=fifths;
+        if(mode&&/^[a-z]+$/.test(mode))spec.mode=mode;
+      }
+      layout.push({meter,n:length,...spec});
       for(const note of group){
         note.start+=base;note.end+=base;
         const prev=timeline.at(-1);
         if(prev&&note.m===prev.m&&(note.from||prev.to)&&Math.abs(note.start-prev.end)<.001){
+          // A tie may cross into a tuplet. Keep its printed pieces but
+          // play and edit it as one note.
+          if(prev.marks.ratio||note.marks.ratio||prev.marks.pieces){
+            const piece=t=>({n:grid(t.end-t.start),ratio:t.marks.ratio});
+            (prev.marks.pieces??=[piece(prev)]).push(piece(note));
+          }
           prev.end=note.end;prev.to=note.to;Object.assign(prev.marks,note.marks);
+          if(prev.marks.pieces)delete prev.marks.ratio;
         }else timeline.push(note);
       }
       base+=width;
@@ -214,20 +316,28 @@ const MusicXML=(()=>{
     const events=[];
     let cursor=0;
     function push(m,n,marks){
-      if(!n)return;
+      n=grid(n);if(!n)return;
       check(n>0&&n<=4000&&events.length<5000,'Choose a shorter, single melody line.');
       events.push({m,n,...marks});
     }
     for(const note of timeline){
       const start=grid(note.start),end=grid(note.end);
-      if(Math.abs(start-note.start)>.001||Math.abs(end-note.end)>.001)warnings.add('Some rhythms rounded to 32nd notes.');
+      if(Math.abs(start-note.start)>.001||Math.abs(end-note.end)>.001)warnings.add('Some rhythms rounded to fit the timing grid.');
       check(start>=cursor,'Overlapping notes in this voice. Try another part.');
-      if(end<=start)continue;
+      if(end<=start){warnings.add('A note was shorter than the timing grid.');continue}
       push(null,start-cursor);push(note.m,end-start,note.marks);cursor=end;
     }
-    check(cursor>0,'No notes long enough for the 32nd-note grid.');
+    check(cursor>0,'No notes long enough for the timing grid.');
     push(null,grid(base)-cursor);
     directions.sort((a,b)=>a.at-b.at);
+    for(let i=directions.length-1;i>=0;i--){
+      const d=directions[i];
+      if(d.tempo&&d.at===0){bpm=d.tempo;directions.splice(i,1)}
+    }
+    if(directions.length>20000)throw Error('Too many score markings. Export a shorter section.');
+    if(directions.some(d=>d.tempo))warnings.add('Follows tempo changes.');
+    if(layout.some(b=>b.repeat))warnings.add('Follows written repeats.');
+    if(events.some(e=>e.arpeggiate))warnings.add('Rolled chords use the melody note.');
     const mixed=layout.some(b=>b.meter!==layout[0].meter);
     return {events,bpm,meter:layout[0].meter,layout,free,directions,marked,
       meterLabel:free?'Free meter':mixed?'Mixed meter':meter,warnings:[...warnings]};
@@ -256,7 +366,10 @@ const MusicXML=(()=>{
       for(const entry of JSON.parse(index)){
         const path=entry.out?.match(/^\.\.\/scores\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+\.mxl)$/);
         if(!path||path.includes('..'))continue;
-        const url='https://raw.githubusercontent.com/OpenScore/Lieder/main/scores/'+path.slice(1).map(encodeURIComponent).join('/');
+        // The published catalog still uses the old composer folder.
+        const folders=path.slice(1);
+        if(folders[0]==='Hensel,_Fanny_(Mendelssohn)')folders[0]='Hensel,_Fanny';
+        const url='https://raw.githubusercontent.com/OpenScore/Lieder/main/scores/'+folders.map(encodeURIComponent).join('/');
         const title=(path[3]+' · '+path[1]+(path[2]==='_'?'':' · '+path[2])).replaceAll('_',' ');
         list.push({title,url});
       }
