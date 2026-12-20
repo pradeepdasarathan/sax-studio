@@ -52,6 +52,16 @@ Portrait tablets use bottom navigation across all seven tabs. Above 1100 CSS pix
 
 Check Practice on both sides of 1100 CSS pixels, including 1138 × 1464 with touch enabled. The navigation should stay at the bottom and the exercise rows should fill the available height. To check rotation, open Scales, tap Change, rotate to landscape and back, and verify that the key, tempo and direction remain available. Try a complete walk in Range and use Try demo in Key Finder to check positioning with live results. Longer exercises, key guides and additional settings can scroll.
 
+## Sax sound
+
+Open **Sound** (the sliders icon beside the sun) in the top bar. Choose a resonance profile and drag **Reverb** from 0% to 100% while a phrase plays. **Hear A4** previews a written A4 when playback and the mic are idle outside Tuner. Changes apply immediately to all four instruments and are saved in this browser under `sax.sound.v1`. **Reset** restores Studio at 19%.
+
+- **Studio** keeps the original short stereo room. Its reflections begin after 21 ms and fade in about a second.
+- **Warm Hall** adds gentle saturation, low-mid warmth, early reflections and a longer fade of about 1.75 seconds.
+- **Warm Hall + Resonance** also lets a little of each note ring after release. The sample excites three narrow filters tuned to the sounding pitch and its next two harmonics.
+
+The reverb percentage controls the level of reflections. At 0% the room is silent and the chosen tone and resonance remain. For completely dry notes, choose Studio at 0%. High settings leave extra headroom. Tuner, microphone input and beat clicks bypass the effects. All effects work offline using the same licensed recordings.
+
 ## Connected playback
 
 Walk in Fingerings and Range, Play scale in Scales, and Key Finder scale playback use a legato phrase. The first note has a natural attack. Later notes use the sustained sound of the selected instrument, with a 44 ms crossfade centered on the beat and a gradual release on the final note. The player preloads each required sample once and uses the Web Audio clock for note changes and diagram cues. Stop cancels pending playback and fades out active notes. Single-note references, the tuner, metronome and graded practice exercises keep their own timing. Melody adapts transition lengths for fast notes and slurs.
@@ -209,7 +219,7 @@ All playing screens share [MTG Solo Sax](audio/MTG-NOTICE.txt) banks with soft a
 
 Tenor phrases use [Versilian’s recorded vibrato](audio/MTG-NOTICE.txt) throughout. A change in loudness, articulation or tempo keeps the same tenor voice. The player shapes the volume and duration of each note, starting short notes in the sustained part of the recording so the slow attack does not swallow them. Fourteen recordings span concert MIDI 46–76. Pitch shifts of up to two semitones cover the standard written tenor range. Each 3.5 second slot has its own sustain loop. The player falls back to the soft MTG tenor bank if the vibrato bank is unavailable. The service worker caches all nine banks for offline playback.
 
-All four saxophones use a soft entrance, a slight swell and a tapered ending on longer phrases. Individual notes and phrases in Fingerings, Scales, Range, Key Finder (including Melody) and Practice share a subtle stereo reverb. It begins 21 ms after the direct sound and fades in about a second. The app generates the room response locally, including offline. Tuner references, pitch matching and beat clicks stay dry. The timing of graded exercises is unchanged.
+All four saxophones use a soft entrance, a slight swell and a tapered ending on longer phrases. Individual notes and phrases in Fingerings, Scales, Range, Key Finder (including Melody) and Practice share the selected sound profile and reverb level. The app generates the room response locally, including offline. Tuner references, pitch matching and beat clicks stay dry. The timing of graded exercises is unchanged.
 
 If a bank fails to load, the player falls back to the original audio. For these older samples the player corrects pitch at playback using the signed offsets in `sampleOffsets` in index.html. For each of the 46 original files, measure harmonics 1–9 from 0.15–1.20 s with a Hann window, interpolate spectral peaks near their expected frequencies, then average the cents offsets weighted by peak power. Subtract the offset from the required pitch shift before applying the concert A setting. The two highest alto notes use the more stable 78 sample because the 81 sample drifts during long notes.
 
