@@ -204,7 +204,7 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 #nav button:focus-visible,.tiles button:focus-visible,#notes button:focus-visible {outline-offset:-3px}
 #studio .pc-switch button,#topbar #horn,#keytiles button,#releaseAll,#listenFound {min-height:44px}
 #notes:empty,#error:empty {display:none}
-.altrow label,.listenTools label {display:flex;align-items:center;min-height:44px}
+.listenTools label {display:flex;align-items:center;min-height:44px}
 #coachScale {order:0;margin:0;align-self:stretch;justify-self:stretch}
 .scale-tools {flex-wrap:wrap}
 .scales #play,.scales #stop {display:none}
@@ -248,7 +248,6 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   .explorerIntro h2 {font-size:24px;margin:6px 0}
   .explorerIntro p {margin:0 0 8px;font-size:14px;line-height:1.4}
   .explorerIntro .eyebrow {display:none}
-  .altrow {margin:0}
   #notes {gap:8px;margin:0 0 8px;padding-bottom:8px}
   #notes button {font-size:25px;min-height:64px;padding:6px}
   #notes button small {margin-top:2px;font-size:14px}
@@ -700,3 +699,12 @@ main[data-view="Fingerings"] #transport #hear.is-sounding {
   background:#131d33;box-shadow:inset 0 2px 4px #05091688;color:var(--pc-gold)
 }
 main[data-view="Fingerings"] #transport #play[aria-pressed=true] {color:#a6f0df;background:#183935;border-color:#387169}
+
+/* Reserve the same title line for every note, including the B-flat alternate. */
+.fpTitle {display:grid;grid-template-columns:minmax(0,auto) 76px;align-items:center;justify-content:start;gap:10px;min-height:44px}
+main[data-view="Fingerings"] .fpTitle h2 {margin:0}
+#alt {min-height:44px;white-space:nowrap;padding:4px 8px;font-size:15px;font-weight:650;color:var(--pc-gold)}
+#alt[aria-pressed=true] {background:var(--pc-gold);border-color:var(--pc-gold);color:#12182a}
+@media(max-width:359px) {
+  main[data-view="Fingerings"] .fpTitle h2 {font-size:20px}
+}
