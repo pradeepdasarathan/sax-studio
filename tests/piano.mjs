@@ -99,6 +99,9 @@ for(const engine of [webkit,chromium]){
         const before=await positions();
         await tapWritten(m);
         assert.deepEqual(await positions(),before);
+        const [heading,alt,card]=await Promise.all(['.fpTitle h2','#alt','#visual'].map(s=>page.locator(s).boundingBox()));
+        assert.ok(Math.abs(alt.x+alt.width-card.x-card.width)<1,'Align Alt B-flat with the card edge at '+width);
+        assert.ok(Math.abs(alt.y+alt.height/2-heading.y-heading.height/2)<1,'Center Alt B-flat on the title at '+width);
         const standard=await diagram();
         assert.equal(await page.getAttribute('#alt','aria-pressed'),'false');
         await page.tap('#alt');
