@@ -161,8 +161,8 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   #nav svg {display:block;width:21px;height:21px}
   #nav button::after {content:attr(data-short);font-size:clamp(10px,3.05vw,14px);font-weight:550;line-height:1.1}
   @media(max-width:575px) {
-    main #topbar #nav {grid-template-columns:1fr 1fr 1fr 1.33fr 1fr 1.12fr 1.43fr}
-    #nav button::after {font-size:clamp(10px,2.9vw,14px);letter-spacing:-.02em;white-space:nowrap}
+    main #topbar #nav {padding:5px 6px max(18px,calc(6px + env(safe-area-inset-bottom)));grid-template-columns:1fr 1fr 1fr 1.33fr 1fr 1.12fr 1.43fr}
+    #nav button::after {font-size:clamp(10px,2.83vw,14px);letter-spacing:-.02em;white-space:nowrap}
     @media(max-width:359px) {
       main #topbar #nav {grid-template-columns:repeat(5,1fr) 1.08fr 1.32fr}
       #nav [aria-label="Key Finder"]::after {content:"Finder"}
@@ -183,8 +183,10 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   #pcPlot,.pc-graph {min-height:48px;height:48px;margin:4px 0}
 }
 @media(max-height:500px) and (orientation:landscape) {
-  #nav svg {display:none}
-  main #topbar #nav {padding:0}
+  #nav svg {width:18px;height:18px}
+  main #topbar #nav {padding:1px 6px max(7px,env(safe-area-inset-bottom))}
+  #nav button,#nav button.on {gap:2px}
+  #nav button::after {font-size:12px}
   .pc-work {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .pc-work:has(#pcRun:not([hidden])) {scroll-margin-top:4px}
   #pcRun {padding:0}
@@ -352,27 +354,6 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   main[data-view="Range"] #controls section {margin:6px 0;padding:8px 10px}
   main[data-view="Range"] #controls .row {row-gap:4px}
 }
-/* Keep the note strip and transport reachable on a phone held sideways. */
-@media(min-width:740px) and (max-height:500px) {
-  main[data-view="Fingerings"] {max-width:940px;padding-top:6px}
-  .explorerIntro {display:grid;grid-template-columns:auto minmax(0,1fr) 76px;align-items:center;gap:14px;min-height:44px}
-  .explorerIntro .fpTitle {display:contents}
-  .explorerIntro #fpHelp {grid-area:1/2}
-  .explorerIntro #alt {grid-area:1/3}
-  .explorerIntro h2 {font-size:20px;margin:0}
-  .explorerIntro p {margin:0}
-  main[data-view="Fingerings"] #visual {grid-template-columns:minmax(0,1.15fr) minmax(0,.5fr) minmax(0,.65fr);grid-template-rows:24px 60px 44px 98px 0 0;gap:0 10px}
-  main[data-view="Fingerings"] #notes {grid-column:1;grid-row:1/3;margin:0}
-  main[data-view="Fingerings"] #visual .legend {grid-column:1;grid-row:3}
-  main[data-view="Fingerings"] #visual #transport {grid-column:1;grid-row:4/7;grid-template-columns:repeat(6,minmax(0,1fr))}
-  main[data-view="Fingerings"] #transport button {grid-column:span 2}
-  main[data-view="Fingerings"] #transport :is(#play,#stop) {grid-column:span 3}
-  main[data-view="Fingerings"] #visual #keys {grid-column:2;grid-row:1/7;height:204px}
-  main[data-view="Fingerings"] #visual .diagram small {grid-column:3;grid-row:1}
-  main[data-view="Fingerings"] #visual #note {grid-column:3;grid-row:2}
-  main[data-view="Fingerings"] #visual #concert {grid-column:3;grid-row:3}
-  main[data-view="Fingerings"] #visual #staff {grid-column:3;grid-row:4/7}
-}
 .accgrid button {min-width:44px;min-height:44px}
 @media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) {
   .accgrid {grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
@@ -451,7 +432,6 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   }
   main #topbar h1,main.scales #topbar h1 {display:flex;align-items:center;gap:9px;color:white;font-size:clamp(28px,3vw,34px);letter-spacing:-.7px}
   #topbar #brand {display:block;height:34px;width:22px;color:var(--pc-gold)}
-  #topbar h1 small {display:none}
   #topbar #horn,#topbar #keepAwake {height:clamp(46px,4.6vw,54px)}
   main #topbar #horn {font-size:var(--action)}
   #topbar #keepAwake {font-size:var(--caption)}
@@ -710,4 +690,42 @@ main[data-view="Fingerings"] .fpTitle h2 {margin:0}
 #alt[aria-pressed=true] {background:var(--pc-gold);border-color:var(--pc-gold);color:#12182a}
 @media(max-width:359px) {
   main[data-view="Fingerings"] .fpTitle h2 {font-size:20px}
+}
+
+/* A landscape phone fits the piano below the controls alongside the chart. */
+@media(orientation:landscape) and (max-height:500px) {
+  main[data-view="Fingerings"] {max-width:940px;padding-top:6px}
+  main[data-view="Fingerings"] #topbar {margin-bottom:0}
+  .explorerIntro {display:grid;grid-template-columns:auto minmax(0,1fr) 76px;align-items:center;gap:10px;min-height:44px}
+  .explorerIntro .fpTitle {display:contents}
+  .explorerIntro #fpHelp {grid-area:1/2;margin:0}
+  .explorerIntro #alt {grid-area:1/3}
+  .explorerIntro h2 {font-size:20px}
+  main[data-view="Fingerings"] #visual:not(.fp-multi) {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,19%) minmax(130px,23%);
+    grid-template-rows:auto auto auto;gap:6px 10px;align-items:center;margin-top:2px;padding:9px;
+    --usable:calc(100svh - max(0px,env(safe-area-inset-bottom) - 7px))
+  }
+  main[data-view="Fingerings"] #visual #notes {grid-area:1/1;margin:0;padding:0}
+  main[data-view="Fingerings"] #visual #notes button {min-height:54px;font-size:22px;padding:3px 4px}
+  main[data-view="Fingerings"] #visual #transport {grid-area:2/1}
+  main[data-view="Fingerings"] #visual:not(.fp-multi) #fingerPiano {grid-area:3/1;margin:0;border:0;padding:0}
+  main[data-view="Fingerings"] #visual:not(.fp-multi) #fpKeys {height:clamp(76px,calc(var(--usable) - 323px),120px)}
+  main[data-view="Fingerings"] .fp-heading {font-size:13px;margin-bottom:4px}
+  main[data-view="Fingerings"] #visual #keys {grid-area:1/2/4/3;height:clamp(186px,calc(var(--usable) - 180px),256px)}
+  main[data-view="Fingerings"] #visual .diagram>div {grid-area:1/3/4/4;display:flex;flex-direction:column;align-items:center}
+  main[data-view="Fingerings"] #visual .diagram small {align-self:center}
+  main[data-view="Fingerings"] #visual #staff {height:78px}
+  main[data-view="Fingerings"] #visual .legend {display:none}
+  @media(max-width:739px),(max-height:385px) {
+    .explorerIntro h2 {font-size:19px}
+    main[data-view="Fingerings"] #visual:not(.fp-multi) {gap:3px 8px;padding:6px}
+  }
+}
+@media(max-height:710px) and (orientation:portrait) {
+  main[data-view="Fingerings"] #visual #keys {height:165px}
+  main[data-view="Fingerings"] #visual .legend {display:none}
+  main[data-view="Fingerings"] #visual #note {font-size:40px}
+  main[data-view="Fingerings"] #visual #staff {height:60px}
+  main[data-view="Fingerings"] #fpKeys {height:80px}
 }

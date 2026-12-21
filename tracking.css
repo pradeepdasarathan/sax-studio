@@ -33,7 +33,7 @@
   #topbar #keepAwake {margin-left:0}
 }
 @media(max-width:740px) {
-  #trackPractice span span,#topbar #keepAwake span,main #topbar h1 small {display:none}
+  #trackPractice span span,#topbar #keepAwake span {display:none}
   #topbar #keepAwake {padding:0}
 }
 @media(max-width:520px) {
