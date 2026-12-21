@@ -85,6 +85,33 @@ for(const engine of [webkit,chromium]){
     await page.waitForSelector('#fpKeys button');
     assert.equal(await page.isVisible('#fingers'),false);
     assert.equal(await page.isVisible('#fingerList'),false);
+    // Alternate fingerings must change the keys without shifting the Explorer.
+    const positions=()=>page.evaluate(()=>['#notes','#keys','#transport','#fpKeys'].map(id=>
+      document.querySelector(id).getBoundingClientRect().top));
+    const tapWritten=m=>page.tap('#notes [data-i="'+(m-58)+'"]');
+    const diagram=()=>page.innerHTML('#keys');
+    for(const [width,height] of [[320,670],[390,844],[844,390],[834,1194],[1194,834],[1024,1366]]){
+      await page.setViewportSize({width,height});
+      await tapWritten(58);
+      assert.ok(await page.isHidden('#alt'));
+      for(const m of [70,82]){
+        await tapWritten(m-1);
+        const before=await positions();
+        await tapWritten(m);
+        assert.deepEqual(await positions(),before);
+        const standard=await diagram();
+        assert.equal(await page.getAttribute('#alt','aria-pressed'),'false');
+        await page.tap('#alt');
+        assert.equal(await page.getAttribute('#alt','aria-pressed'),'true');
+        assert.notEqual(await diagram(),standard);
+        assert.deepEqual(await positions(),before);
+        await tapWritten(m+1);
+        assert.ok(await page.isHidden('#alt'));
+        assert.deepEqual(await positions(),before);
+        await tapWritten(m);
+        assert.equal(await diagram(),standard);
+      }
+    }
     const chosen='#fpKeys [aria-pressed=true]';
     for(const shift of [14,2,9,21]){
       await page.selectOption('#horn',String(shift));
