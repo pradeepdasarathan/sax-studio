@@ -85,6 +85,22 @@ for(const engine of [webkit,chromium]){
     await page.waitForSelector('#fpKeys button');
     assert.equal(await page.isVisible('#fingers'),false);
     assert.equal(await page.isVisible('#fingerList'),false);
+    assert.equal(await page.title(),'Sax Studio');
+    assert.equal((await page.innerText('#topbar h1')).trim(),'Sax Studio');
+    for(const [width,height] of [[320,670],[390,792],[430,873],[667,375],[814,430],[844,390]]){
+      await page.setViewportSize({width,height});
+      const layout=await page.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        return {
+          tilesInside:rect('#notes button').top>=rect('#visual').top,
+          pianoVisible:rect('#fpKeys').bottom<=rect('#nav').top,
+          icons:[...document.querySelectorAll('#nav svg')].filter(i=>i.getBoundingClientRect().height>0).length,
+          navPadding:parseFloat(getComputedStyle(document.querySelector('#nav')).paddingBottom)
+        };
+      });
+      assert.ok(layout.tilesInside&&layout.pianoVisible&&layout.icons===7&&layout.navPadding>=(width>height?7:18),
+        JSON.stringify({width,height,layout}));
+    }
     // Alternate fingerings must change the keys without shifting the Explorer.
     const positions=()=>page.evaluate(()=>['#notes','#keys','#transport','#fpKeys'].map(id=>
       document.querySelector(id).getBoundingClientRect().top));
