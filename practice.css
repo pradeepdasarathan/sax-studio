@@ -355,7 +355,10 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 /* Keep the note strip and transport reachable on a phone held sideways. */
 @media(min-width:740px) and (max-height:500px) {
   main[data-view="Fingerings"] {max-width:940px;padding-top:6px}
-  .explorerIntro {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .explorerIntro {display:grid;grid-template-columns:auto minmax(0,1fr) 76px;align-items:center;gap:14px;min-height:44px}
+  .explorerIntro .fpTitle {display:contents}
+  .explorerIntro #fpHelp {grid-area:1/2}
+  .explorerIntro #alt {grid-area:1/3}
   .explorerIntro h2 {font-size:20px;margin:0}
   .explorerIntro p {margin:0}
   main[data-view="Fingerings"] #visual {grid-template-columns:minmax(0,1.15fr) minmax(0,.5fr) minmax(0,.65fr);grid-template-rows:24px 60px 44px 98px 0 0;gap:0 10px}
@@ -701,7 +704,7 @@ main[data-view="Fingerings"] #transport #hear.is-sounding {
 main[data-view="Fingerings"] #transport #play[aria-pressed=true] {color:#a6f0df;background:#183935;border-color:#387169}
 
 /* Reserve the same title line for every note, including the B-flat alternate. */
-.fpTitle {display:grid;grid-template-columns:minmax(0,auto) 76px;align-items:center;justify-content:start;gap:10px;min-height:44px}
+.fpTitle {display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:10px;min-height:44px}
 main[data-view="Fingerings"] .fpTitle h2 {margin:0}
 #alt {min-height:44px;white-space:nowrap;padding:4px 8px;font-size:15px;font-weight:650;color:var(--pc-gold)}
 #alt[aria-pressed=true] {background:var(--pc-gold);border-color:var(--pc-gold);color:#12182a}
