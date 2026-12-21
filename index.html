@@ -494,7 +494,19 @@ main #editScale[aria-expanded=true],main #studio [data-do=staff][aria-expanded=t
   </section>
 </div>
 <div id="controls"></div><section id="visual"><h2 id="detailTitle" hidden>Fingering detail <button id="backToScale">↑ Full scale</button></h2><div class="row" id="notes"></div><div id="selectedHeader"><h2>Selected note</h2><span id="stepNumber"></span></div>
-<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend">● Pressed · ○ Open · ◌ Rear key<br>Facing the horn — left-hand auxiliary keys on the right.</p><div class="row" id="transport"><button id="prev">← Previous</button><button id="next">Next →</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div></section><div id="extra"></div><p id="error" role="alert"></p><small>Independent practice tool. Standard written B♭3–F♯6 fingerings; high F♯ optional; altissimo excluded. Sax audio from <a href="audio/MTG-NOTICE.txt">MTG, Versilian and TimGM6mb</a>. Beat uses clicks.</small><noscript>JavaScript is required. Open in Safari via GitHub Pages.</noscript></main>
+<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend">● Pressed · ○ Open · ◌ Rear key<br>Facing the horn — left-hand auxiliary keys on the right.</p><div class="row" id="transport"><button id="prev" aria-label="Previous note" title="Previous note">←<span> Previous</span></button><button id="next" aria-label="Next note" title="Next note"><span>Next </span>→</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div>
+<div id="fpChord" hidden>
+  <div class="fp-summary" aria-live="polite">
+    <div>Written sax<strong id="fpWritten"></strong></div>
+    <div>Concert piano<strong id="fpConcert"></strong></div>
+  </div>
+  <div id="fpCards"></div>
+  <div class="fp-actions"><button id="fpClear">Clear</button><button class="on" id="fpPlay" aria-pressed="false">▶ Play arpeggio</button></div>
+</div>
+<div id="fingerPiano" role="group" aria-label="Concert piano">
+  <div class="fp-heading"><strong>Piano · concert <span id="fpPitch"></span></strong><span id="fpHint">Swipe for more notes</span></div>
+  <div id="fpScroll"><div class="sk-keyboard" id="fpKeys"></div></div>
+</div></section><div id="extra"></div><p id="error" role="alert"></p><small>Independent practice tool. Standard written B♭3–F♯6 fingerings; high F♯ optional; altissimo excluded. Sax audio from <a href="audio/MTG-NOTICE.txt">MTG, Versilian and TimGM6mb</a>. Beat uses clicks.</small><noscript>JavaScript is required. Open in Safari via GitHub Pages.</noscript></main>
 <dialog id="soundPanel" aria-labelledby="soundTitle">
   <div class="soundRow"><h2 id="soundTitle" tabindex="-1" autofocus>Sax sound</h2><button id="soundReset">Reset</button></div>
   <label for="soundProfile">Resonance</label>
@@ -534,6 +546,182 @@ function arrangeScale() {
   requestAnimationFrame(()=>{if (tab==='Scales') {centerScaleRoot();layoutScore()}});
 }
 wide.addEventListener('change',arrangeScale);
+// The written tiles and concert keys select the same written MIDI pitches.
+let pinned=[], hold=null, heldButton=null;
+const noteHelp='Tap a note. Hold to start a chord.';
+function cancelHold(){
+  if(hold)clearTimeout(hold.timer);
+  hold=null;
+}
+function fpIndex(button){
+  return button.dataset.i!==undefined?+button.dataset.i:seq.indexOf(+button.dataset.writtenNote);
+}
+function pinNote(button){
+  halt();
+  idx=fpIndex(button);
+  pinned=[seq[idx]];
+  render();
+}
+for(const strip of [$('notes'),$('fpScroll')]){
+  strip.addEventListener('pointerdown',event=>{
+    cancelHold();
+    heldButton=null;
+    const button=event.target.closest('button:not(:disabled)');
+    if(tab!=='Fingerings'||pinned.length||!button||!event.isPrimary||event.button!==0)return;
+    const timer=setTimeout(()=>{
+      hold=null;
+      heldButton=button;
+      pinNote(button);
+    },500);
+    hold={timer,x:event.clientX,y:event.clientY,strip,left:strip.scrollLeft};
+  });
+  strip.addEventListener('scroll',()=>{
+    // A final scroll event can arrive after a fresh touch has stopped inertia.
+    if(hold?.strip===strip&&Math.abs(strip.scrollLeft-hold.left)>9)cancelHold();
+  });
+  strip.addEventListener('contextmenu',e=>{
+    if(tab==='Fingerings'&&e.target.closest('button'))e.preventDefault();
+  });
+  strip.addEventListener('click',e=>{
+    const b=e.target.closest('button:not(:disabled)');
+    if(tab!=='Fingerings'||!b)return;
+    if(b===heldButton&&e.detail!==0){
+      heldButton=null;
+    }else if(pinned.length){
+      toggleChordNote(fpIndex(b));
+    }else if(e.shiftKey){
+      pinNote(b);
+    }else return;
+    e.stopPropagation();
+    e.preventDefault();
+  },true);
+}
+document.addEventListener('pointermove',e=>{
+  if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)cancelHold();
+});
+for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,cancelHold);
+function toggleChordNote(index){
+  halt();
+  idx=index;
+  const m=seq[idx], add=!pinned.includes(m);
+  pinned=add?[...pinned,m].sort((a,b)=>a-b):pinned.filter(n=>n!==m);
+  if(!pinned.length){clearChord();return}
+  render();
+  if(add)sound(m);
+}
+function clearChord(){
+  halt();
+  pinned=[];
+  render();
+}
+function chordCue(m){
+  for(const b of $('visual').querySelectorAll('.fp-playing'))b.classList.remove('fp-playing');
+  if(m==null)return;
+  const card=$('fpCards').querySelector('[data-sax="'+m+'"]');
+  const tile=$('notes').children[seq.indexOf(m)];
+  const key=$('fpKeys').querySelector('[data-written-note="'+m+'"]');
+  for(const b of [card,tile,key])b.classList.add('fp-playing');
+  revealTile(tile);
+  revealPianoKey();
+  if(card.offsetTop<$('fpCards').scrollTop||card.offsetTop+card.offsetHeight>$('fpCards').scrollTop+$('fpCards').clientHeight)
+    $('fpCards').scrollTop=card.offsetTop;
+}
+function chordPlayback(active){
+  $('fpPlay').textContent=active?'■ Stop':pinned.length===1?'Hear note':'▶ Play arpeggio';
+  $('fpPlay').setAttribute('aria-pressed',String(active));
+  if(!active)chordCue();
+}
+function revealSelection(strip,active){
+  let left=active.offsetLeft,right=left+active.offsetWidth;
+  if(pinned.length){
+    const selected=strip.querySelectorAll('[aria-pressed=true]');
+    const first=selected[0],last=selected[selected.length-1];
+    if(first&&last.offsetLeft+last.offsetWidth-first.offsetLeft<=strip.clientWidth){
+      left=first.offsetLeft;
+      right=last.offsetLeft+last.offsetWidth;
+    }
+  }
+  if(left<strip.scrollLeft||right>strip.scrollLeft+strip.clientWidth)
+    strip.scrollLeft=(left+right-strip.clientWidth)/2;
+}
+function revealTile(tile){
+  revealSelection($('notes'),tile);
+}
+function drawChord(){
+  const shift=+$('horn').value;
+  const view=SongKey.chordView(pinned,pinned.map(m=>m-shift));
+  $('fpWritten').textContent=view.written;
+  $('fpConcert').textContent=view.concert;
+  $('fpHelp').textContent='Tap notes to add or remove them.';
+  $('fpCards').style.setProperty('--columns',view.columns);
+  $('fpCards').innerHTML=view.cards;
+  for(const b of $('notes').children){
+    const on=pinned.includes(seq[fpIndex(b)]);
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',String(on));
+  }
+  revealTile($('notes').children[idx]);
+  chordPlayback(false);
+}
+$('fpClear').onclick=clearChord;
+$('fpCards').onclick=e=>{
+  const b=e.target.closest('[data-sax]');
+  if(!b)return;
+  halt();sound(+b.dataset.sax);
+};
+$('fpPlay').onclick=()=>{
+  const playing=$('fpPlay').getAttribute('aria-pressed')==='true';
+  halt();
+  if(playing||!pinned.length)return;
+  if(pinned.length===1){sound(pinned[0]);return}
+  chordPlayback(true);
+  playPhrase(pinned,()=>.72,i=>chordCue(pinned[i]),()=>chordPlayback(false));
+};
+// One continuous concert keyboard across the selected sax's playable range.
+function syncFingerPiano(written){
+  const shift=+$('horn').value, keys=$('fpKeys');
+  if(+keys.dataset.shift!==shift){
+    keys.dataset.shift=shift;
+    const lo=seq[0]-shift,hi=seq.at(-1)-shift;
+    const white=m=>natural.includes(m%12);
+    // A black key at an end still sits between two white keys.
+    const notes=range(white(lo)?lo:lo-1,white(hi)?hi:hi+1);
+    const count=notes.filter(white).length;
+    keys.style.setProperty('--whites',count);
+    let x=0;
+    keys.innerHTML=notes.map(m=>{
+      const left=white(m)?x++:x-.3;
+      const key=m<lo||m>hi?'disabled aria-hidden="true"':
+        'data-written-note="'+(m+shift)+'" aria-label="Piano '+pitch(m)+', written '+pitch(m+shift)+'"';
+      return `<button class="${white(m)?'sk-white':'sk-black'}" ${key} style="left:${100*left/count}%">${m%12===0?pitch(m):N[m%12]}</button>`;
+    }).join('');
+  }
+  $('fpPitch').textContent=pinned.length?'':pitch(written-shift);
+  for(const b of keys.querySelectorAll('[data-written-note]')){
+    const active=+b.dataset.writtenNote===written;
+    b.setAttribute('aria-pressed',String(pinned.length?pinned.includes(+b.dataset.writtenNote):active));
+    b.tabIndex=active?0:-1;
+  }
+  revealPianoKey();
+}
+function revealPianoKey(){
+  const strip=$('fpScroll'), active=strip.querySelector('.fp-playing')||strip.querySelector('[tabindex="0"]');
+  if(tab!=='Fingerings'||!active||!strip.clientWidth)return;
+  $('fpHint').hidden=strip.scrollWidth<=strip.clientWidth+1;
+  revealSelection(strip,active);
+}
+new ResizeObserver(()=>{
+  revealPianoKey();
+  if(pinned.length)revealTile($('notes').children[idx]);
+}).observe($('fpScroll'));
+$('fpKeys').onclick=e=>{
+  const b=e.target.closest('[data-written-note]');
+  if(!b)return;
+  halt();
+  idx=seq.indexOf(+b.dataset.writtenNote);
+  render();
+  hearFingering();
+};
 function showFingers(keys) {
   const entries=defs.filter(([id])=>keys.includes(id));
   $('fingerList').innerHTML=entries.map(([,x,y,label,finger])=>
@@ -541,13 +729,32 @@ function showFingers(keys) {
   ).join('')||'<p>All keys released</p>';
 }
 document.addEventListener('keydown',event=>{
-  if($('soundPanel').open||finding()||!keyboardNavigation.matches||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+  const pianoFocus=event.target.closest('#fpKeys button');
+  if(tab==='Fingerings'&&!$('soundPanel').open){
+    const b=event.target.closest('#fpKeys button,#notes button');
+    if(b&&event.shiftKey&&event.key==='Enter'&&!pinned.length){
+      event.preventDefault();pinNote(b);return;
+    }
+    if(pinned.length){
+      if(event.key==='Escape'){event.preventDefault();clearChord()}
+      else if(b&&['ArrowLeft','ArrowRight'].includes(event.key)){
+        event.preventDefault();
+        const next=event.key==='ArrowRight'?b.nextElementSibling:b.previousElementSibling;
+        if(next&&!next.disabled)next.focus();
+      }else if(event.code==='Space'&&event.target===document.body){
+        event.preventDefault();if(!event.repeat)$('fpPlay').click();
+      }
+      return;
+    }
+  }
+  if($('soundPanel').open||finding()||(!keyboardNavigation.matches&&!pianoFocus)||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
     event.target.closest('input, select, textarea, [contenteditable]')||
     !['Scales','Fingerings','Range'].includes(tab)||!seq.length) return;
   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
     event.preventDefault();
     const focus=event.target.closest('.score-key, #notes button');
     $(event.key==='ArrowLeft'?'prev':'next').click();
+    if(pianoFocus)$('fpKeys').querySelector('[aria-pressed=true]').focus({preventScroll:true});
     if(focus) document.querySelector('.score-key[aria-pressed="true"], #notes .on')?.focus({preventScroll:true});
   } else if(event.code==='Space'&&!event.target.closest('button,summary')){
     event.preventDefault();
@@ -627,7 +834,24 @@ function centerScaleRoot() {
   const strip=$('keytiles'), active=strip.querySelector('.on');
   if (active && strip.clientWidth) strip.scrollLeft+=active.getBoundingClientRect().left-strip.getBoundingClientRect().left+(active.offsetWidth-strip.clientWidth)/2;
 }
+function pitchControl(active){
+  $('hear').classList.toggle('is-sounding',active);
+}
+async function hearFingering(){
+  const generation=audioGeneration;
+  pitchControl(true);
+  const source=await sound(seq[idx]);
+  // An older note finishing must not reset a newer note or Walk.
+  const finished=()=>{if(generation===audioGeneration)pitchControl(false)};
+  if(source)source.addEventListener('ended',finished,{once:true});
+  else finished();
+}
 function scalePlaying(playing) {
+  if(tab==='Fingerings'){
+    if(pinned.length)chordPlayback(false);
+    pitchControl(false);
+    $('play').textContent=playing?'■ Stop':'▶ Walk';
+  }
   $('play').setAttribute('aria-pressed',String(playing));
   if (!$('scalePlay')) return;
   $('scalePlay').setAttribute('aria-pressed',String(playing));
@@ -698,7 +922,16 @@ function selectScoreNote() {
 function staff(ms,selected,spelling){let w=Math.max(180,65+ms.length*39),s=range(0,4).map(i=>`<path d="M8 ${50+i*10}H${w-8}" stroke="#465174"/>`).join('')+'<text x="10" y="88" fill="#f5f1e8" font-size="48">𝄞</text>';ms.forEach((m,i)=>{let n=spelling?spelling.slice(0,-1):N[m%12],step=(spelling?Number(spelling.slice(-1))-4:Math.floor(m/12)-5)*7+letters.indexOf(n[0]),y=100-step*5,x=ms.length===1?w/2:60+i*39,c=m===selected?'#efbd61':'#f5f1e8';for(let j=100;j<=y;j+=10)s+=`<path d="M${x-10} ${j}h20" stroke="#a1abc8"/>`;for(let j=40;j>=y;j-=10)s+=`<path d="M${x-10} ${j}h20" stroke="#a1abc8"/>`;s+=`<g data-midi="${m}"><text x="${x-18}" y="${y+4}" fill="${c}" font-size="15">${n.slice(1)}</text><ellipse cx="${x}" cy="${y}" rx="6.5" ry="4.5" fill="${c}" transform="rotate(-18 ${x} ${y})"/><path d="M${x+(y<70?-6:6)} ${y}v${y<70?27:-27}" stroke="${c}" stroke-width="1.5"/></g>`});return `<svg viewBox="0 0 ${w} 145" aria-label="Written musical notes">${s}</svg>`}
 function draw(m){let f=fing(m);$('keys').innerHTML=diagram(f);showFingers(f);$('fingers').textContent=defs.filter(d=>f.includes(d[0])).map(d=>d[3]+' — '+d[4]).join(' · ')||'All keys released';const spelling=tab==='Scales'?writtenScale[idx]:null;$('note').textContent=spelling||pitch(m);$('concert').textContent='Sounds '+pitch(m-+$('horn').value);$('staff').innerHTML=staff([m],m,spelling);if($('scrub')){$('scrub').max=seq.length-1;$('scrub').value=idx;$('progress').textContent=(idx+1)+' / '+seq.length}if(tab==='Scales'){selectScoreNote()}else if($('scaleStaff')){let nearby=tab==='Range'?seq.slice(Math.max(0,idx-4),Math.max(0,idx-4)+9):seq;$('scaleStaff').innerHTML=staff(nearby,m);$('scaleStaff').querySelectorAll('[data-midi]').forEach(g=>g.onclick=()=>{halt();idx=seq.indexOf(+g.dataset.midi);render()})}}
 function guide(){return '<details><summary>Key map guide · 22 touchpieces</summary><p>Facing the horn: left-hand auxiliary keys are on the right. Dashed outline marks the rear octave lever.</p>'+defs.map(d=>`<div class="guide"><svg viewBox="0 0 220 410">${diagram([d[0]])}</svg><div><strong>${d[3]}</strong><p class="gold">${d[4]}</p><p>${d[5]}</p></div></div>`).join('')+'</details>'}
-function render(){if(!seq.length)return;idx=Math.min(idx,seq.length-1);if(tab==='Fingerings'){$('pick').value=seq[idx];$('altrow').hidden=![70,82].includes(seq[idx]);if($('altrow').hidden){$('alt').checked=false;alternate=false}}draw(seq[idx]);if(tab==='Scales')return;let scroll=$('notes').scrollLeft;$('notes').innerHTML=(tab==='Range'?[]:seq).map((m,i)=>`<button data-i="${i}" aria-pressed="${i===idx}" class="${i===idx?'on':''}">${pitch(m).slice(0,-1)}<small>${pitch(m).slice(-1)}</small></button>`).join('');$('notes').querySelectorAll('button').forEach(b=>b.onclick=()=>{halt();idx=+b.dataset.i;render()});$('notes').scrollLeft=scroll;let active=$('notes').querySelector('.on');if(active){let strip=$('notes');if(active.offsetLeft<strip.scrollLeft||active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth)active.scrollIntoView({block:'nearest',inline:'center'})}}
+function render(){if(!seq.length)return;idx=Math.min(idx,seq.length-1);if(tab==='Fingerings'){
+  const multi=pinned.length>0;
+  $('visual').classList.toggle('fp-multi',multi);
+  $('fpChord').hidden=!multi;
+  syncFingerPiano(seq[idx]);
+  $('pick').value=seq[idx];
+  $('altrow').hidden=multi||![70,82].includes(seq[idx]);
+  if(multi){drawChord();return}
+  $('fpHelp').textContent=noteHelp;
+  if($('altrow').hidden){$('alt').checked=false;alternate=false}}draw(seq[idx]);if(tab==='Scales')return;let scroll=$('notes').scrollLeft;$('notes').innerHTML=(tab==='Range'?[]:seq).map((m,i)=>`<button data-i="${i}" aria-pressed="${i===idx}" class="${i===idx?'on':''}">${pitch(m).slice(0,-1)}<small>${pitch(m).slice(-1)}</small></button>`).join('');$('notes').querySelectorAll('button').forEach(b=>b.onclick=()=>{halt();idx=+b.dataset.i;render()});$('notes').scrollLeft=scroll;let active=$('notes').querySelector('.on');if(active){let strip=$('notes');if(active.offsetLeft<strip.scrollLeft||active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth){if(tab==='Fingerings')revealTile(active);else active.scrollIntoView({block:'nearest',inline:'center'})}}}
 const samples=new Map();
 // One session-wide tuning reference. Detectors report raw MIDI relative to 440.
 const Tuning={
@@ -1301,7 +1534,10 @@ function navigateToTab(name,exercise) {
   window.scrollTo(0,0);
 }
 function show(t,exercise){
-  cleanup();scaleObserver?.disconnect();writtenScale=[];tab=t;$('extra').hidden=false;
+  cleanup();cancelHold();heldButton=null;pinned=[];
+  $('visual').classList.remove('fp-multi');
+  $('fpChord').hidden=true;
+  scaleObserver?.disconnect();writtenScale=[];tab=t;$('extra').hidden=false;
 $('rangeBar').hidden=t!=='Range';
 $('noteLab').hidden=true;
 document.querySelector('main').classList.remove('finding');
@@ -1311,7 +1547,7 @@ document.querySelector('main').classList.toggle('scales',t==='Scales');
 document.querySelector('main').dataset.view=t;
 
 $('detailTitle').hidden=t!=='Scales';
-alternate=false;$('error').textContent='';$('extra').innerHTML='';$('controls').innerHTML='';$('visual').hidden=!['Fingerings','Scales','Range'].includes(t);$('nav').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.textContent===t);b.setAttribute('aria-current',b.textContent===t?'page':'false')});let c=$('controls'),e=$('extra');if(t==='Fingerings'){c.innerHTML=`<div class="explorerIntro"><h2>Fingering Explorer</h2><p>Choose a written note to see its fingering and sounding pitch.</p><div class="eyebrow">WRITTEN NOTE</div><select id="pick" hidden>${noteOpts()}</select><div id="altrow" class="altrow" hidden><input id="alt" type="checkbox"><label for="alt">Alternate B♭ fingering</label></div></div>`;$('pick').value=58;e.innerHTML='<section>'+guide()+'</section>';if(wide.matches)e.querySelector('details').open=true}else if(t==='Scales'){c.innerHTML=scaleControls();setupScale()}else if(t==='Range'){c.innerHTML=`<section><div class="row"><label>From<select id="lo">${noteOpts()}</select></label><label>To<select id="hi">${noteOpts()}</select></label>${rootSelect()}${scaleSelect()}${pace()}</div></section>`;$('hi').value=90;$('scale').value='Chromatic';e.innerHTML='<section><h2>On the staff</h2><div id="scaleStaff"></div><p id="progress"></p><button id="coachRange">Practice range →</button><label>Scrub the range<input id="scrub" type="range" min="0" max="32" value="0"></label></section>';$('coachRange').onclick=practiceRange;$('scrub').oninput=()=>{halt();idx=+$('scrub').value;render()}}else if(t==='Key Finder'){SongKey.open(e)}else if(t==='Tuner'){Tuner.open(e)}else if(t==='Dashboard'){DailySummary.open(e)}else{Practice.open(e,exercise)}
+alternate=false;$('error').textContent='';$('extra').innerHTML='';$('controls').innerHTML='';$('visual').hidden=!['Fingerings','Scales','Range'].includes(t);$('nav').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.textContent===t);b.setAttribute('aria-current',b.textContent===t?'page':'false')});let c=$('controls'),e=$('extra');if(t==='Fingerings'){c.innerHTML=`<div class="explorerIntro"><h2>Fingering Explorer</h2><p id="fpHelp">Tap a note. Hold to start a chord.</p><div class="eyebrow">WRITTEN NOTE</div><select id="pick" hidden>${noteOpts()}</select><div id="altrow" class="altrow" hidden><input id="alt" type="checkbox"><label for="alt">Alternate B♭ fingering</label></div></div>`;$('pick').value=58;e.innerHTML='<section>'+guide()+'</section>';if(wide.matches)e.querySelector('details').open=true}else if(t==='Scales'){c.innerHTML=scaleControls();setupScale()}else if(t==='Range'){c.innerHTML=`<section><div class="row"><label>From<select id="lo">${noteOpts()}</select></label><label>To<select id="hi">${noteOpts()}</select></label>${rootSelect()}${scaleSelect()}${pace()}</div></section>`;$('hi').value=90;$('scale').value='Chromatic';e.innerHTML='<section><h2>On the staff</h2><div id="scaleStaff"></div><p id="progress"></p><button id="coachRange">Practice range →</button><label>Scrub the range<input id="scrub" type="range" min="0" max="32" value="0"></label></section>';$('coachRange').onclick=practiceRange;$('scrub').oninput=()=>{halt();idx=+$('scrub').value;render()}}else if(t==='Key Finder'){SongKey.open(e)}else if(t==='Tuner'){Tuner.open(e)}else if(t==='Dashboard'){DailySummary.open(e)}else{Practice.open(e,exercise)}
 if(!$('visual').hidden){c.querySelectorAll('select,input[type=checkbox]').forEach(x=>x.onchange=()=>regenerate(x.id==='direction'));regenerate()}}
 // Keep the same routes and accessible names at every width.
 const destinations=[
@@ -1376,9 +1612,19 @@ $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>navigateToTab(b.tex
 })();
 PracticeTracker.init();
 document.addEventListener('trackingchange',()=>{if(tab==='Dashboard')DailySummary.refresh()});
-$('horn').onchange=()=>{if(finding())readFingering();else if(tab==='Key Finder')SongKey.transpose();else if(tab==='Dashboard')DailySummary.refresh();else if(tab==='Practice' && document.querySelector('[data-do=history][aria-pressed=true]'))show(tab,{progress:true});else if(['Practice','Tuner'].includes(tab))show(tab);else if(tab==='Scales')regenerate(true);else if(!$('visual').hidden){halt();render()}};$('prev').onclick=()=>{halt();if(tab==='Fingerings'){$('pick').value=Math.max(58,+$('pick').value-1);regenerate()}else{idx=Math.max(0,idx-1);render()}};$('next').onclick=()=>{halt();if(tab==='Fingerings'){$('pick').value=Math.min(90,+$('pick').value+1);regenerate()}else{idx=Math.min(seq.length-1,idx+1);render()}};$('hear').onclick=()=>sound(seq[idx]);$('play').onclick=walk;$('stop').onclick=halt;
+$('horn').onchange=()=>{if(finding())readFingering();else if(tab==='Key Finder')SongKey.transpose();else if(tab==='Dashboard')DailySummary.refresh();else if(tab==='Practice' && document.querySelector('[data-do=history][aria-pressed=true]'))show(tab,{progress:true});else if(['Practice','Tuner'].includes(tab))show(tab);else if(tab==='Scales')regenerate(true);else if(!$('visual').hidden){halt();render()}};$('prev').onclick=()=>{halt();if(tab==='Fingerings'){$('pick').value=Math.max(58,+$('pick').value-1);regenerate()}else{idx=Math.max(0,idx-1);render()}};$('next').onclick=()=>{halt();if(tab==='Fingerings'){$('pick').value=Math.min(90,+$('pick').value+1);regenerate()}else{idx=Math.min(seq.length-1,idx+1);render()}};$('hear').onclick=()=>{
+  if(tab!=='Fingerings')return sound(seq[idx]);
+  halt();
+  hearFingering();
+};
+$('play').onclick=()=>{
+  if(tab==='Fingerings'&&$('play').getAttribute('aria-pressed')==='true')halt();
+  else walk();
+};
+$('stop').onclick=halt;
 function openRoute(){
   const hash=location.hash==='#song-key'?'#key-finder':location.hash;
+  if(hash==='#piano'){show('Key Finder');return}
   if(hash==='#range-find'){show('Range');setFindMode(true);return}
   const destination=destinations.find(([name])=>tabHash(name)===hash);
   show(destination?.[0]||'Fingerings');

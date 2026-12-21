@@ -233,3 +233,197 @@ main[data-view="Key Finder"]:has(#visual[hidden]) #extra {width:min(100%,1180px)
   .sk-wheel-card:has(#skInput:not([hidden])) .sk-wheel {width:min(100%,51vh)}
   #skHint {min-height:0;font-size:14px}
 }
+
+/* Compare concert piano notes with playable written sax notes. */
+#skPiano {max-width:960px;margin:auto;padding:clamp(12px,2vw,24px);border:1px solid var(--sk-line);background:var(--sk-panel);border-radius:20px}
+#skPiano .sk-pair {margin:clamp(14px,2vh,28px) 0}
+#skPiano .sk-pair h3 {font-size:clamp(22px,3.5vw,36px);color:var(--pc-teal);margin-top:3px;overflow-wrap:anywhere}
+#skPiano #skSaxName {color:var(--pc-gold)}
+.sk-octave {display:flex;align-items:center;gap:10px;font-weight:600}
+.sk-octave button {width:44px;padding:0;font-size:22px}
+#skPiano button:disabled {opacity:.45;cursor:default}
+#skPianoKeys {height:clamp(135px,17svh,232px)}
+#skPianoKeys button {font-size:clamp(17px,2.2vw,25px);font-weight:600;padding-bottom:10px}
+#skPianoKeys .sk-black {font-size:clamp(12px,1.72vw,18px)}
+#skPianoKeys [aria-pressed=true] {background:linear-gradient(#3aa69c,#8ce4d0);color:#081e28}
+#skPianoKeys [aria-pressed=true] i {background:#16574f}
+#skPianoKeys button.sk-playing {background:var(--pc-gold);color:#191a27}
+#skPianoKeys button.sk-playing i {background:#835a1f;box-shadow:none}
+#skPianoHelp,#skShift {font-size:clamp(14px,1.65vw,19px);line-height:1.4;margin:8px 0 18px;color:var(--sk-muted)}
+#skShift {color:var(--pc-gold);margin-bottom:4px}
+#skPiano #skClear {margin-left:auto;background:none;border:none;color:var(--sk-muted);padding-inline:4px}
+#skArp {font-weight:650;font-size:clamp(15px,1.65vw,19px)}
+#skArp[aria-pressed=true] {background:#17413f;color:#99f8e4;border-color:#58cbb9}
+#skCards {display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1vw,14px);margin-top:12px}
+#skCards .sk-piano-card {flex:1 0 21%;min-width:0;max-width:48%;padding:12px 2px;border-radius:14px;background:#0d162d;border:1px solid #344665}
+.sk-piano-card span {color:var(--pc-teal);font-size:clamp(14px,1.8vw,20px)}
+.sk-piano-card strong {display:block;font-size:clamp(26px,3.6vw,42px);line-height:1.24}
+#skCards svg {display:block;margin-top:8px;height:clamp(152px,26svh,370px)}
+#skCards .sk-piano-card:only-child {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;align-content:center;max-width:620px;padding-inline:15px}
+#skCards .sk-piano-card:only-child span {align-self:end;font-size:clamp(19px,2.5vw,27px)}
+#skCards .sk-piano-card:only-child strong {font-size:clamp(42px,6vw,76px)}
+#skCards .sk-piano-card:only-child svg {grid-row:1/3;grid-column:1;margin:0}
+#skCards .sk-piano-card:is(.sk-playing,:active) {border-color:var(--pc-gold);color:var(--pc-gold);background:#302b31}
+#skExample {margin-block:28px;color:var(--pc-gold)}
+#skQuick {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sk-pitches:has(#skQuick:not([hidden])) :is(.sk-legend,#skHeard,#skRelation,#skCompare) {display:none}
+#skQuick .sk-piano-card {display:grid;flex:1;grid-template-columns:minmax(36px,56px) 1fr;grid-template-rows:1fr 1fr;padding:3px;align-items:end;background:#0d162d}
+#skQuick .sk-piano-card strong {align-self:start;font-size:24px}
+#skQuick .sk-piano-card span {font-size:14px}
+#skQuick svg {grid-row:1/3;grid-column:1;height:96px}
+#skQuick>div {display:grid;gap:4px}
+#skQuick>div button {font-size:14px;padding:6px}
+#skDismiss {background:none;border:none;color:var(--sk-muted)}
+@media(max-width:900px) {
+  #songRoom .sk-head .sk-tabs button {padding-inline:6px}
+}
+@media(max-width:670px) {
+  #songRoom .sk-head .sk-tabs button {padding-inline:1px}
+  #skPiano .sk-tabs button {padding-inline:10px}
+  #skPiano .sk-pair {margin:10px 0}
+  #skPianoKeys {height:clamp(100px,calc(30svh - 127px),146px);margin:8px 0}
+  #skPianoHelp {margin:6px 0}
+  #skCards {margin-top:6px}
+  #skCards .sk-piano-card {padding-block:8px}
+  #skPiano .sk-pair small {font-size:11px;letter-spacing:0}
+  #skPiano .sk-pair h3 {font-size:20px}
+  #skPiano .sk-bar h3 {font-size:16px}
+  #skPiano .sk-octave {gap:6px;font-size:14px}
+  #skCards .sk-piano-card {flex-basis:22%}
+  #skCards .sk-piano-card span {font-size:clamp(12px,3.2vw,15px)}
+  #skCards svg {height:clamp(124px,42vw,190px)}
+  #skCards .sk-piano-card:only-child svg {height:195px}
+  #skPiano .sk-bar h3 span {display:none}
+  #skPiano .sk-bar h3::first-letter {text-transform:uppercase}
+}
+@media(max-width:375px) {
+  #skPiano .sk-tabs button {padding-inline:5px;font-size:13px}
+  #skPiano .sk-octave {gap:4px;font-size:13px}
+  #skPiano .sk-bar {gap:4px}
+  #skArp {font-size:13px;padding-inline:6px}
+  #skPiano .sk-bar h3 {font-size:14px}
+  #skCards .sk-piano-card {flex-basis:27%}
+}
+
+@media(min-width:740px) and (orientation:landscape) {
+  #skPiano {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(18px,2.4vw,32px);max-width:none}
+  #skPiano .sk-pair h3 {font-size:clamp(21px,2.2vw,31px)}
+  #skPianoKeys {height:clamp(148px,29svh,268px)}
+  #skCards svg,#skCards .sk-piano-card:only-child svg {height:clamp(155px,35svh,335px)}
+  #skPianoHelp {margin-bottom:0}
+  .sk-piano-right {border-left:1px solid var(--sk-line);padding-left:var(--sk-space)}
+}
+@media(min-width:740px) and (max-width:1050px) and (orientation:landscape) {
+  #skPiano .sk-bar h3 span {display:none}
+  #skPiano .sk-bar h3::first-letter {text-transform:uppercase}
+  #skPiano .sk-tabs button {padding-inline:7px}
+}
+#skPiano {margin-bottom:var(--sk-space)}
+#skPianoHelp {min-height:1.4em}
+@media(max-width:440px) {
+  #skPianoHelp {font-size:13px}
+}
+@media(min-width:740px) and (max-height:1100px) and (orientation:portrait) {
+  #skPianoKeys {height:15svh}
+  #skCards svg {height:23svh}
+}
+
+/* Fingering Explorer pairs the written tiles with the sounding piano keys. */
+#fingerPiano,main[data-view="Fingerings"] #visual :is(#fingers,#fingerList) {display:none}
+main[data-view="Fingerings"] #fingerPiano {
+  display:block;grid-column:1/-1;grid-row:9;min-width:0;border-top:1px solid var(--pc-line);
+  margin-top:12px;padding-top:10px;text-align:left
+}
+.fp-heading {display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px;font-size:clamp(14px,1.8vw,19px)}
+#fpPitch {color:var(--pc-teal);margin-left:4px}
+#fpHint {color:#b0bed9;font-size:.85em}
+#fpScroll {overflow-x:auto;scrollbar-width:thin;scrollbar-color:#50607e transparent}
+#fpKeys {margin:0;height:clamp(88px,11svh,136px);min-width:calc(var(--whites)*44px)}
+#fpKeys button {font-size:clamp(15px,1.6vw,20px);width:calc(100% / var(--whites));min-width:0}
+#fpKeys button.sk-black {width:calc(60% / var(--whites));font-size:clamp(12px,1.25vw,15px)}
+#fpKeys button[aria-pressed=true] {background:linear-gradient(#36b6a3,#8ee6d4);color:#071e29;font-weight:800}
+#fpKeys button:disabled {opacity:.22}
+#fpKeys button:focus-visible {outline-offset:-4px}
+@media(max-width:359px){#fpHint {display:none}}
+main[data-view="Fingerings"] #notes {position:relative}
+@media(min-width:1024px) and (orientation:landscape) and (min-height:501px) {
+  main[data-view="Fingerings"] #visual #keys {height:clamp(222px,calc(88svh - 490px),410px)}
+  main[data-view="Fingerings"] #visual #staff {height:clamp(82px,calc(40svh - 230px),140px)}
+  main[data-view="Fingerings"] #visual {padding:12px}
+  main[data-view="Fingerings"] #visual .legend {margin:6px 0}
+  #fpKeys {min-width:calc(var(--whites)*36px)}
+}
+@media(max-width:599px) {
+  main[data-view="Fingerings"] #visual #keys {height:clamp(190px,calc(75svh - 390px),340px)}
+  main[data-view="Fingerings"] #fingerPiano {margin-top:8px;padding-top:7px}
+}
+
+/* Give larger chords the full width of the keyboard. */
+#skPiano.sk-stacked {grid-template-columns:minmax(0,1fr);gap:14px}
+.sk-stacked .sk-piano-right {padding-left:0;border-left:0}
+.sk-stacked #skCards {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
+.sk-stacked #skCards .sk-piano-card {max-width:none}
+.sk-stacked #skCards svg {height:clamp(144px,24svh,310px)}
+@media(min-width:740px) and (orientation:landscape) {
+  #skPiano.sk-stacked {padding-block:14px}
+  .sk-stacked #skPianoKeys {height:clamp(115px,17svh,194px);margin-block:10px 0}
+  @media(max-height:950px) {
+    .sk-stacked #skPianoHelp {display:none}
+  }
+  #skPiano.sk-stacked .sk-pair {margin-block:10px}
+  .sk-stacked #skCards .sk-piano-card {padding-block:8px}
+  .sk-stacked #skCards strong {font-size:clamp(28px,3.5svh,39px)}
+  .sk-stacked #skCards svg {height:clamp(140px,calc(64svh - 345px),300px)}
+}
+@media(max-width:525px) {
+  .sk-stacked #skCards {gap:4px}
+  .sk-stacked #skCards .sk-instrument {display:none}
+  .sk-stacked #skCards .sk-piano-card {padding-inline:0;border-radius:10px}
+  .sk-stacked #skCards .sk-piano-card span {font-size:14px}
+  .sk-stacked #skCards strong {font-size:clamp(18px,5.5vw,26px)}
+  .sk-stacked #skCards svg {height:clamp(98px,31vw,160px)}
+}
+
+/* Hold a written tile or piano key to build a chord inside the Explorer. */
+main[data-view="Fingerings"] :is(#notes,#fpKeys) button {
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
+}
+main[data-view="Fingerings"] #visual.fp-multi {display:block}
+main[data-view="Fingerings"] #visual.fp-multi :is(.diagram,.legend,#transport) {display:none}
+.fp-multi #notes button {position:relative}
+.fp-multi #notes .on::after {
+  content:"";position:absolute;right:6px;top:6px;width:13px;height:13px;background:#181e34;
+  clip-path:polygon(30% 0,93% 0,93% 13%,82% 13%,82% 45%,100% 65%,66% 65%,61% 100%,56% 65%,20% 65%,40% 45%,40% 13%,30% 13%);transform:rotate(35deg)
+}
+#fpChord {text-align:center;min-width:0}
+.fp-summary {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 12px;text-align:left}
+.fp-summary div {font-weight:600;letter-spacing:.065em;text-transform:uppercase;font-size:clamp(11px,1.5vw,15px);color:#b6c6df;overflow-wrap:anywhere}
+.fp-summary div:last-child {text-align:right}
+.fp-summary strong {display:block;letter-spacing:-.02em;text-transform:none;font-size:clamp(20px,3vw,32px);color:var(--pc-gold);margin-top:3px}
+#fpConcert {color:var(--pc-teal)}
+#fpCards {
+  position:relative;display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:clamp(5px,1vw,12px);
+  max-height:52svh;overflow-y:auto;overscroll-behavior:contain
+}
+#fpCards .sk-piano-card {background:#0d162d;border:1px solid #344665;border-radius:14px;padding:10px 2px;min-width:0}
+#fpCards .sk-piano-card:only-child {width:100%;justify-self:center}
+#fpCards svg {display:block;margin:6px auto 0;height:clamp(160px,calc(65svh - 382px),360px);width:100%}
+#fpCards .fp-playing,#fpCards button:active {background:#302b31;border-color:var(--pc-gold);color:var(--pc-gold)}
+#fpKeys button.fp-playing {background:var(--pc-gold);color:#111831}
+#visual #notes .on.fp-playing {background:var(--pc-teal);color:#0d162d}
+.fp-actions {display:flex;gap:10px;justify-content:center;margin-top:12px}
+.fp-actions button {min-height:44px;font-size:clamp(15px,1.6vw,18px);padding:6px 18px}
+#fpPlay {min-width:170px;font-weight:650}
+#fpPlay[aria-pressed=true] {background:#17413f;color:#99f8e4;border-color:#58cbb9}
+@media(max-width:599px) {
+  #fpCards .sk-instrument {display:none}
+  #fpCards .sk-piano-card {border-radius:10px;padding-block:8px}
+  #fpCards strong {font-size:clamp(18px,5.6vw,29px)}
+  #fpCards svg {height:clamp(130px,24svh,220px)}
+}
+@media(min-width:740px) and (orientation:portrait){
+  #fpCards svg {height:clamp(266px,34svh,485px)}
+}
+@media(max-height:500px){
+  #fpCards {max-height:75svh}
+}

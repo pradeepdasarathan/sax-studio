@@ -30,12 +30,60 @@ const SongKey = (() => {
         <path d="${path}"/><text x="${x}" y="${y}" dy=".35em" text-anchor="middle">${short(k)}</text></g>`;
     }).join('')).join('');
   }
-  function piano() {
+  // Keep the voicing intact if a chord needs moving into the sax's range.
+  function pianoNotes(pcs,octave,horn){
+    const concert=[...pcs].sort((a,b)=>a-b).map(pc=>12*(octave+1)+pc);
+    let shift=0;
+    if(concert.length){
+      while(concert[0]+horn+shift<58)shift+=12;
+      while(concert.at(-1)+horn+shift>90)shift-=12;
+    }
+    return {concert,written:concert.map(m=>m+horn+shift),shift};
+  }
+  const chordShapes=[
+    ['major',[0,4,7]],['minor',[0,3,7]],['diminished',[0,3,6]],
+    ['major 7',[0,4,7,11]],['minor 7',[0,3,7,10]],['dominant 7',[0,4,7,10]]
+  ];
+  function describeChord(notes){
+    for(const [quality,steps] of chordShapes){
+      if(steps.length!==new Set(notes.map(m=>m%12)).size)continue;
+      for(const root of notes){
+        const intervals=notes.map(m=>(m-root+120)%12);
+        if(!intervals.every(d=>steps.includes(d)))continue;
+        const tonic=scaleRoot(root%12,steps[1]===4?'Major':'Natural minor');
+        // Spell stacked thirds even in inversions, e.g. E major uses G♯, not A♭.
+        const labels=notes.map((m,i)=>{
+          const degree=(letters.indexOf(tonic[0])+2*steps.indexOf(intervals[i]))%7;
+          const octave=Math.round((m-natural[degree])/12)-1;
+          const accidental=m-12*(octave+1)-natural[degree];
+          return letters[degree]+(accidental<0?'♭':'♯').repeat(Math.abs(accidental))+octave;
+        });
+        return {name:tonic+' '+quality,labels};
+      }
+    }
+    const labels=notes.map(pitch);
+    return {name:notes.length===1?labels[0]:notes.map(m=>N[m%12]).join(' · ')||'—',labels};
+  }
+  function pianoCard(concert,written,label=pitch(written)){
+    const keys=fing(written,false);
+    const fingers=defs.filter(d=>keys.includes(d[0])).map(d=>d[3]).join(', ')||'All keys open';
+    return `<button class="sk-piano-card" data-sax="${written}" aria-label="Piano ${pitch(concert)}. Hear written ${label}. ${fingers}">
+      <span><span class="sk-instrument">Piano </span>${pitch(concert)}</span><strong>${label}</strong>
+      <svg aria-hidden="true" viewBox="12 -4 194 398">${diagram(keys)}</svg></button>`;
+  }
+  function chordView(written,concert){
+    const sax=describeChord(written);
+    const rows=Math.ceil(written.length/5);
+    return {written:sax.name,concert:describeChord(concert).name,
+      columns:rows?Math.ceil(written.length/rows):1,
+      cards:written.map((m,i)=>pianoCard(concert[i],m,sax.labels[i])).join('')};
+  }
+  function piano(attr='piano') {
     const whites=[0,2,4,5,7,9,11];
     return N.map((n,i)=>{
       const white=whites.indexOf(i);
       const x=white<0?whites.indexOf(i-1)+.7:white;
-      return `<button class="${white<0?'sk-black':'sk-white'}" data-piano="${i}" style="left:${100*x/7}%" aria-label="Concert ${n}"><i></i><span>${n}</span></button>`;
+      return `<button class="${white<0?'sk-black':'sk-white'}" data-${attr}="${i}" style="left:${100*x/7}%" aria-label="Concert ${n}"><i></i><span>${n}</span></button>`;
     }).join('');
   }
   const mic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>';
@@ -43,7 +91,7 @@ const SongKey = (() => {
     return `<div id="songRoom">
       <div class="sk-head"><h2>Key Finder</h2>
         <div class="sk-tabs" role="group" aria-label="Key Finder tools">
-          <button data-page="listen">Listen</button><button data-page="melody">Melody</button><button data-page="manual">Manual</button><button data-page="saved">Saved</button>
+          <button data-page="listen">Listen</button><button data-page="piano">Piano</button><button data-page="melody">Melody</button><button data-page="manual">Manual</button><button data-page="saved">Saved</button>
         </div>
       </div>
       <div id="skLive">
@@ -70,6 +118,7 @@ const SongKey = (() => {
               </div>
               <div class="sk-keyboard" role="group" aria-label="Concert piano. Tap to hear a saxophone reference">${piano()}</div>
               <div class="sk-legend"><span>Scale</span><span>Root</span><span id="skNoteLegend">Heard now</span></div>
+              <div id="skQuick" hidden></div>
               <div id="skHeard">Concert notes heard · —</div>
               <div id="skRelation"></div>
               <button id="skCompare" hidden></button>
@@ -90,6 +139,35 @@ const SongKey = (() => {
           </section>
         </div>
       </div>
+      <section id="skPiano" hidden>
+        <div class="sk-piano-left">
+        <div class="sk-bar">
+          <div class="sk-tabs" role="group" aria-label="Piano mode">
+            <button id="skSingle">Note</button><button id="skChord">Chord</button>
+          </div>
+          <div class="sk-octave" role="group" aria-label="Piano octave">
+            <button id="skLower" aria-label="Lower piano octave">−</button>
+            <span id="skOctave"></span>
+            <button id="skHigher" aria-label="Raise piano octave">+</button>
+          </div>
+        </div>
+        <div class="sk-pair" aria-live="polite">
+          <div><small>PIANO · CONCERT</small><h3 id="skPianoName"></h3></div>
+          <span aria-hidden="true">→</span>
+          <div><small id="skSaxLabel"></small><h3 id="skSaxName"></h3></div>
+        </div>
+        <div class="sk-keyboard" id="skPianoKeys" role="group" aria-label="Concert piano notes">${piano('key')}</div>
+        <p id="skPianoHelp"></p>
+        </div>
+        <div class="sk-piano-right">
+        <div class="sk-bar"><h3><span>Written </span>fingerings</h3>
+          <button id="skClear">Clear</button>
+          <button id="skArp" class="on" aria-pressed="false"></button>
+        </div>
+        <p id="skShift" role="status" hidden></p>
+        <div id="skCards"></div>
+        </div>
+      </section>
       <div id="skMelody" hidden></div>
       <div id="skManual" hidden></div>
       <div id="skSaved" hidden><h3>Saved songs</h3><p>Concert keys saved in this browser. Change your instrument to see what to play.</p><div id="skLibrary"></div><div id="skSavedMelodies"></div></div>
@@ -121,6 +199,8 @@ const SongKey = (() => {
       finishScale();
     }
     function finishScale(){
+      if(playing)pianoTransport(false);
+      $('skQuick').hidden=true;
       playback=null;
       $('skPlay').setAttribute('aria-pressed','false');
       $('skPlay').textContent='▶ Play scale';
@@ -332,11 +412,97 @@ const SongKey = (() => {
         $('skRetry').hidden=false;
       },{spectrum:true,meter,session:{source:'Key Finder'}});
     }
+    let octave=4, chord=false, selected=[0], playing=false;
+    const pianoKeys=[...$('skPianoKeys').querySelectorAll('[data-key]')];
+    function markPiano(index){
+      $('skCards').querySelectorAll('[data-sax]').forEach((card,i)=>card.classList.toggle('sk-playing',i===index));
+      for(const b of pianoKeys)b.classList.toggle('sk-playing',+b.dataset.key===selected[index]);
+    }
+    function pianoTransport(active){
+      playing=active;
+      $('skArp').setAttribute('aria-pressed',String(active));
+      $('skArp').textContent=active?'■ Stop':selected.length>1?'▶ Play arpeggio':'▶ Hear note';
+      $('skArp').disabled=!selected.length;
+      if(!active)markPiano(-1);
+    }
+    function drawPiano(){
+      const {concert,written,shift}=pianoNotes(selected,octave,horn());
+      $('skSingle').setAttribute('aria-pressed',String(!chord));
+      $('skChord').setAttribute('aria-pressed',String(chord));
+      $('skLower').disabled=octave===3;
+      $('skHigher').disabled=octave===5;
+      $('skOctave').textContent='C'+octave+' – B'+octave;
+      const view=chordView(written,concert);
+      $('skPianoName').textContent=view.concert;
+      $('skSaxLabel').textContent=$('horn').selectedOptions[0].textContent.toUpperCase()+' · WRITTEN';
+      $('skSaxName').textContent=view.written;
+      for(const b of pianoKeys){
+        const pc=+b.dataset.key;
+        b.setAttribute('aria-label','Piano '+N[pc]+octave);
+        b.setAttribute('aria-pressed',String(selected.includes(pc)));
+      }
+      $('skPianoHelp').textContent=!chord?'Tap a piano key to hear it and see what to finger.':
+        selected.length<3?'Tap keys to add or remove notes. Try C, E and G.':'Tap a fingering to hear it, or play the notes in order.';
+      $('skShift').hidden=!shift;
+      $('skShift').textContent=shift?'Played '+(Math.abs(shift)===12?'one octave':'two octaves')+(shift>0?' higher':' lower')+' to fit your sax.':'';
+      $('skClear').hidden=!chord;
+      $('skClear').disabled=!selected.length;
+      // Balance the rows at five per row at most, e.g. six notes become 3 + 3.
+      $('skPiano').classList.toggle('sk-stacked',written.length>=5);
+      $('skCards').style.setProperty('--columns',view.columns);
+      $('skCards').innerHTML=view.cards||
+        '<button id="skExample">Try C major · C E G</button>';
+      pianoTransport(false);
+    }
+    function setPianoMode(multi){
+      if(chord===multi)return;
+      stopScale();
+      chord=multi;
+      selected=chord?[]:[selected[0]??0];
+      drawPiano();
+    }
+    $('skSingle').onclick=()=>setPianoMode(false);
+    $('skChord').onclick=()=>setPianoMode(true);
+    $('skClear').onclick=()=>{stopScale();selected=[];drawPiano()};
+    $('skLower').onclick=()=>{stopScale();octave--;drawPiano()};
+    $('skHigher').onclick=()=>{stopScale();octave++;drawPiano()};
+    $('skPianoKeys').onclick=e=>{
+      const b=e.target.closest('[data-key]');
+      if(!b)return;
+      stopScale();
+      const pc=+b.dataset.key;
+      if(!chord)selected=[pc];
+      else if(selected.includes(pc))selected=selected.filter(n=>n!==pc);
+      else selected=[...selected,pc].sort((a,b)=>a-b);
+      drawPiano();
+      const index=selected.indexOf(pc);
+      if(index!==-1)sound(pianoNotes(selected,octave,horn()).written[index]);
+    };
+    $('skCards').onclick=e=>{
+      if(e.target.closest('#skExample')){
+        stopScale();selected=[0,4,7];drawPiano();return;
+      }
+      const b=e.target.closest('[data-sax]');
+      if(!b)return;
+      stopScale();sound(+b.dataset.sax);
+    };
+    $('skArp').onclick=()=>{
+      if(playing){stopScale();return}
+      stopScale();
+      const {written}=pianoNotes(selected,octave,horn());
+      if(!written.length)return;
+      pianoTransport(true);
+      playPhrase(written,()=>.72,markPiano,()=>pianoTransport(false));
+    };
     function switchPage(to){
       if(page===to && to==='melody')return;
       if(page!==to)stop();
       page=to;
       $('skLive').hidden=to!=='listen';
+      $('skPiano').hidden=to!=='piano';
+      if(to==='piano'&&!playing)drawPiano();
+      if(to==='piano'&&location.hash!=='#piano')history.replaceState(history.state,'','#piano');
+      if(to!=='piano'&&location.hash==='#piano')history.replaceState(history.state,'','#key-finder');
       $('skMelody').hidden=to!=='melody';
       if(to==='melody')melody.render();
       $('skManual').hidden=to!=='manual';
@@ -411,9 +577,19 @@ const SongKey = (() => {
         const m=result.matches[+d.matchIndex];choose(m.root,m.minor);
       }else if(d.piano!==undefined || d.written!==undefined){
         stop();
-        // Pick the closest playable sax octave for this concert pitch class.
-        const note=d.written!==undefined?+d.written:60+((+d.piano+horn())%12);
-        sound(note);
+        if(d.piano!==undefined){
+          const pc=+d.piano;
+          const {concert,written,shift}=pianoNotes([pc],4,horn());
+          const quick=$('skQuick');
+          quick.innerHTML=pianoCard(concert[0],written[0])+
+            '<div><button id="skBuildChord">Build chord →</button><button id="skDismiss">Close</button></div>';
+          quick.hidden=false;
+          if(shift)quick.querySelector('span').textContent+=' · octave lower';
+          quick.querySelector('[data-sax]').onclick=()=>sound(written[0]);
+          $('skDismiss').onclick=()=>{quick.hidden=true;b.focus({preventScroll:true})};
+          $('skBuildChord').onclick=()=>{octave=4;chord=true;selected=[pc];switchPage('piano');window.scrollTo(0,0)};
+          sound(written[0]);
+        }else sound(+d.written);
         b.classList.add('sk-playing');
         setTimeout(()=>b.classList.remove('sk-playing'),600);
       }
@@ -455,12 +631,13 @@ const SongKey = (() => {
       if(page==='melody'){melody.stop();melody.render();return}
       if(mode==='mic')stop();
       else stopScale();
+      if(page==='piano')drawPiano();
       if(page==='manual')finder($('skManual'));
       if(page==='saved')library();
       render();
     }};
-    switchPage(melody.restored?'melody':'listen');
+    switchPage(location.hash==='#piano'?'piano':melody.restored?'melody':'listen');
     windows();render();say(liveHelp);
   }
-  return {open,pitchWheel:()=>wheel(true),transposed,relative,close(){current?.stop();current=null},suspend(){current?.suspend()},transpose(){current?.transpose()},pick(root,minor){current.choose(root,minor)}};
+  return {open,chordView,pitchWheel:()=>wheel(true),transposed,relative,close(){current?.stop();current=null},suspend(){current?.suspend()},transpose(){current?.transpose()},pick(root,minor){current.choose(root,minor)}};
 })();

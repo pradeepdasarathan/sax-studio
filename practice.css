@@ -685,3 +685,18 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #studio .pc-plan .pc-mix {gap:4px;padding-inline:7px;font-size:14px}
   #studio .pc-plan h3 {font-size:18px}
 }
+
+/* Keep the short pitch cue steady. Only Walk toggles to Stop. */
+main[data-view="Fingerings"] #visual #transport {
+  display:grid;grid-template-columns:repeat(2,clamp(44px,6vw,54px)) minmax(0,1.2fr) minmax(0,1fr);
+  width:100%;max-width:410px;justify-self:center;margin-inline:auto;gap:clamp(5px,1.4vw,9px);align-self:center
+}
+main[data-view="Fingerings"] #visual #transport button {
+  grid-column:auto;min-width:0;min-height:44px;padding:4px 2px;white-space:nowrap;font-size:clamp(14px,3.9vw,17px)
+}
+main[data-view="Fingerings"] #visual #transport :is(#prev,#next) {font-size:22px;line-height:1}
+main[data-view="Fingerings"] #transport :is(#prev span,#next span,#stop) {display:none}
+main[data-view="Fingerings"] #transport #hear.is-sounding {
+  background:#131d33;box-shadow:inset 0 2px 4px #05091688;color:var(--pc-gold)
+}
+main[data-view="Fingerings"] #transport #play[aria-pressed=true] {color:#a6f0df;background:#183935;border-color:#387169}
