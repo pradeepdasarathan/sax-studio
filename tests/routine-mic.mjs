@@ -1,0 +1,139 @@
+// Run with Playwright and a local server. Drive the real pitch detector with the
+// expected concert tone and a deterministic clock. Never request the device mic.
+import {chromium,webkit} from 'playwright';
+import assert from 'node:assert/strict';
+const url=(process.argv[2]||'http://127.0.0.1:4173/sax-studio/')+'#practice';
+for(const engine of [webkit,chromium]){
+  const browser=await engine.launch(engine===chromium?{channel:'chrome',args:['--disable-audio-output']}:{});
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.setDefaultTimeout(5000);
+    await page.goto(url);
+    await page.waitForSelector('#studio');
+    await page.evaluate(()=>{
+      const order=['hold','steps','scale','quiz','echo','tune','cross','g','melody'];
+      const date=PracticeTracker.localDay(new Date());
+      const tracks=[],frames=new Map();
+      let now=0,id=0,reads=0;
+      performance.now=()=>now;
+      window.requestAnimationFrame=f=>{frames.set(++id,f);return id};
+      window.cancelAnimationFrame=i=>frames.delete(i);
+      window.sound=()=>{};
+      function run(ms) {
+        for(let i=0;i<ms;i+=50){
+          now+=50;
+          for(const [key,fn] of [...frames])if(frames.delete(key))fn(now);
+        }
+      }
+      Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){
+        const track={readyState:'live',enabled:true,stop(){this.readyState='ended'}};
+        tracks.push(track);
+        return {getAudioTracks:()=>[track],getTracks:()=>[track]};
+      }}});
+      const node=()=>({connect(){},disconnect(){}});
+      window.AudioContext=class {
+        state='running';
+        sampleRate=48000;
+        async resume(){}
+        async close(){this.state='closed'}
+        createMediaStreamSource(){return node()}
+        createGain(){return {...node(),gain:{}}}
+        createAnalyser(){return {...node(),getFloatTimeDomainData(buffer){
+          reads++;
+          const tone=$('pcTarget').querySelector('em').textContent.slice(8);
+          const m=range(30,100).find(i=>pitch(i)===tone);
+          const step=2*Math.PI*440*2**((m-69)/12)/48000;
+          for(let i=0;i<buffer.length;i++)buffer[i]=.14*Math.sin(i*step);
+        }}}
+      };
+      $('trackPractice').click();
+      window.probe={
+        run,
+        reset(minutes){
+          localStorage.setItem('sax.practice.v1.14',JSON.stringify({minutes,mixes:{beginner0:{date,order,draw:0}}}));
+          show('Practice');
+          tracks.length=0;
+        },
+        end(){const t=tracks.at(-1);t.stop();t.onended()},
+        state(){return {reads,tracks:tracks.map(t=>t.readyState),held:Listening.held,
+          history:JSON.parse(localStorage.getItem('sax.practice.v1.14')).history||[],
+          sessions:PracticeTracker.history(14),phase:$('pcPhase')?.textContent}}
+      };
+    });
+    const click=key=>page.evaluate(key=>document.querySelector('#studio [data-do="'+key+'"]').click(),key);
+    const state=()=>page.evaluate(()=>probe.state());
+    const run=ms=>page.evaluate(ms=>{probe.run(ms);return probe.state()},ms);
+    async function first(minutes=5,mode='wait'){
+      await page.evaluate(m=>probe.reset(m),minutes);
+      await click('start');
+      await click(mode);
+      await click('begin');
+      return run(mode==='guide'?50000:35000);
+    }
+    const a=await first(10);
+    assert.deepEqual(a.tracks,['live']);
+    assert(a.held && a.history[0].complete);
+    assert.equal(a.sessions.length,1);
+    assert.equal((await run(60000)).reads,a.reads);
+    assert(await page.isVisible('#pcHeld button'));
+    await click('next');
+    assert.equal((await state()).phase,'Get ready');
+    await run(20000);
+    await click('next');
+    const b=await run(26000);
+    assert.deepEqual(b.history.map(r=>r.id),['scale','steps','hold']);
+    assert(b.history.every(r=>r.complete && r.good===r.count));
+    assert.equal(b.sessions[0].title,b.history[0].title);
+    assert(b.sessions.every(s=>s.ms<35000));
+    assert.deepEqual(b.tracks,['live']);
+    await click('next');
+    assert(await page.isVisible('.pc-quiz'));
+    for(let i=0;i<10;i++){
+      await click('answer-0');
+      if(i<9)await click('question');
+    }
+    assert.equal((await run(5000)).reads,b.reads);
+    await click('next');
+    const c=await run(30000);
+    assert.deepEqual(c.tracks,['ended']);
+    assert.deepEqual(c.history.map(r=>r.id),['echo','quiz','scale','steps','hold']);
+    assert(!c.held && c.history.every(r=>r.complete));
+    await page.setViewportSize({width:1024,height:1366});
+    await first(5,'beat');
+    await click('again');
+    const repeated=await run(35000);
+    assert.deepEqual(repeated.tracks,['live']);
+    assert.equal(repeated.history.length,2);
+    assert(repeated.sessions.slice(0,2).every(r=>r.mode==='beat'));
+    await click('micOff');
+    assert.deepEqual((await state()).tracks,['ended']);
+    await click('next');
+    assert(await page.isVisible('[data-do="begin"]'));
+    await click('begin');
+    await click('stop');
+    assert.deepEqual((await state()).tracks,['ended','ended']);
+    await first();
+    await page.evaluate(()=>probe.end());
+    assert.match(await page.textContent('#pcHeld'),/disconnected/);
+    await click('next');
+    await click('begin');
+    await page.evaluate(()=>probe.end());
+    assert(await page.isVisible('#pcRetry'));
+    await page.evaluate(()=>$('pcRetry').click());
+    const recovered=await run(20000);
+    assert.deepEqual(recovered.tracks,['ended','ended','live']);
+    assert.equal(recovered.history.length,2);
+    await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    assert.deepEqual((await state()).tracks,['ended','ended','ended']);
+    await first();
+    await page.evaluate(()=>navigateToTab('Fingerings'));
+    assert.deepEqual((await state()).tracks,['ended']);
+    const free=await first(5,'guide');
+    assert.deepEqual(free.tracks,[]);
+    assert.equal(free.history[0].kind,'guide');
+    assert.deepEqual(errors,[]);
+    console.log(engine.name(),'passed one mic across five drills, scoring, review, quiz, repeat, Stop, Retry, leaving and play-along');
+  }finally{await browser.close()}
+}
