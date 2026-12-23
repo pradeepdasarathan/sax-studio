@@ -34,6 +34,38 @@ for(const engine of [webkit,chromium]){
       await capture('notes-'+width);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('.ds-note,.ds-scale,.ds-cols')].every(el=>!el.offsetWidth||el.scrollWidth<=el.clientWidth+1)),engine.name()+' dashboard '+width);
     }
+    await page.click('[data-do="unit-week"]');
+    assert.equal(await page.locator('.ds-columns button').count(),7);
+    assert.match(await page.innerText('[data-do="metric-response"] b'),/ms/);
+    await page.click('[data-do="unit-month"]');
+    assert.equal(await page.locator('[data-do="date-next"]').isDisabled(),true);
+    await page.click('[data-do="date-prev"]');
+    assert.equal(await page.locator('[data-do="date-next"]').isDisabled(),false);
+    await page.click('[data-do="date-next"]');
+    await page.locator('.ds-calendar input').fill('2024-02-29');
+    assert.equal(await page.locator('.ds-columns button').last().locator('span').last().innerText(),'26–29');
+    await page.click('[data-do="date-today"]');
+    for(const unit of ['month','week']){
+      await page.click('[data-do="unit-'+unit+'"]');
+      for(const key of ['response','time','spread','accuracy']){
+        await page.click('[data-do="metric-'+key+'"]');
+        assert.equal(await page.getAttribute('[data-do="metric-'+key+'"]','aria-pressed'),'true');
+        await page.locator('.ds-pitch summary').first().click();
+        await page.locator('.ds-scale summary').first().click();
+        for(const [width,height] of sizes){
+          await page.setViewportSize({width,height});
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+            [...document.querySelectorAll('.ds-columns button,.ds-date,.ds-metrics button,.ds-trend')].every(el=>el.scrollWidth<=el.clientWidth+1)),engine.name()+' '+unit+' '+key+' '+width);
+          if(process.env.PREVIEW&&engine===chromium&&key==='accuracy'&&[390,1024].includes(width))
+            await page.locator('.ds-period').screenshot({path:process.env.PREVIEW+'/'+unit+'-'+width+'.png'});
+        }
+      }
+    }
+    await page.click('[data-do="unit-month"]');
+    await page.locator('.ds-columns button:enabled').last().click();
+    assert.equal(await page.getAttribute('[data-do="unit-week"]','aria-pressed'),'true');
+    await page.locator('.ds-columns button:enabled').last().click();
+    assert.equal(await page.getAttribute('[data-do="unit-day"]','aria-pressed'),'true');
     assert.match(await page.innerText('.ds-tip h3'),/F4/);
     await page.click('[data-do="date-prev"]');
     assert.equal(await page.locator('.ds-pitch summary em').nth(1).textContent(),'—');

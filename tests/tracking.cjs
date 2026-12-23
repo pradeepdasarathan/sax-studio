@@ -131,3 +131,54 @@ assert.equal(d.focus(summary.pitches).verb,'Repeat');
 assert.equal(d.focus([{...summary.pitches[0],spread:9}]).verb,'Steady');
 assert.equal(d.focus([{...summary.pitches[0],cents:14}]).verb,'Center');
 console.log('Passed day comparisons, pitch consistency, cue timing and legacy data');
+
+// Calendar periods pool notes, preserve silent days and keep partial weeks
+// within the selected month. The local date stays stable across clock changes.
+function sample(y,m,day,cents,spread=5,delay) {
+  const at=new Date(y,m-1,day,9);
+  return {...meta,at:+at,day:t.localDay(at),scale,ms:30000,
+    notes:cents.map(c=>[67,c,500,spread,67]),responses:delay==null?undefined:[[67,delay]]};
+}
+const dates=[
+  sample(2024,2,25,[0]),sample(2024,2,26,[14],9,320),sample(2024,2,26,[0,0,0],3),
+  sample(2024,2,29,[-2],5,160),sample(2024,3,1,[15],6),sample(2024,3,4,[9]),
+  {...sample(2024,2,26,[0]),source:'Key Finder'}
+];
+const leap=new Date(2024,1,29);
+const week=d.summarize(dates,leap,'week');
+assert.equal(week.sessions,4);
+assert.equal(week.active,3);
+assert.equal(week.entries.length,5);
+assert.equal(week.buckets.length,7);
+assert.equal(week.buckets[0].metrics.accuracy,75);
+assert.equal(week.buckets[1].metrics.accuracy,null);
+assert.equal(week.buckets[4].metrics.accuracy,0);
+assert.equal(week.metrics.accuracy,67);
+assert.equal(week.metrics.spread,4);
+assert.equal(week.metrics.time,120000);
+assert.equal(week.metrics.response,240);
+assert.equal(week.previousPitch,100);
+assert.equal(week.scales[0].previous,100);
+assert.equal(week.scales[0].count,6);
+assert.equal(week.scales[0].trend[0].pct,75);
+assert.equal(week.scales[0].trend[1].pct,null);
+const feb=d.summarize(dates,leap,'month');
+assert.equal(feb.buckets.at(-1).tick,'26–29');
+assert.equal(feb.metrics.accuracy,83);
+assert.equal(feb.buckets.at(-1).metrics.accuracy,80);
+assert.equal(feb.previousPitch,null);
+const march=d.summarize(dates,new Date(2024,2,31),'month');
+assert.equal(march.previousPitch,83);
+assert.equal(march.scales[0].previous,83);
+assert.equal(march.buckets[0].tick,'1–3');
+assert.equal(march.metrics.response,null);
+assert.equal(march.metrics.accuracy,50);
+assert.equal(march.buckets.reduce((s,b)=>s+b.keys.size,0),31);
+const partial=d.summarize(dates,leap,'week',new Date(2024,1,29,12));
+assert.equal(partial.sessions,3);
+assert.equal(partial.buckets[4].future,true);
+assert.equal(partial.buckets[4].total,0);
+const year=d.summarize([sample(2023,12,31,[0]),sample(2024,1,1,[30])],new Date(2024,0,1),'month');
+assert.equal(year.previousPitch,100);
+assert.equal(year.metrics.accuracy,0);
+console.log('Passed week and month trends, gap handling, pooled results and calendar boundaries');
