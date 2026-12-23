@@ -20,11 +20,11 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
 #scaleSettings #bpm {width:84px}
 #scaleStaff.score {max-height:none;margin:6px 0 10px;container-type:inline-size}
 .score-line {position:relative;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
-.score-line::before {content:"𝄞";position:absolute;color:#d1dcf6;left:0;top:0;z-index:1;pointer-events:none;font:32px/64px serif}
+.score-line::before {content:"𝄞";position:absolute;color:#d1dcf6;left:0;top:0;z-index:1;pointer-events:none;font:calc(5.3 * var(--space))/calc(9.5 * var(--space)) serif}
 .score-key {padding:0; background:none; border:none; border-radius:12px; color:#eef1ff;
   display:flex;flex-direction:column;align-items:stretch;min-width:0}
 .score-key:focus-visible {outline:2px solid #64dbc8;outline-offset:1px;position:relative;z-index:2}
-.score-key .notation {width:100%;height:60px;overflow:visible}
+.score-key .notation {position:relative;z-index:1;width:100%;height:calc(9 * var(--space));overflow:visible}
 .score-key .chart {margin:0 3px;padding:5px 0 6px;background:#171e39;border:1px solid #2d395e;
   border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .score-key .name {font-size:21px;line-height:1.15; font-weight:700;letter-spacing:-.02em}
@@ -65,7 +65,6 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .score.line-3 .name {font-size:17px}
 }
 @media(max-width:359px){
-  .score.line-3 .score-line {padding-left:7px}
   #editScale svg {display:none}
   .scales > h1 {font-size:20px}
 }
@@ -90,8 +89,6 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   main.scales {padding-top:6px}
   .scales nav {margin:2px 0;padding:2px 0}
   .score.line-3 .mini {height:62px}
-  .score.line-3 .notation {height:48px}
-  .score.line-3 .score-line::before {line-height:52px;font-size:27px}
   .score.line-3 .name {font-size:16px}
 }
 @media(max-height:500px) and (orientation:landscape) {
@@ -101,14 +98,19 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .scales .score-key .mini {height:clamp(70px,23vh,100px)}
   .scales .score-key .chart {padding:3px 0;gap:1px;margin:0 2px}
   .scales .score-key .name {font-size:17px}
-  .scales .notation {height:48px}
-  .scales .score-line::before {line-height:52px;font-size:27px}
 }
-.score-line {--staff-top:21px;--space:6px}
-.score-line::after {content:"";position:absolute;pointer-events:none;top:var(--staff-top);height:calc(4 * var(--space) + 1px);left:0;right:0;background:repeating-linear-gradient(to bottom,#56648b 0 1px,transparent 1px var(--space))}
-.score-key .notation {position:relative;z-index:1}
-@media(max-height:650px) and (max-width:679px) {.score.line-3 .score-line {--staff-top:17px;--space:4.8px}}
-@media(max-height:500px) and (orientation:landscape) {.scales .score-line {--staff-top:17px;--space:4.8px}}
+/* One staff space equals ten SVG units. Reserve the clef column and
+   cap the scale before a narrow note cell can shrink its SVG independently. */
+.score-line {
+  --space:min(clamp(10px,2cqw,16px),calc(100cqw / (4.6 * var(--count) + 3)));
+  padding-left:calc(3 * var(--space))
+}
+.score-line::after {content:"";position:absolute;pointer-events:none;top:calc(2.8 * var(--space));height:calc(4 * var(--space) + 1.3px);left:0;right:0;background:repeating-linear-gradient(to bottom,#7585ae 0 1.3px,transparent 1.3px var(--space))}
+@media(max-height:740px) {
+  .score-line {--space:min(10px,calc(100cqw / (4.6 * var(--count) + 3)))}
+  .score.line-3 .score-line {--space:7px}
+}
+@media(max-height:500px) and (orientation:landscape) {.score-line {--space:7px}}
 /* Shared masthead and instrument selector. */
 #brand,#desktopPace,#desktopRoot,#selectedHeader,#fingerList {display:none}
 #topbar {display:contents}
@@ -164,9 +166,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   #keytiles button:not(.on) {background:#151e38;color:#cbd4ea;border-color:var(--edge)}
   #keytiles button:hover:not(.on) {border-color:var(--accent);color:var(--accent)}
   #scaleStaff.score {margin:-10px 0 0;order:3}
-  .score-line {margin-inline:-4px;--staff-top:28px;--space:8px}
-  .score-line::before {font-size:43px;line-height:87px}
-  .score-key .notation {height:80px}
+  .score-line {margin-inline:-4px}
   .score-key .chart {padding:12px 0 14px;gap:10px;border-radius:15px;background:#151e39;border-color:#2a3656}
   .score-key .name {font-size:clamp(21px,1.8vw,28px)}
   .score-key .name small {font-size:16px}
@@ -912,7 +912,7 @@ function scoreNote(name,previous) {
   for(let j=100;j<=y;j+=10) ledger+=`<path d="M-11 ${j}h22"/>`;
   for(let j=40;j>=y;j-=10) ledger+=`<path d="M-11 ${j}h22"/>`;
   return `<svg class="notation" aria-hidden="true">
-    <svg width="100%" height="100%" viewBox="-30 15 60 100" overflow="visible">
+    <svg width="100%" height="100%" viewBox="-22 22 44 90" overflow="visible">
       <g stroke="currentColor" stroke-width="1.7">${ledger}<path d="M${x} ${y}v${down?26:-26}"/></g>
       <ellipse cy="${y}" rx="7.5" ry="5.5" fill="currentColor" transform="rotate(-18 0 ${y})"/>
       <text x="-11" text-anchor="end" y="${y+6}" fill="currentColor" font-size="21">${acc}</text>

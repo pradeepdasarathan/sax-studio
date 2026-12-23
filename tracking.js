@@ -14,13 +14,19 @@ const PracticeTracker = (() => {
   // short detector dropouts. A changed coach target starts a new attempt.
   function session(meta, now, date) {
     const record = { ...meta, at:date.getTime(), day:localDay(date), ms:0, notes:[] };
-    let tone, last = now, paused = false;
+    let tone, lastCue, last = now, paused = false;
     function flush() {
       if (tone && tone.end-tone.start >= 120 && tone.count >= 3) {
         const mean = tone.sum / tone.count;
         const spread = Math.sqrt(Math.max(0, tone.squares / tone.count - mean*mean));
         record.notes.push([tone.note, Math.round(mean), Math.round(tone.end-tone.start),
                            Math.round(spread), tone.target]);
+        // Count only the first sustained match after each timed Coach cue.
+        // Keep the original note tuple readable by earlier offline versions.
+        if(tone.cue!==undefined && tone.cue!==lastCue && tone.note===tone.target){
+          (record.responses??=[]).push([tone.note, Math.round(tone.start-tone.cue)]);
+          lastCue=tone.cue;
+        }
       }
       tone = null;
     }
@@ -30,11 +36,12 @@ const PracticeTracker = (() => {
       paused = muted;
       if (paused || (tone && time-tone.end > 160)) flush();
     }
-    function pitchFrame(written, time, target = null) {
+    function pitchFrame(written, time, target = null, cueTime) {
+      const cue=meta.mode==='beat' && Number.isFinite(cueTime) && cueTime>=now && cueTime<=time ? cueTime : undefined;
       const note = Math.round(written);
       if (paused || !Number.isFinite(written) || note < 58 || note > 90) return;
-      if (tone && (tone.note !== note || tone.target !== target || time-tone.end > 160)) flush();
-      if (!tone) tone = { note, target, start:time, count:0, sum:0, squares:0 };
+      if (tone && (tone.note !== note || tone.target !== target || tone.cue !== cue || time-tone.end > 160)) flush();
+      if (!tone) tone = { note, target, cue, start:time, count:0, sum:0, squares:0 };
       const cents = (written-note)*100;
       tone.end = time;
       tone.sum += cents;
@@ -153,7 +160,7 @@ const PracticeTracker = (() => {
   function match(key) {
     if (current && connection.source==='Key Finder') current.record.concert = key;
   }
-  function note(written,time,target) { current?.pitchFrame(written,time,target); }
+  function note(written,time,target,cueTime) { current?.pitchFrame(written,time,target,cueTime); }
   function tunerOptions() {
     const select = $('tuScale');
     for (const type of Object.keys(patterns)) {

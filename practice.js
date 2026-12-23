@@ -765,7 +765,7 @@ const Practice = (() => {
         const m=d.notes[index], written=valid?sample.midi-Tuning.offset+horn:null;
         const matched=valid && Math.round(written)===m;
         if(valid) {
-          PracticeTracker.note(written,now,m);
+          PracticeTracker.note(written,now,m,mode==='beat'?since:undefined);
           points.push({t,m:written});
           const cents=Math.round((written-m)*100);
           reading.textContent=pitch(Math.round(written))+' · '+(matched?(Math.abs(cents)<=20?'In tune':cents<0?'Flat':'Sharp')+' '+signed(cents)+'¢':'Aim for '+name(d,index));

@@ -53,7 +53,7 @@
 #dailySummary h3 {font-size:1.34em;color:#f5f7ff;margin:0;letter-spacing:-.035em}
 #dailySummary p {margin:6px 0 0;color:#b5c3dd;font-size:.96em;line-height:1.45}
 #dailySummary article {min-width:0;background:#141e37;border-radius:21px;border:1px solid #304164;padding:var(--pad)}
-:where(#dailySummary) :is(.ds-date,.ds-hero,.ds-chart>div,.ds-scale>div:first-child,.ds-markers,.ds-tip) {display:flex;align-items:center;justify-content:space-between}
+:where(#dailySummary) :is(.ds-date,.ds-hero,.ds-chart>div,.ds-scale>div:first-child,.ds-tip) {display:flex;align-items:center;justify-content:space-between}
 #dailySummary :is(.ds-date,.ds-tip) small {color:var(--pc-teal);letter-spacing:.1em;font-weight:700;text-transform:uppercase;font-size:.8em;margin-bottom:4px}
 #dailySummary .ds-date h2 {font-size:1.75em}
 #dailySummary .ds-date div+div {display:flex;background:#151f39;border:1px solid #394b69;border-radius:15px}
@@ -75,25 +75,54 @@
 .ds-bars i {display:block;width:clamp(14px,2.3vw,24px);border-radius:6px 6px 1px 1px;background:#6584b7;margin:0 auto 9px}
 .ds-bars>div:last-child i {background:var(--pc-gold)}
 .ds-bars>div:last-child {color:var(--pc-gold)}
-.ds-cols {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit}
-#dailySummary .ds-cols small {text-align:right;margin:16px 0 10px}
+.ds-cols {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:inherit}
+#dailySummary .ds-cols small {margin:9px 0 0;font-size:.82em}
 .ds-cols button {margin-top:16px}
 .ds-scale strong,.ds-note b {font-size:1.08em;color:#f3f6ff;font-weight:620}
-.ds-scale span {font-size:.94em;white-space:nowrap;margin-left:8px}
+.ds-scale>div:first-child>span {font-size:.94em;white-space:nowrap;margin-left:8px}
 .ds-scale b {color:white;font-size:1.16em;margin-left:6px}
-.ds-scale+.ds-scale {margin-top:1.6em}
+.ds-scale {margin-top:1.1em}
+.ds-scale>div:first-child {flex-wrap:wrap;row-gap:5px}
+.ds-trend {display:flex;align-items:end;gap:6px;margin:6px 0;text-align:center}
+.ds-trend span {display:grid;justify-items:center;gap:5px;font-size:.72em;flex:1;max-width:66px}
+.ds-trend i {background:#6988bb;width:18px;border-radius:4px}
+.ds-trend span:last-child i {background:var(--pc-teal)}
+.ds-delta {color:var(--pc-teal);font-weight:600}
+.ds-down {color:var(--pc-gold)}
+#dailySummary .ds-rate {display:flex;gap:.44em;align-items:baseline;flex-wrap:wrap;font-size:.9em}
+.ds-rate strong {color:var(--pc-teal);font-size:1.32em}
 .ds-gauge {height:10px;border-radius:8px;background:#2d3c59;margin-top:12px;position:relative}
 .ds-gauge i {display:block;height:100%;border-radius:8px;background:var(--pc-teal)}
 .ds-gauge u {position:absolute;top:-4px;height:18px;width:3px;border-radius:4px;background:#e9efff;box-shadow:0 0 0 2px #10193077}
-.ds-markers {margin:20px 3.6em 8px 3em;font-size:.88em}
-.ds-markers span:nth-child(2) {color:var(--pc-teal)}
-.ds-note {display:grid;grid-template-columns:2.7em 1fr 3.3em;align-items:center;min-height:2.1em}
-.ds-note span {text-align:right;color:var(--pc-teal);font-size:.95em;font-weight:600}
-.ds-lane {background:linear-gradient(90deg,transparent 30%,#204049 30% 70%,transparent 70%);height:100%;display:flex;align-items:center;position:relative}
+#dailySummary .ds-note {
+  display:grid;grid-template-columns:2.45em minmax(0,1fr) 3.2em 5.6em 5.7em;
+  align-items:center;min-height:48px;padding:0;font-size:.94em;color:#f4f6ff
+}
+#dailySummary .ds-note::-webkit-details-marker {display:none}
+#dailySummary .ds-head {color:#b9c9e5;margin-top:10px;min-height:38px}
+#dailySummary .ds-note.ds-head span {grid-column:2/4;text-align:center}
+#dailySummary .ds-head :is(b,span,em) {font-size:.86em;color:inherit;font-weight:500}
+#dailySummary .ds-note em {text-align:right;color:#d3dff7;font-size:.94em}
+#dailySummary .ds-pitch {margin:0;border-top:1px solid #2b3a59}
+#dailySummary .ds-pitch[open] {padding-bottom:12px}
+#dailySummary .ds-pitch[open] summary,#dailySummary .ds-pitch summary:hover {background:#1c2946}
+#dailySummary .ds-attempts p {font-size:.88em}
+#dailySummary .ds-attempts button {margin-top:8px}
+#dailySummary .ds-guide p {font-size:.85em}
+#dailySummary .ds-scale details {margin:0}
+#dailySummary .ds-scale summary {font-size:.84em}
+#dailySummary .ds-log>details>summary {font-weight:600;font-size:1.08em;color:#f4f6ff}
+#dailySummary .ds-log details[open]>small {margin-top:12px}
+#dailySummary .ds-log>details {margin:0}
+#dailySummary .ds-log {padding-block:10px}
+#dailySummary .ds-note span {text-align:right}
+#dailySummary .ds-head em {letter-spacing:-.025em}
+.ds-pitch summary span {color:var(--pc-teal);font-weight:600}
+.ds-lane {min-height:46px;background:linear-gradient(90deg,transparent 30%,#204049 30% 70%,transparent 70%);height:100%;display:flex;align-items:center;position:relative}
 .ds-lane:before,.ds-lane:after {content:"";background:#3b4b68;height:1px;position:absolute;inset-inline:0}
 .ds-lane:after {width:1px;height:100%;left:50%;background:#58aa9e}
 .ds-lane i {position:absolute;background:var(--pc-teal);width:13px;height:13px;border-radius:100%;transform:translateX(-50%);z-index:1;box-shadow:0 0 0 3px #141e37}
-.ds-out b,.ds-out span {color:var(--pc-gold)}
+.ds-out b,.ds-pitch .ds-out span {color:var(--pc-gold)}
 .ds-out i {background:var(--pc-gold)}
 #dailySummary .ds-tip {gap:20px;padding-block:16px;background:linear-gradient(105deg,#1c2c48,#141e37);border-color:#435674}
 .ds-tip>div {flex:1}
@@ -102,15 +131,21 @@
 #dailySummary .ds-tip button {font-size:1em;font-weight:650;padding:14px;border-radius:14px}
 #dailySummary details {margin-top:10px}
 #dailySummary summary {padding:10px 0;cursor:pointer;font-size:.95em;color:var(--pc-teal)}
-#dailySummary .ds-log>small {margin-top:12px}
 #dailySummary .pc-log strong {overflow-wrap:anywhere}
+@media(max-width:900px) {
+  .ds-cols {grid-template-columns:1fr}
+}
+@media(max-width:430px) {
+  #dailySummary .ds-note {font-size:clamp(13px,3.8vw,16px);grid-template-columns:2.5em minmax(0,1fr) 3.1em 5em 4.95em}
+  #dailySummary .ds-note b {font-size:1em}
+  #dailySummary .ds-head b {font-size:.86em}
+}
 @media(max-width:730px) {
   #dailySummary .ds-hero {flex-wrap:wrap;row-gap:18px;column-gap:4%}
   .ds-chart {width:100%;padding:12px 0 0;border-left:none;border-top:1px solid #354666}
   .ds-ring {width:min(40%,150px)}
   .ds-ring strong {font-size:clamp(25px,7vw,38px)}
   .ds-ring>div {font-size:.8em}
-  .ds-cols {grid-template-columns:1fr}
   #dailySummary article.ds-tip {display:grid;grid-template-columns:3.6em 1fr;gap:10px}
   #dailySummary .ds-tip svg {width:100%;max-width:3.6em}
   .ds-tip button {grid-column:1/-1}
