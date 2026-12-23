@@ -7,7 +7,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
 .scales #horn {font-size:15px; min-height:36px; padding:4px 8px}
 .scales nav {clear:both; margin:10px 0 6px}
 .scales #visual, .scales #extra {max-width:708px; margin-inline:auto}
-.scale-heading,.scale-tools,.scale-caption {display:flex; align-items:center; justify-content:space-between; gap:8px}
+.scale-heading,.scale-tools {display:flex; align-items:center; justify-content:space-between; gap:8px}
 .scale-heading h2 {font-size:clamp(23px,4vw,32px); margin:0 0 3px; line-height:1.12}
 #signature {font-size:14px; color:#aab6d7}
 #signature span {color:#60cbbd}
@@ -18,13 +18,12 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
 #scaleSettings label {min-width:0;color:#c2cce5;font-size:14px}
 #scaleSettings select,#scaleSettings input {max-width:100%; font-size:16px;color:#fff}
 #scaleSettings #bpm {width:84px}
-#scaleStaff.score {max-height:none;margin:6px 0 10px;container-type:inline-size}
+#scaleStaff.score {max-height:none;margin:4px 0 14px;container-type:inline-size}
 .score-line {position:relative;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
-.score-line::before {content:"𝄞";position:absolute;color:#d1dcf6;left:0;top:0;z-index:1;pointer-events:none;font:calc(5.3 * var(--space))/calc(9.5 * var(--space)) serif}
 .score-key {padding:0; background:none; border:none; border-radius:12px; color:#eef1ff;
   display:flex;flex-direction:column;align-items:stretch;min-width:0}
 .score-key:focus-visible {outline:2px solid #64dbc8;outline-offset:1px;position:relative;z-index:2}
-.score-key .notation {position:relative;z-index:1;width:100%;height:calc(9 * var(--space));overflow:visible}
+.score-key .notation {position:relative;z-index:1;width:100%;height:calc(8.6 * var(--space));overflow:visible}
 .score-key .chart {margin:0 3px;padding:5px 0 6px;background:#171e39;border:1px solid #2d395e;
   border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .score-key .name {font-size:21px;line-height:1.15; font-weight:700;letter-spacing:-.02em}
@@ -35,7 +34,6 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
 .score-key[aria-pressed=true] {color:#ffcd70}
 .score-key[aria-pressed=true] .chart {background:#272639;border-color:#f4bf60;box-shadow:inset 0 0 0 1px #f4bf60}
 .score-key[aria-pressed=true] small {color:inherit}
-.scale-caption {font-size:13px;color:#b6c3de;margin:10px 4px; flex-wrap:wrap}
 .scale-tools {gap:8px}
 .scale-tools button {font-weight:600}
 #scalePlay {flex:1}
@@ -57,7 +55,6 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .score-key .mini {height:88px}
   .score-key .chart {margin-inline:2px;gap:2px}
   .score-key .name {font-size:18px}
-  .scale-caption {font-size:12px}
 }
 @media(max-width:679px) {
   .score.line-3 .mini {height:clamp(70px,10vh,96px)}
@@ -99,18 +96,22 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .scales .score-key .chart {padding:3px 0;gap:1px;margin:0 2px}
   .scales .score-key .name {font-size:17px}
 }
-/* One staff space equals ten SVG units. Reserve the clef column and
-   cap the scale before a narrow note cell can shrink its SVG independently. */
+/* The staff, clef and notes share the same vertical scale. Each note
+   needs 44 units of width so its viewBox stays centered above the chart. */
 .score-line {
-  --space:min(clamp(10px,2cqw,16px),calc(100cqw / (4.6 * var(--count) + 3)));
+  --target:clamp(11px,2.35cqw,22px);
+  --space:min(var(--target),calc(100cqw / (4.6 * var(--count) + 3)));
   padding-left:calc(3 * var(--space))
 }
-.score-line::after {content:"";position:absolute;pointer-events:none;top:calc(2.8 * var(--space));height:calc(4 * var(--space) + 1.3px);left:0;right:0;background:repeating-linear-gradient(to bottom,#7585ae 0 1.3px,transparent 1.3px var(--space))}
-@media(max-height:740px) {
-  .score-line {--space:min(10px,calc(100cqw / (4.6 * var(--count) + 3)))}
-  .score.line-3 .score-line {--space:7px}
+.score-line .staff-lines,.score-line .scale-clef {
+  position:absolute;pointer-events:none;left:0;top:0;height:calc(8.6 * var(--space))
 }
-@media(max-height:500px) and (orientation:landscape) {.score-line {--space:7px}}
+.score-line .scale-clef {width:calc(3 * var(--space));color:#d1dcf6}
+@media(max-height:740px) {
+  .score-line {--target:10px}
+  .score.line-3 .score-line {--target:8px}
+}
+@media(max-height:500px) and (orientation:landscape) {.score-line {--target:8px}}
 /* Shared masthead and instrument selector. */
 #brand,#desktopPace,#desktopRoot,#selectedHeader,#fingerList {display:none}
 #topbar {display:contents}
@@ -177,15 +178,16 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .score.line-2 .mini {height:clamp(90px,13vh,140px)}
   .score.line-2 .chart {padding-block:6px;gap:4px}
   .score.line-2 .name {font-size:20px}
-  .scale-caption {order:4;font-size:14px;color:var(--quiet);margin:-3px 0 2px}
   .scale-tools {order:5;display:flex;gap:18px;justify-content:flex-start;border-block:1px solid var(--edge);padding:17px 0}
   #scalePlay {order:-1;max-width:172px;height:46px;font-size:16px}
   #desktopPace {display:flex;align-items:center;gap:18px;margin-left:auto}
   #desktopPace label {flex-direction:row;align-items:center;gap:10px;font-size:14px;color:var(--quiet)}
   #desktopPace input,#desktopPace select {background:var(--soft);color:white;min-height:42px}
   #desktopPace input {width:80px}
-  #detailLink,.scales #visual #detailTitle,.scales #visual .legend,.scales #visual #play,.scales #visual #stop {display:none}
+  #detailLink,.scales #visual #detailTitle,.scales #visual #play,.scales #visual #stop {display:none}
   /* Adjacent note inspector. */
+  .scales #visual .legend {font-size:13px;margin:0 0 12px}
+  .scales #visual .legend .orientation {display:none}
   main.scales #visual {grid-column:2;grid-row:2/5;position:sticky;top:96px;padding:20px}
   .scales #selectedHeader {display:flex;align-items:center;justify-content:space-between}
   #selectedHeader h2 {font-size:17px;margin:0;color:#d8e0f3}
@@ -260,10 +262,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .score-key .mini {height:clamp(120px,20vh,160px)}
   .scale-tools {padding:12px 0}
 }
-.keyboardHint {display:none}
 @media(min-width:1024px) and ((orientation:landscape) or ((min-width:1101px) and (not (any-pointer:coarse)))) and (min-height:501px) {
-  .scale-caption .touchHint {display:none}
-  .keyboardHint {display:inline}
   main.scales #extra > h2:first-child {margin-top:23px}
   main.scales #selectedHeader h2 {margin:0}
   main.scales .diagram #staff {height:94px}
@@ -496,7 +495,7 @@ main #editScale[aria-expanded=true],main #studio [data-do=staff][aria-expanded=t
   </section>
 </div>
 <div id="controls"></div><section id="visual"><h2 id="detailTitle" hidden>Fingering detail <button id="backToScale">↑ Full scale</button></h2><div class="row" id="notes"></div><div id="selectedHeader"><h2>Selected note</h2><span id="stepNumber"></span></div>
-<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend">● Pressed · ○ Open · ◌ Rear key<br>Facing the horn — left-hand auxiliary keys on the right.</p><div class="row" id="transport"><button id="prev" aria-label="Previous note" title="Previous note">←<span> Previous</span></button><button id="next" aria-label="Next note" title="Next note"><span>Next </span>→</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div>
+<div class="diagram"><svg id="keys" viewBox="0 0 220 410" aria-label="Fingering chart"></svg><div><small>WRITTEN NOTE</small><div class="big" id="note">C4</div><div id="concert"></div><svg id="staff" viewBox="0 0 180 145"></svg><p id="fingers"></p><div id="fingerList"></div></div></div><p class="legend"><span class="gold">●</span> Pressed · ○ Open · ◌ Rear key<span class="orientation"><br>Facing the horn — left-hand auxiliary keys on the right.</span></p><div class="row" id="transport"><button id="prev" aria-label="Previous note" title="Previous note">←<span> Previous</span></button><button id="next" aria-label="Next note" title="Next note"><span>Next </span>→</button><button id="hear">Hear pitch</button><button id="play">▶ Walk</button><button id="stop">Stop</button></div>
 <div id="fpChord" hidden>
   <div class="fp-summary" aria-live="polite">
     <div>Written sax<strong id="fpWritten"></strong></div>
@@ -803,8 +802,7 @@ function scaleControls() {
       <label>Key mode<select id="keymode"><option value="written">Key I read</option><option value="concert">Song concert key</option></select></label>
       ${pace()}</div><div id="keytiles" aria-label="Root notes in fifths" class="tiles"></div>
     </section>
-    <div id="scaleStaff" class="score" role="group" aria-label="Scale at a glance"></div>
-    <div class="scale-caption"><span><span class="gold">●</span> Pressed &nbsp; ○ Open</span><span class="touchHint">Tap a note to select</span><span class="keyboardHint">Select a note or use ← →</span></div>
+    <div id="scaleStaff" class="score" role="group" aria-label="Select a note or use the left and right arrow keys"></div>
     <div class="scale-tools"><div id="desktopPace"></div><button class="on" id="scalePlay"></button><button id="coachScale">Practice scale →</button><button id="detailLink"></button></div>
   </div>`;
 }
@@ -890,6 +888,13 @@ function layoutScore(force=false) {
   for(let row=0;row<rows;row++) {
     const count=Math.ceil((seq.length-start)/(rows-row));
     html+='<div class="score-line" style="--count:'+count+'">';
+    html+=`<svg class="staff-lines" viewBox="0 25 100 86" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 50H100M0 60H100M0 70H100M0 80H100M0 90H100" stroke="#8293ba" stroke-width="1"/>
+    </svg>
+    <svg class="scale-clef" viewBox="0 25 30 86" aria-hidden="true" fill="currentColor">
+      <path d="M12 85C2 81 7 68 17 69C32 70 29 92 14 92C5 92 1 85 1 78C1 63 26 52 18 38C7 46 14 65 16 78L19 97Q20 106 12 106Q6 106 6 100H8Q8 104 12 104Q18 104 17 97L14 78C11 61 4 44 18 32C34 55 5 66 5 80C5 94 24 93 24 81C24 70 6 73 12 85Z"/>
+      <circle cx="9" cy="99" r="3.5"/>
+    </svg>`;
     for(let i=start;i<start+count;i++){
       const m=seq[i], name=writtenScale[i], keys=fing(m);
       const pressed=defs.filter(d=>keys.includes(d[0])).map(d=>d[3]).join(', ')||'All keys released';
@@ -912,7 +917,7 @@ function scoreNote(name,previous) {
   for(let j=100;j<=y;j+=10) ledger+=`<path d="M-11 ${j}h22"/>`;
   for(let j=40;j>=y;j-=10) ledger+=`<path d="M-11 ${j}h22"/>`;
   return `<svg class="notation" aria-hidden="true">
-    <svg width="100%" height="100%" viewBox="-22 22 44 90" overflow="visible">
+    <svg width="100%" height="100%" viewBox="-22 25 44 86" overflow="visible">
       <g stroke="currentColor" stroke-width="1.7">${ledger}<path d="M${x} ${y}v${down?26:-26}"/></g>
       <ellipse cy="${y}" rx="7.5" ry="5.5" fill="currentColor" transform="rotate(-18 0 ${y})"/>
       <text x="-11" text-anchor="end" y="${y+6}" fill="currentColor" font-size="21">${acc}</text>
