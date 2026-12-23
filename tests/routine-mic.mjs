@@ -72,7 +72,20 @@ for(const engine of [webkit,chromium]){
       await click('begin');
       return run(mode==='guide'?50000:35000);
     }
+    const staffNote=()=>page.getAttribute('#pcTarget [data-midi]','data-midi');
+    await page.evaluate(()=>probe.reset(5));
+    await click('drill-steps');
+    assert.equal(await staffNote(),'71');
+    assert.equal(await page.textContent('[data-do="staff"]'),'Hide staff');
+    await click('note-1');
+    assert.equal(await staffNote(),'69');
+    await click('staff');
+    assert(await page.isHidden('#pcTarget [data-midi]'));
+    assert.equal(await page.textContent('[data-do="staff"]'),'Show staff');
+    await click('staff');
+    assert.equal(await staffNote(),'69');
     const a=await first(10);
+    assert.equal(await staffNote(),'67');
     assert.deepEqual(a.tracks,['live']);
     assert(a.held && a.history[0].complete);
     assert.equal(a.sessions.length,1);
@@ -80,6 +93,7 @@ for(const engine of [webkit,chromium]){
     assert(await page.isVisible('#pcHeld button'));
     await click('next');
     assert.equal((await state()).phase,'Get ready');
+    assert.equal(await staffNote(),'71');
     await run(20000);
     await click('next');
     const b=await run(26000);
@@ -91,7 +105,9 @@ for(const engine of [webkit,chromium]){
     await click('next');
     assert(await page.isVisible('.pc-quiz'));
     for(let i=0;i<10;i++){
+      assert(await page.isHidden('.pc-quiz [data-midi]'));
       await click('answer-0');
+      assert(await page.isVisible('.pc-quiz [data-midi]'));
       if(i<9)await click('question');
     }
     assert.equal((await run(5000)).reads,b.reads);
@@ -100,6 +116,17 @@ for(const engine of [webkit,chromium]){
     assert.deepEqual(c.tracks,['ended']);
     assert.deepEqual(c.history.map(r=>r.id),['echo','quiz','scale','steps','hold']);
     assert(!c.held && c.history.every(r=>r.complete));
+    await click('today');
+    await click('history');
+    await click('review-67');
+    assert.equal(await staffNote(),'67');
+    await click('back');
+    await click('drill-scale');
+    assert.equal(await staffNote(),'60');
+    await click('back');
+    await click('today');
+    await click('quick');
+    assert.equal(await staffNote(),'71');
     await page.setViewportSize({width:1024,height:1366});
     await first(5,'beat');
     await click('again');
