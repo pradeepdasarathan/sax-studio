@@ -133,7 +133,9 @@ for(const engine of [webkit,chromium]){
     const repeated=await run(35000);
     assert.deepEqual(repeated.tracks,['live']);
     assert.equal(repeated.history.length,2);
-    assert(repeated.sessions.slice(0,2).every(r=>r.mode==='beat'));
+    assert(repeated.sessions.slice(0,2).every(r=>r.mode==='beat' && r.responses.length===3));
+    assert(repeated.sessions.slice(0,2).every(r=>r.responses.every(([m,ms])=>m===67 && ms>=55 && ms<200)));
+    assert(!a.sessions[0].responses);
     await click('micOff');
     assert.deepEqual((await state()).tracks,['ended']);
     await click('next');

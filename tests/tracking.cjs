@@ -106,3 +106,28 @@ now+=18000;
 t.disconnect();
 assert.match(classes.trackingStatus.textContent,/Could not save/);
 console.log('Tracking thresholds, pitch events, scale scores, daily history, preference, instrument isolation and storage errors passed');
+
+// Timed response needs a sustained matching pitch. Reattacks within a single
+// cue count once and a repeated target on a new beat has a separate response.
+const timed=t.session({...meta,mode:'beat'},0,date);
+for(const [m,begin,cue] of [[65,120,0],[67,420,0],[67,810,0],[67,1060,1000]]){
+  for(let i=0;i<5;i++)timed.pitchFrame(m,begin+40*i,67,cue);
+}
+const measured=timed.finish(18000);
+assert.deepEqual(measured.responses.map(r=>[...r]).flat().join(','),'67,420,67,60');
+assert.equal(d.summarize([measured],date).pitches[1].response,240);
+const steady={...row,scale,notes:[[67,-15,600,4,67],[67,-15,500,6,67],[67,20,400,5,67],[67,20,200,35,67],[69,36,400,2,69]]};
+const late={...previous,at:previous.at+1000,notes:[[67,20,480,4,67]]};
+const future={...previous,day:'2026-12-19',at:date.getTime()+86400000};
+const summary=d.summarize([future,steady,late,previous,listen],date);
+assert.equal(summary.scales[0].previous,50);
+assert.equal(summary.scales[0].trend.length,2);
+assert.equal(summary.pitches[0].spread,5);
+assert.equal(summary.pitches[0].response,null);
+assert.equal(summary.pitches[0].good,0);
+assert.equal(summary.previousPitch,50);
+assert.equal(d.focus(summary.pitches).m,67);
+assert.equal(d.focus(summary.pitches).verb,'Repeat');
+assert.equal(d.focus([{...summary.pitches[0],spread:9}]).verb,'Steady');
+assert.equal(d.focus([{...summary.pitches[0],cents:14}]).verb,'Center');
+console.log('Passed day comparisons, pitch consistency, cue timing and legacy data');

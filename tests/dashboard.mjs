@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import {chromium,webkit} from 'playwright';
+const url=process.argv[2]||'http://127.0.0.1:4173/sax-studio/';
+for(const engine of [webkit,chromium]){
+  const browser=await engine.launch(engine===chromium?{channel:'chrome',args:['--disable-audio-output']}:{});
+  try{
+    const page=await browser.newPage({serviceWorkers:'block',isMobile:true,hasTouch:true,viewport:{width:1024,height:1366}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.setDefaultTimeout(4500);
+    await page.goto(url+'#dashboard');
+    await page.waitForSelector('#dailySummary');
+    await page.evaluate(()=>{
+      const rows=[];
+      for(let i=0;i<5;i++){
+        const date=new Date();
+        date.setDate(date.getDate()-i);
+        for(const root of [0,7]){
+          const notes=[60,62,64,65,67,69,71,72].flatMap((m,j)=>[0,1,2].map(k=>[m,m===65?16+k:k===0&&j<=i+1?-14:2+j,600,3+j%4,m]));
+          rows.push({day:PracticeTracker.localDay(date),at:date.getTime(),source:'Practice',horn:14,scale:{root,type:'Major'},ms:155000,
+            notes,mode:'beat',responses:i?undefined:notes.map(([m])=>[m,120+m%7*20])});
+        }
+      }
+      localStorage.setItem('sax.sessions.v1.14',JSON.stringify(rows));
+      DailySummary.refresh();
+    });
+    const sizes=[[320,568],[390,844],[844,390],[834,1194],[1024,1366],[1194,834],[1440,900]];
+    const capture=async name=>{
+      if(process.env.PREVIEW && engine===chromium)
+        await page.screenshot({path:process.env.PREVIEW+'/'+name+'.png',fullPage:true});
+    };
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      await capture('notes-'+width);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('.ds-note,.ds-scale,.ds-cols')].every(el=>!el.offsetWidth||el.scrollWidth<=el.clientWidth+1)),engine.name()+' dashboard '+width);
+    }
+    assert.match(await page.innerText('.ds-tip h3'),/F4/);
+    await page.click('[data-do="date-prev"]');
+    assert.equal(await page.locator('.ds-pitch summary em').nth(1).textContent(),'—');
+    await page.click('[data-do="date-today"]');
+    await page.locator('.ds-scale summary').nth(1).click();
+    await page.click('[data-do="scale-7"]');
+    assert.equal(await page.innerText('#pcTarget b'),'G4');
+    await page.click('#nav [aria-label="Dashboard"]');
+    await page.click('.ds-tip button');
+    assert.equal(await page.innerText('#pcTarget b'),'F4');
+    await page.click('#nav [aria-label="Scales"]');
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>{document.getElementById('root').value='0';document.getElementById('scale').value='Major';regenerate()});
+      await capture('score-'+width);
+      const issues=await page.evaluate(()=>{
+        const bad=[];
+        for(const type of ['Major','Harmonic minor','Chromatic','Major pentatonic']){
+          for(const root of [0,6,11]){
+            $('root').value=root;
+            $('scale').value=type;
+            regenerate();
+            for(const key of document.querySelectorAll('.score-key')){
+              const oval=key.querySelector('ellipse');
+              const box=oval.getBoundingClientRect(),note=key.querySelector('.notation').getBoundingClientRect();
+              const spacing=note.height/9;
+              const expected=note.top+(Number(oval.getAttribute('cy'))-22)*spacing/10;
+              if(spacing<6.9||Math.abs((box.top+box.bottom)/2-expected)>1||box.left<note.left||box.right>note.right||box.bottom>=note.bottom)bad.push([type,root,key.dataset.i,spacing]);
+            }
+          }
+        }
+        return bad.slice(0,3);
+      });
+      assert.deepEqual(issues,[],engine.name()+' staff '+width+JSON.stringify(issues));
+    }
+    assert.deepEqual(errors,[]);
+    console.log(engine.name(),'dashboard, practice links and staff alignment passed at',sizes.length,'sizes');
+  }finally{await browser.close()}
+}
