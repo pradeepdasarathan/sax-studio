@@ -389,7 +389,9 @@ const Practice = (() => {
       root.querySelector('[data-do="mix"]')?.focus({preventScroll:true});
     }
     function startDrill(exercise,continueMode=false){
-      choose(exercise,true,current().bpm,continueMode?mode:level==='advanced'?'beat':'wait');
+      const resume=continueMode && Listening.held;
+      choose(exercise,true,resume?bpm:current().bpm,continueMode?mode:level==='advanced'?'beat':'wait',resume);
+      if(resume && exercise.id!=='quiz')startRound();
     }
     function record(data) {
       today=day(new Date());
@@ -411,15 +413,28 @@ const Practice = (() => {
       halt();
       previewState(false);
     }
-    function stop() {
+    function stop(keepMic=false) {
       cancel(); cancel=()=>{};
       active=false;
-      Listening.stop();
+      if(!keepMic)Listening.stop();
       stopPreview();
+    }
+    function micOff(message) {
+      Listening.stop();
+      const indicator=$('pcHeld');
+      if(indicator)indicator.textContent=message;
+    }
+    function finishExercise() {
+      const more=guided && mode!=='guide' && plan.some(x=>x.id!==d.id && x.id!=='quiz' && !done(x.id));
+      if(more)Listening.hold(()=>micOff('Mic disconnected'));
+      stop(more);
     }
     function suspend() {
       if (active) { stop(); setup('Paused. Start again when you’re ready.'); }
-      else stopPreview();
+      else {
+        if(Listening.held)micOff('Mic off');
+        stopPreview();
+      }
     }
     const hidden = () => {
       if(document.hidden)suspend();
@@ -439,7 +454,9 @@ const Practice = (() => {
       view=screen;
       root.innerHTML='<div id="studio"><div class="pc-top">'+(home?
         '<h2>Practice</h2>'+buttonGroup([['today','Today'],['library','Exercises'],['history','Progress']],screen):
-        action('back','‹ '+(guided?'Today':'Exercises'),'pc-link')+'<span class="pc-caption">'+(guided?levelName(level)+' · '+plan.find(x=>x.id===d.id).time+' min target':'Practice studio')+'</span>')+
+        action('back','‹ '+(guided?'Today':'Exercises'),'pc-link')+
+        (Listening.held?'<span id="pcHeld" role="status">'+action('micOff','Mic on · Stop')+'</span>':'<span class="pc-caption">'+
+          (guided?levelName(level)+' · '+plan.find(x=>x.id===d.id).time+' min target':'Practice studio')+'</span>'))+
         '</div>'+(saved?'':'<p role="alert">Browser storage unavailable. Progress may be lost when you leave Practice.</p>')+body+'</div>';
       if (scroll) window.scrollTo(0,0);
     }
@@ -524,8 +541,8 @@ const Practice = (() => {
         '</div><p>Saved in this browser for each instrument. The last 300 rounds include play-alongs. Only microphone rounds count toward tuning.</p></div>'+
         noteTrends(live)+'<div class="pc-card"><h3>History</h3>'+(entries||'<p>Your first finished exercise will appear here.</p>'+action('library','Choose an exercise','on'))+'</div>','history',scroll);
     }
-    function choose(exercise,inPlan=false,pace=60,coachMode='wait') {
-      stop();
+    function choose(exercise,inPlan=false,pace=60,coachMode='wait',keepMic=false) {
+      stop(keepMic);
       d=exercise; guided=inPlan; bpm=pace;
       mode=coachMode; results=[];loop=false;
       setup();
@@ -603,7 +620,7 @@ const Practice = (() => {
         (guided && drillSeconds()<targetSeconds()?'<label class="pc-loop"><input type="checkbox" id="pcLoop" '+(loop?'checked':'')+'> Repeat rounds for '+formatTime(targetSeconds()-drillSeconds())+'</label>':'')+
         '<div id="pcMessage"  role="status">'+esc(message)+'</div>'+
         action('begin',mode==='guide'?'Start play-along':'Start microphone','on pc-primary')+
-        '<small>'+(mode==='guide'?'Ungraded practice':'Pitch estimates only. Audio stays on this device and is never saved.')+'</small></div>'+
+        '<small>'+(mode==='guide'?'Ungraded practice':guided?'The mic stays on between exercises. Audio is never saved.':'Pitch estimates only. Audio stays on this device and is never saved.')+'</small></div>'+
         '<div hidden id="pcRun"><h3 id="pcPhase" role="status"></h3><div id="pcDots"></div><div id="pcRead"></div><div id="pcPlot"></div>'+
         '<p id="pcCue"></p><div class="mic-input" id="pcInput" hidden></div>'+
         '<div class="pc-actions">'+action('skip','Skip note')+'<button id="pcRetry" hidden>Retry mic</button>'+action('stop','Stop','on')+'</div></div></div></div>','setup',!keepPosition);
@@ -636,7 +653,9 @@ const Practice = (() => {
       play();
     }
     function startRound() {
-      stop();
+      const reuse=guided && mode!=='guide' && Listening.held;
+      stop(reuse);
+      $('pcHeld')?.remove();
       active=true;results=[];focusNote(0);
       if($('pcScale'))$('pcScale').hidden=true;
       $('pcSettings').hidden=$('pcPreview').hidden=true;
@@ -706,7 +725,7 @@ const Practice = (() => {
           cue.textContent=formatTime(budget-used)+' left · Start after four beats.';
           return;
         }
-        stop();
+        finishExercise();
         if(free) display('<div class="pc-card"><h3>'+d.title+' · Finished</h3><p>Play along · '+formatTime(used)+' · Microphone off. No pitch score.</p>'+after()+'</div>','finished');
         else report(rounds);
       }
@@ -792,7 +811,7 @@ const Practice = (() => {
         sound(0,true,true);lastBeat=0;dots(4,0);
       } else {
         // Repeat only the current target. Completed notes and rounds stay intact.
-        function connect() {
+        function connect(continueMic=false) {
           const resting=state==='rest';
           if(state || !retry.hidden) {
             halt();
@@ -819,11 +838,11 @@ const Practice = (() => {
             reading.textContent=graph.textContent='';
             $('pcDots').replaceChildren();
             delete $('pcDots').dataset.key;
-          },{meter,session:{source:d.source||'Practice',title:d.title,
+          },{reuse:continueMic,meter,session:{source:d.source||'Practice',title:d.title,
             scale:d.type&&!d.phrase?{root:d.root,type:d.type}:null,bpm,mode}});
         }
-        retry.onclick=connect;
-        connect();
+        retry.onclick=()=>connect();
+        connect(reuse);
       }
     }
     function after() {
@@ -916,6 +935,7 @@ const Practice = (() => {
         const next=plan.find(x=>!done(x.id)&&(key==='start'||x.id!==d.id))||plan[0];
         return startDrill(next,key==='next');
       }
+      if(key==='micOff')return micOff('Mic off');
       if(key==='stop') {stop();return setup('Stopped. Only finished rounds count toward your routine.')}
       if(active) return;
       if(what==='answer'||key==='question') {halt();return answerQuiz(key)}
@@ -933,7 +953,11 @@ const Practice = (() => {
       }
       if(['wait','beat','guide'].includes(key)) {mode=key;return setup('',true)}
       if(key==='staff') {notation=!notation;return setup()}
-      if(key==='again') return setup();
+      if(key==='again') {
+        setup();
+        if(Listening.held && d.id!=='quiz')startRound();
+        return;
+      }
       if(what==='note'){
         if(view==='report')return detail(+n);
         focusNote(+n);

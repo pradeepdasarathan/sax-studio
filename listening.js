@@ -110,20 +110,45 @@ const Listening = (() => {
   }
 
   let generation = 0, source, stream, frame, silentOutput;
-  let tracking,opening=false;
-  function stop() {
+  let tracking,opening=false,held=false;
+  // End the exercise and its tracking, independently of the microphone lease.
+  function endAnalysis() {
     generation++;opening=false;
     tracking?.disconnect();
     tracking = null;
     cancelAnimationFrame(frame);
     source?.disconnect();
     silentOutput?.disconnect();
-    silentOutput = null;
-    stream?.getTracks().forEach(t => {t.onended = null; t.stop()});
-    stream = source = null;
+    source = silentOutput = null;
   }
-  async function start(ready, update, failed, {spectrum = false, meter, session, beforeListen} = {}) {
-    stop();
+  function stop() {
+    endAnalysis();
+    held=false;
+    stream?.getTracks().forEach(t => {t.onended = null; t.stop()});
+    stream = null;
+  }
+  // Only guided practice retains an input between exercises. No analysis runs
+  // while the player is reading a report or answering a fingering quiz.
+  function hold(disconnected) {
+    if(!stream||stream.getAudioTracks()[0]?.readyState!=='live'){
+      stop();
+      return;
+    }
+    endAnalysis();
+    held=true;
+    const token=generation;
+    for(const track of stream.getTracks())track.onended=()=>{
+      if(token!==generation)return;
+      stop();
+      disconnected();
+    };
+  }
+  async function start(ready, update, failed, {spectrum = false, meter, session, beforeListen, reuse=false} = {}) {
+    const continuing=reuse && held && stream?.getAudioTracks()[0]?.readyState==='live' && ctx.state!=='closed';
+    if(continuing){
+      held=false;
+      generation++;
+    }else stop();
     const token = generation;
     opening=true;
     const fail = message => {
@@ -133,18 +158,19 @@ const Listening = (() => {
     };
     try {
       if (!navigator.mediaDevices?.getUserMedia) return fail('Open Sax Studio on localhost or HTTPS to use the microphone.');
-      // First tap and Retry share the input path that worked on iPad.
-      // A previous playback context may still be tied to a different audio route.
-      if (ctx && ctx.state !== 'closed') ctx.close().catch(()=>{});
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      // Request both while the Start button still has user activation.
-      ctx.resume().catch(()=>fail('Audio could not start. Please try again.'));
-      const input = await navigator.mediaDevices.getUserMedia({audio:true});
-      if (token !== generation) {
-        input.getTracks().forEach(t => t.stop());
-        return;
+      if(!continuing){
+        // First tap and Retry share the input path that worked on iPad.
+        if (ctx && ctx.state !== 'closed') ctx.close().catch(()=>{});
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        ctx.resume().catch(()=>fail('Audio could not start. Please try again.'));
+        const fresh = await navigator.mediaDevices.getUserMedia({audio:true});
+        if (token !== generation) {
+          fresh.getTracks().forEach(t => t.stop());
+          return;
+        }
+        stream = fresh;
       }
-      stream = input;
+      const input=stream;
       const track = input.getAudioTracks()[0];
       if (!track || track.readyState === 'ended') return fail('No live microphone. Please try again.');
       for (const t of input.getTracks()) t.onended = () => fail('Microphone disconnected. Reconnect it and try again.');
@@ -211,5 +237,5 @@ const Listening = (() => {
       if(token===generation)opening=false;
     }
   }
-  return {start, stop, detector, levelMeter,get active(){return opening||!!stream}};
+  return {start, stop, hold, get held(){return held}, detector, levelMeter,get active(){return opening||!!stream}};
 })();
