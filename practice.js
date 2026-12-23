@@ -363,7 +363,7 @@ const Practice = (() => {
     const current=()=>programs[level][lesson];
     const routine=()=>todays().filter(r=>sameLesson(r,level,lesson));
     let view='today', d, guided=false;
-    let mode='wait', bpm=60, notation=false, active=false, cancel=()=>{}, results=[], selected=0;
+    let mode='wait', bpm=60, notation=true, active=false, cancel=()=>{}, results=[], selected=0;
     let today = day(new Date()), plan, answerQuiz, nextMix, loop=false;
     const targetSeconds=()=>guided ? plan.find(x=>x.id===d.id).time*60 : 0;
     const drillSeconds=()=>routine().filter(r=>r.id===d.id).reduce((s,r)=>s+r.seconds,0);
@@ -888,7 +888,7 @@ const Practice = (() => {
         answered=false;
         const last=m;
         do {m=62+Math.floor(Math.random()*10)} while(m===last);
-        display('<div class="pc-card pc-quiz"><div>'+chart(m).replace(pitch(m)+' fingering','Mystery fingering')+'</div><div><span class="pc-caption">Question '+(count+1)+' / 10</span><h3>Name this fingering</h3>'+
+        display('<div class="pc-card pc-quiz"><div class="pc-quiz-keys">'+chart(m).replace(pitch(m)+' fingering','Mystery fingering')+'</div><div><span class="pc-caption">Question '+(count+1)+' / 10</span><h3>Name this fingering</h3>'+
           '<div class="pc-answers">'+N.map((n,i)=>action('answer-'+i,n)).join('')+'</div><p id="pcAnswer" role="status">'+correct+' of '+count+' correct</p><div id="pcNext"></div></div></div>','quiz');
       }
       question();
@@ -896,6 +896,8 @@ const Practice = (() => {
         if(key==='question') return question();
         if(answered) return;
         answered=true;
+        // Reveal the written pitch only after the player has named the fingering.
+        if(notation)root.querySelector('.pc-quiz-keys').insertAdjacentHTML('beforeend',staff([m],m,pitch(m)));
         const ok=Number(key.split('-')[1])===m%12;
         if(ok) correct++;
         count++;
@@ -952,7 +954,13 @@ const Practice = (() => {
         return;
       }
       if(['wait','beat','guide'].includes(key)) {mode=key;return setup('',true)}
-      if(key==='staff') {notation=!notation;return setup()}
+      if(key==='staff'){
+        notation=!notation;
+        const button=event.target.closest('[data-do="staff"]');
+        button.textContent=notation?'Hide staff':'Show staff';
+        button.setAttribute('aria-expanded',String(notation));
+        return focusNote(selected);
+      }
       if(key==='again') {
         setup();
         if(Listening.held && d.id!=='quiz')startRound();

@@ -60,7 +60,8 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .pc-tempo input {padding:0;width:100%;accent-color:var(--pc-gold);min-height:36px;margin:0}
 .pc-target {display:grid;grid-template-columns:45% 55%;align-items:center;min-height:252px;text-align:center;scroll-margin-top:70px}
 .pc-target b {display:block;font-size:clamp(52px,5.6vw,82px);line-height:1.1;color:var(--pc-gold);margin-block:4px}
-.pc-target>div>svg {display:block;height:105px}
+.pc-target>div>svg,.pc-quiz-keys>svg:not(.pc-keys) {display:block;height:clamp(105px,16vw,154px)}
+.pc-quiz-keys:has([data-midi]) {display:grid;grid-template-columns:45% 55%;align-items:center}
 #studio .pc-target p {font-size:clamp(15px,1.2vw,18px);text-wrap:balance}
 .pc-keys {display:block;height:250px}
 .pc-strip {position:relative;display:flex;gap:7px;overflow:auto;scrollbar-width:thin;padding:10px 0}
@@ -115,7 +116,8 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
   #studio #pcRun #pcPhase {font-size:clamp(26px,4vw,32px)}
   #studio #pcDots {margin:12px 0}
   .pc-right:has(#pcRun:not([hidden])) .pc-caption {display:none}
-  .pc-work:has(#pcRun:not([hidden])) .pc-target>div>svg {height:58px}
+  /* Keep room for Stop on short phones while using the tablet's full note column. */
+  .pc-work:has(#pcRun:not([hidden])) .pc-target>div>svg {height:clamp(58px,min(20vw,50svh - 330px),154px)}
 }
 @media(max-width:600px) {
   #studio .pc-top:has(h2) {display:block}
@@ -175,11 +177,17 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 }
 @media(max-width:1023px) and (max-height:660px) {
   main #topbar {margin-bottom:6px}
+  #studio #pcDots {margin:4px 0}
+  #studio .pc-work:has(#pcRun:not([hidden])) .pc-card {padding-block:5px}
+}
+@media(max-width:1023px) and (max-height:810px) {
+  #studio .pc-work:has(#pcRun:not([hidden])) .pc-target p {display:none}
+  #pcRun .pc-actions,#studio #pcCue {margin-block:6px 0}
+}
+@media(max-width:1023px) and (max-height:710px) {
   #studio .pc-work:has(#pcRun:not([hidden])) .pc-strip .pc-keys {display:none}
   #studio .pc-work:has(#pcRun:not([hidden])) .pc-target {min-height:120px}
   #studio .pc-work:has(#pcRun:not([hidden])) .pc-target .pc-keys {height:120px}
-  #studio .pc-work:has(#pcRun:not([hidden])) .pc-target p {display:none}
-  #pcRun .pc-actions,#studio #pcCue {margin-block:6px 0}
   #pcPlot,.pc-graph {min-height:48px;height:48px;margin:4px 0}
 }
 @media(max-height:500px) and (orientation:landscape) {
