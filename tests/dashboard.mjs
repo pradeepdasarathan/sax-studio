@@ -45,23 +45,37 @@ for(const engine of [webkit,chromium]){
     await page.click('.ds-tip button');
     assert.equal(await page.innerText('#pcTarget b'),'F4');
     await page.click('#nav [aria-label="Scales"]');
+    assert.doesNotMatch(await page.innerText('#overview'),/Pressed|Open/);
+    assert.match(await page.innerText('#visual .legend'),/Pressed.*Open/);
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>{document.getElementById('root').value='0';document.getElementById('scale').value='Major';regenerate()});
       await capture('score-'+width);
+      assert(await page.isVisible('#visual .legend'));
+      await page.locator('.score-key .notation').nth(4).click();
+      assert.equal(await page.innerText('#note'),'G4');
+      if(width===1024){
+        const staff=await page.locator('.staff-lines path').boundingBox();
+        assert(staff.height>=86,'large iPad staff height');
+      }
       const issues=await page.evaluate(()=>{
         const bad=[];
         for(const type of ['Major','Harmonic minor','Chromatic','Major pentatonic']){
-          for(const root of [0,6,11]){
+          for(const root of [0,1,6,8,11]){
             $('root').value=root;
             $('scale').value=type;
             regenerate();
             for(const key of document.querySelectorAll('.score-key')){
               const oval=key.querySelector('ellipse');
               const box=oval.getBoundingClientRect(),note=key.querySelector('.notation').getBoundingClientRect();
-              const spacing=note.height/9;
-              const expected=note.top+(Number(oval.getAttribute('cy'))-22)*spacing/10;
-              if(spacing<6.9||Math.abs((box.top+box.bottom)/2-expected)>1||box.left<note.left||box.right>note.right||box.bottom>=note.bottom)bad.push([type,root,key.dataset.i,spacing]);
+              const chart=key.querySelector('.chart').getBoundingClientRect();
+              const staff=key.closest('.score-line').querySelector('.staff-lines path').getBoundingClientRect();
+              const spacing=staff.height/4;
+              const expected=staff.top+(Number(oval.getAttribute('cy'))-50)*spacing/10;
+              const centered=Math.abs((box.left+box.right-chart.left-chart.right)/2)<1;
+              if(!centered||spacing<6.9||Math.abs((box.top+box.bottom)/2-expected)>1||
+                 box.left<note.left||box.right>note.right||box.bottom>=chart.top)
+                bad.push([type,root,key.dataset.i,spacing]);
             }
           }
         }
