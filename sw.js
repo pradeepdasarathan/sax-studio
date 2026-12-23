@@ -1,5 +1,5 @@
 // Bump the release whenever a shell file or a sample changes.
-const CACHE='sax-studio-scale-staff-2';
+const CACHE='sax-studio-practice-trends-1';
 const SHELL=['./','./index.html','./midi.js','./practice.js','./practice.css','./tracking.js','./dashboard.js','./tracking.css','./listening.js','./song-key.js','./musicxml.js','./melody.js','./melody.css','./song-analysis.js','./song-key.css','./tuner.js','./tuner.css','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const AUDIO=['./audio/MTG-NOTICE.txt','./audio/vcsl-tenor-vibrato.mp3'];
 for(const [horn,lo,hi] of [[14,45,75],[2,57,87],[9,48,81],[21,36,69]]) {

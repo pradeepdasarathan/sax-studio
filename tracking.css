@@ -170,3 +170,51 @@
 main[data-view="Dashboard"] #extra {width:min(100%,1120px)}
 #dailySummary .ds-date h2 {color:#f5f7ff;line-height:1.2}
 #dailySummary article>p+button {margin-top:16px}
+
+/* Calendar navigation and practice trends */
+#dailySummary .ds-date {gap:10px;flex-wrap:wrap}
+#dailySummary .ds-units {width:36%;max-width:370px}
+#dailySummary .ds-units button {min-height:42px;padding-inline:4px}
+#dailySummary .ds-units button[aria-pressed=true] {background:var(--pc-gold);color:#171727;box-shadow:none}
+.ds-calendar {position:relative;display:grid;place-items:center;width:44px;border-left:1px solid #394b69;color:#d7e3fa;cursor:pointer}
+.ds-calendar svg {width:21px}
+.ds-calendar input {position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;cursor:pointer}
+.ds-calendar input::-webkit-calendar-picker-indicator {position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.ds-calendar:focus-within {outline:2px solid var(--pc-teal);border-radius:10px}
+.ds-period-title,.ds-context {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ds-period-title span,.ds-context {font-size:.9em}
+.ds-context b {color:#e6efff}
+.ds-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+#dailySummary .ds-metrics button {color:#b6c8e4;background:#0e172e;border:1px solid #33425f;font-size:.9em;padding:10px 14px;text-align:left}
+.ds-metrics b {display:block;font-size:1.45em;letter-spacing:-.025em;color:#f7f9ff}
+#dailySummary .ds-metrics button[aria-pressed=true] {border-color:var(--pc-teal);background:#14353f;color:var(--pc-teal)}
+.ds-metrics button[aria-pressed=true] b {color:#9ff8e3}
+.ds-columns {display:flex;margin:8px 0 16px;background:repeating-linear-gradient(to top,#33415f 0 1px,transparent 1px 47px) left bottom 2em / 100% 96px no-repeat}
+#dailySummary .ds-columns button {flex:1;min-width:0;display:flex;align-items:center;justify-content:end;flex-direction:column;height:calc(128px + 2em);border:none;background:transparent;padding:0;color:#cfdef6;font-size:.86em}
+#dailySummary .ds-columns button:hover {background:#38527440}
+.ds-columns span:first-child {color:#f0f4ff;margin-bottom:6px}
+.ds-columns span:last-child {height:2.32em;padding-top:.55em}
+.ds-columns i {width:43%;max-width:56px;background:linear-gradient(#74dfcc,#329489);border-radius:6px 6px 0 0}
+#dailySummary .ds-period p {font-size:.86em;margin-bottom:0}
+.ds-trend span {min-width:0;overflow-wrap:anywhere}
+@media(max-width:850px) {
+  #dailySummary .ds-units {order:3;width:100%;max-width:none}
+  #dailySummary .ds-date button {padding-inline:5px}
+}
+@media(max-width:560px) {
+  .ds-metrics {grid-template-columns:1fr 1fr;gap:6px;margin:14px 0}
+  #dailySummary .ds-metrics button {padding:7px 10px}
+  #dailySummary .ds-columns button {font-size:clamp(11px,3vw,15px)}
+  .ds-columns span:last-child {height:32px}
+  .ds-columns span:first-child {overflow-wrap:anywhere}
+  .ds-columns i {width:60%}
+  .ds-trend {gap:3px}
+  #dailySummary .ds-trend b {font-size:1em;margin-left:0}
+}
+@media(max-width:430px) {
+  #dailySummary .ds-navigation {width:100%}
+  #dailySummary .ds-navigation button {flex:1}
+  #dailySummary .ds-navigation button[data-do="date-today"] {flex:2}
+  #dailySummary .ds-date>div:first-child {width:100%;display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse}
+  #dailySummary .ds-date small {margin-bottom:0}
+}
