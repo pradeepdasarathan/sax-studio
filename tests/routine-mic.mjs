@@ -67,14 +67,35 @@ for(const engine of [webkit,chromium]){
     const run=ms=>page.evaluate(ms=>{probe.run(ms);return probe.state()},ms);
     async function first(minutes=5,mode='wait'){
       await page.evaluate(m=>probe.reset(m),minutes);
-      await click('start');
-      await click(mode);
-      await click('begin');
+      if(mode==='wait'){
+        await click('start');
+        assert.equal((await state()).phase,'Get ready');
+      }else{
+        await click('options');
+        assert.deepEqual((await state()).tracks,[]);
+        await click(mode);
+        await click('begin');
+      }
       return run(mode==='guide'?50000:35000);
     }
     const staffNote=()=>page.getAttribute('#pcTarget [data-midi]','data-midi');
     await page.evaluate(()=>probe.reset(5));
+    assert.deepEqual((await state()).tracks,[]);
+    await click('listen-steps');
+    assert.equal((await state()).phase,'Get ready');
+    assert.deepEqual((await state()).tracks,['live']);
+    await click('stop');
+    assert.deepEqual((await state()).tracks,['ended']);
+    await click('back');
+    await click('library');
+    await click('listen-steps');
+    assert.equal((await state()).phase,'Get ready');
+    assert.deepEqual((await state()).tracks,['ended','live']);
+    await click('back');
+    assert.deepEqual((await state()).tracks,['ended','ended']);
+    await click('today');
     await click('drill-steps');
+    assert.deepEqual((await state()).tracks,['ended','ended']);
     assert.equal(await staffNote(),'71');
     assert.equal(await page.textContent('[data-do="staff"]'),'Hide staff');
     await click('note-1');
@@ -126,6 +147,7 @@ for(const engine of [webkit,chromium]){
     await click('back');
     await click('today');
     await click('quick');
+    assert.equal((await state()).phase,'Get ready');
     assert.equal(await staffNote(),'71');
     await page.setViewportSize({width:1024,height:1366});
     await first(5,'beat');
@@ -162,6 +184,19 @@ for(const engine of [webkit,chromium]){
     const free=await first(5,'guide');
     assert.deepEqual(free.tracks,[]);
     assert.equal(free.history[0].kind,'guide');
+    await click('again');
+    assert.equal((await run(50000)).history.length,2);
+    assert.deepEqual((await state()).tracks,[]);
+    await click('back');
+    await click('library');
+    await click('listen-steps');
+    assert.deepEqual((await run(30000)).tracks,['ended']);
+    assert.equal(await page.textContent('[data-do="again"]'),'Repeat with mic');
+    await click('again');
+    assert.equal((await state()).phase,'Get ready');
+    assert.deepEqual((await state()).tracks,['ended','live']);
+    await click('stop');
+    assert.deepEqual((await state()).tracks,['ended','ended']);
     assert.deepEqual(errors,[]);
     console.log(engine.name(),'passed one mic across five drills, scoring, review, quiz, repeat, Stop, Retry, leaving and play-along');
   }finally{await browser.close()}
