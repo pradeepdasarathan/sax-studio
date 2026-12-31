@@ -824,7 +824,9 @@ const Practice = (() => {
       if(!panel || !panel.getClientRects().length)return;
       const nav=$('nav').getBoundingClientRect();
       const extra=panel.getBoundingClientRect().bottom+12-(nav.top>0?nav.top:innerHeight);
-      const top=restoreScore&&notation?$('pcScore').getBoundingClientRect().top-8:0;
+      const header=$('topbar');
+      const inset=getComputedStyle(header).position==='sticky'?header.offsetHeight:0;
+      const top=restoreScore&&notation?$('pcScore').getBoundingClientRect().top-inset-8:0;
       const delta=Math.max(extra,Math.min(0,top));
       if(delta)window.scrollBy({top:Math.ceil(delta),behavior:'instant'});
     }
