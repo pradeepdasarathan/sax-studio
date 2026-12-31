@@ -411,7 +411,7 @@ const Melody=(()=>{
     return out;
   }
 
-  function glyph({m,n,from,to,printed},cancel,key=0,show=true){
+  function glyph({m,n,from,to,printed,written},cancel,key=0,show=true){
     n=printed||n;
     const dotted=dottedSize(n),flags=n<.5?3:n<1?2:n<2?1:0;
     const dot=y=>dotted?`<circle cx="13" cy="${y}" r="1.9"/>`:'';
@@ -422,17 +422,75 @@ const Melody=(()=>{
         '<path d="M-4 35 L5 46 L0 52 L6 60 Q-6 55 0 68 Q-12 56 2 57 L-5 49 L0 44 Z"/>';
       return rest+dot(48);
     }
-    const name=spelled(m,key),step='CDEFGAB'.indexOf(name[0])+(+name.at(-1)-4)*7;
+    const name=written||spelled(m,key),step='CDEFGAB'.indexOf(name[0])+(+name.at(-1)-4)*7;
     const y=82-step*5,dir=y>=52?1:-1,tip=y-30*dir;
     let g='';
     for(let l=82;l<=y;l+=10)g+=`<path d="M-11 ${l}h22" stroke="currentColor"/>`;
     for(let l=22;l>=y;l-=10)g+=`<path d="M-11 ${l}h22" stroke="currentColor"/>`;
-    if(show&&(name.length>2||cancel))g+=`<text x="-21" y="${y+6}" font-size="18">${cancel?'♮':name[1]}</text>`;
+    if(show&&(name.length>2||cancel))g+=`<text x="-21" y="${y+6}" font-size="18">${cancel?'♮':name.slice(1,-1)}</text>`;
     g+=`<ellipse cy="${y}" rx="6" ry="4" transform="rotate(-20 0 ${y})" fill="${n>=4?'#101931':'currentColor'}" stroke="currentColor" stroke-width="2"/>`+dot(y-3);
     if(n<8)g+=`<path stroke="currentColor" stroke-width="1.7" d="M${dir*5.5} ${y}V${tip}"/>`;
     for(let f=0;f<flags;f++)g+=`<path d="M${dir*5.5} ${tip+f*6*dir}q15 ${10*dir} 6 ${17*dir}q5 ${-7*dir} -6 ${-11*dir}"/>`;
     if(from||to)g+=`<path d="${from?`M-24 ${y+dir*11} Q-14 ${y+dir*14} -6 ${y+dir*7}`:''} ${to?`M6 ${y+dir*7} Q14 ${y+dir*14} 24 ${y+dir*11}`:''}" stroke="currentColor" fill="none" stroke-width="2"/>`;
     return g;
+  }
+
+  // One score event per Coach note. Keep the Practice spelling and use the
+  // same eighth-note units and note shapes as the Melody reader.
+  function coachStaff(piece,columns){
+    const scale=piece.scale.names.slice(0,7);
+    const signs=scale.map(n=>n.slice(1,-1));
+    const fifths=signs.reduce((n,s)=>n+(s.includes('♯')?s.length:-s.length),0);
+    const standard=Math.abs(fifths)<=7 && scale.every((n,i)=>{
+      const a=accidental(n[0],fifths);
+      return signs[i]===(a===1?'♯':a===-1?'♭':'');
+    });
+    const signature=standard?fifths:0;
+    const ys=signature>0?[32,47,27,42,57,37,52]:[52,37,57,42,62,47,67];
+    const key=ys.slice(0,Math.abs(signature)).map((y,i)=>
+      `<text x="${32+i*11}" y="${y+6}" font-size="20">${signature>0?'♯':'♭'}</text>`).join('');
+    const meterX=44+Math.abs(signature)*11;
+    const start=meterX+18,barWidth=columns===4?164:156,width=start+barWidth*columns;
+    const chords=piece.chords.filter(Boolean);
+    const lines=[];
+    for(let first=0;first<chords.length;first+=columns){
+      let body='';
+      for(let j=0;j<columns;j++){
+        const bar=first+j+1,x=start+j*barWidth;
+        body+=`<g class="pc-measure" data-bar="${bar}">
+          <text x="${x+4}" y="12" class="pc-number">${bar}</text>
+          <text x="${x+barWidth/2}" y="12" text-anchor="middle" class="pc-chord">${chords[bar-1].label}</text>
+          <path d="M${x+barWidth-1} 32v40" stroke="#aabbcf" stroke-width="${bar===chords.length?4:1.3}"/>`;
+        if(bar===chords.length)body+=`<path d="M${x+barWidth-7} 32v40" stroke="currentColor"/>`;
+        const events=piece.bars.flatMap((b,i)=>b===bar?[i]:[]);
+        // Slightly compress the spacing of sustained notes to give pickups room.
+        const weight=i=>Math.sqrt(piece.rhythm[i]);
+        const total=events.reduce((s,i)=>s+weight(i),0);
+        let cursor=x+3;
+        const printed=new Set();
+        for(const i of events){
+          const size=(barWidth-8)*weight(i)/total;
+          const written=piece.names[i],n=piece.rhythm[i]*2;
+          const show=!standard && !printed.has(written);
+          const left=show && written.length>2?Math.max(26,size/2):size/2;
+          const cx=cursor+left;
+          const label='Bar '+bar+', '+written+', '+beats(n);
+          body+=`<g role="button" tabindex="0" aria-label="${label}" data-do="note-${i}" data-step="${i}" data-midi="${piece.notes[i]}" transform="translate(${cx} 0)">
+            <rect class="pc-pick" x="${-left}" y="15" width="${size}" height="80"/>
+            <rect class="pc-beam" x="-14" y="17" width="28" height="77" rx="8"/>
+            ${glyph({m:piece.notes[i],n,written},false,signature,show)}</g>`;
+          printed.add(written);
+          cursor+=size;
+        }
+        body+='</g>';
+      }
+      lines.push(`<svg viewBox="0 -6 ${width+3} 106" role="group" aria-label="Bars ${first+1} to ${first+columns}">
+        <path d="${[32,42,52,62,72].map(y=>'M0 '+y+'H'+width).join('')}" fill="none" stroke="#8193b4" stroke-width="1.25"/>
+        <text x="1" y="67" font-size="52" font-family="serif">𝄞</text>${key}
+        <text x="${meterX}" y="50" font-family="serif" font-size="23" font-weight="bold" text-anchor="middle">${piece.meter}<tspan x="${meterX}" dy="20">4</tspan></text>
+        ${body}</svg>`);
+    }
+    return lines.join('');
   }
 
   function chordName(h,bar){
@@ -1008,5 +1066,5 @@ const Melody=(()=>{
     };
     return {render,stop,suspend,restored,library};
   }
-  return {open,capture,transcribe,transpose,suggestion,matches,measures,xml,performance:performanceNotes};
+  return {open,capture,transcribe,transpose,suggestion,matches,measures,xml,coachStaff,performance:performanceNotes};
 })();

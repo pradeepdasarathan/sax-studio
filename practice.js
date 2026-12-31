@@ -409,7 +409,7 @@ const Practice = (() => {
       level=name;lesson=index;positions[level]=lesson;
       save();
       dashboard('today',false);
-      root.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
+      if(focus)root.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
     }
     function shuffleToday(){
       if(today===day(new Date()) && nextMix){
@@ -498,10 +498,25 @@ const Practice = (() => {
       if(document.hidden)suspend();
       else if(view==='today' && today!==day(new Date()))dashboard('today',false);
     };
+    const narrowScore=matchMedia('(max-width:659px)');
+    function resizeSong(){
+      if(!$('pcScore'))return;
+      if(notation && $('pcScore').childElementCount!==(narrowScore.matches?4:2))drawSong();
+      else markSong(selected);
+      if(active || $('pcPreview').querySelector('[aria-pressed=true]')){
+        positionControls(true);
+        const sheet=$('pcScore');
+        requestAnimationFrame(()=>{if(sheet===$('pcScore'))positionControls(true)});
+      }
+    }
+    narrowScore.addEventListener('change',resizeSong);
+    window.addEventListener('resize',resizeSong);
     document.addEventListener('visibilitychange',hidden);
     window.addEventListener('pagehide',suspend);
     dispose=()=>{
       stop();
+      narrowScore.removeEventListener('change',resizeSong);
+      window.removeEventListener('resize',resizeSong);
       document.removeEventListener('visibilitychange',hidden);
       window.removeEventListener('pagehide',suspend);
       root.onclick=null; answerQuiz=null;
@@ -518,6 +533,13 @@ const Practice = (() => {
         '</div>'+(saved?'':'<p role="alert">Browser storage unavailable. Progress may be lost when you leave Practice.</p>')+body+'</div>';
       if (scroll) window.scrollTo(0,0);
     }
+    function routineLaunch(next,count) {
+      const quiz=(next||plan[0]).id==='quiz';
+      const label=quiz?'Start quiz':!next?'Practice again':count?'Continue practice':'Start practicing';
+      return '<div class="pc-launch">'+action('start',icon(quiz?'quiz':'mic')+label,'on pc-primary')+
+        (quiz?'':action('options','Options'))+'</div>'+
+        (quiz?'':'<small>Starts with mic and four clicks. Options for tempo or mic-free play.</small>');
+    }
     function dashboard(screen='today',scroll=true) {
       stop();
       returnToScale=null;daily=null;autoRun=false;
@@ -530,8 +552,15 @@ const Practice = (() => {
       }
       if(screen==='history') return showHistory();
       const tabs='<div class="pc-program"><div>'+buttonGroup([['lessons','Lessons'],['adaptive','Adaptive coach']],coach.on?'adaptive':'lessons')+
-        '</div>'+buttonGroup(levels.map(name=>['program-'+name,levelName(name)]),'program-'+level)+'</div>';
-      if(coach.on)return showCoach(tabs,scroll);
+        '</div><select id="pcLevel" aria-label="Practice level">'+levels.map(name=>'<option value="'+name+'"'+(name===level?' selected':'')+'>'+levelName(name)+'</option>').join('')+'</select></div>';
+      const bindLevel=()=>{
+        $('pcLevel').onchange=e=>{
+          const name=e.target.value;
+          selectLesson(name,positions[name]??0);
+          $('pcLevel').focus({preventScroll:true});
+        };
+      };
+      if(coach.on){showCoach(tabs,scroll);return bindLevel()}
       const course=programs[level],unit=current(),mix=mixes[level+lesson];
       const selection=routineDraw(level,lesson,history,today,horn,mix);
       const {order,draw}=selection;
@@ -542,11 +571,6 @@ const Practice = (() => {
       const count=plan.filter(x=>done(x.id)).length;
       const sum=todays().reduce((s,x)=>s+x.seconds,0);
       const next=plan.find(x=>!done(x.id));
-      const quizFirst=(next||plan[0]).id==='quiz';
-      const startLabel=quizFirst?'Start quiz':!next?'Again with mic':count?'Continue with mic':'Start with mic';
-      const startButtons='<div class="pc-launch">'+
-        action('start',icon(quizFirst?'quiz':'mic')+startLabel,'on pc-primary')+
-        (quizFirst?'':action('options','Set up'))+'</div>';
       const line=!next?'You finished today’s routine. Repeat it or choose another lesson.':
         count?'Next up · '+next.title:plan[0].review?'Revisit '+plan[0].title+' first. '+unit.goal:unit.goal;
       const stages=course.map((item,i)=>{
@@ -559,18 +583,16 @@ const Practice = (() => {
         '<div class="pc-grid"><div class="pc-card pc-hero"><div class="pc-caption">Lesson '+(lesson+1)+' of '+course.length+' · '+unit.bpm+' bpm</div>'+
         '<div class="pc-stages" role="group" aria-label="'+levelName(level)+' lessons">'+stages+'</div>'+
         '<h3>'+unit.title+'</h3><p>'+line+'</p>'+
-        '<div class="pc-clock"><svg viewBox="0 0 340 140" aria-hidden="true">'+
-        Array.from({length:56},(_,i)=>{const h=8+Math.pow(Math.sin(i*.27),2)*45+Math.sin(i*1.32)*7;return '<path stroke="'+(i<28?'#e9b865':'#5bcebd')+'" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round" d="M'+(5+6*i)+' '+(70-h/2)+'v'+h+'"/>'}).join('')+
-        '<circle fill="#101932" stroke="#354264" stroke-width="5" cx="170" cy="70" r="65"/><circle fill="none" stroke="#efbd61" stroke-width="5" cx="170" cy="70" r="65" transform="rotate(-90 170 70)" pathLength="100" stroke-dasharray="'+100*count/plan.length+' 100"/></svg><div><b>'+minutes+'</b>minutes</div></div>'+
+        '<div class="pc-caption pc-length">Routine · '+minutes+' minutes</div>'+
         '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
         (!next&&lesson+1<course.length?action('advance','Next lesson · '+course[lesson+1].title,'on pc-primary'):'')+
-        startButtons+
-        (quizFirst?'':'<small>Four beats to get ready. Use Set up to change tempo or play without a mic.</small>')+'</div>'+
+        routineLaunch(next,count)+'</div>'+
         '<div class="pc-card pc-plan"><div class="pc-heading"><div><h3>Today’s routine</h3><em>'+count+' of '+plan.length+' done</em></div>'+
         (nextMix?action('mix',icon('shuffle')+'Shuffle','pc-mix'):'')+'</div>'+
         plan.map(x=>row(x.id,x.time+' min',done(x.id),x)).join('')+'</div></div>'+
         '<div class="pc-summary">'+icon('mic')+'<div><strong>Live Coach</strong><small>Tap a mic to start an exercise. Use Next to keep the mic connected. Audio is never saved.</small></div>'+action('quick','Try with mic')+'</div>'+
         (sum?'<p>Today · '+formatTime(sum)+' in completed rounds, including guided play-alongs.</p>':''),screen,scroll);
+      bindLevel();
     }
     function showCoach(tabs,scroll){
       daily=Coach.build(coach,level,minutes,history);
@@ -578,29 +600,32 @@ const Practice = (() => {
       plan=daily.plan;
       libraryQuiz=quizExercise(scale.root,scale.type);
       const count=plan.filter(x=>done(x.id)).length;
-      const next=plan.find(x=>!done(x.id)),quizFirst=next?.id==='quiz';
-      const suggestion=target?target.reason:'Start with a relaxed sound. Carry the same air through the tune.';
+      const next=plan.find(x=>!done(x.id));
       const option=(value,label,selected)=>'<option value="'+value+'"'+(selected?' selected':'')+'>'+label+'</option>';
       const field=(label,id,items)=>'<label>'+label+'<select id="'+id+'">'+items+'</select></label>';
       const settings=field('Tune','pcSong',option(-1,'Daily pick',coach.tune<0)+Coach.tunes.map((t,i)=>option(i,t.title+' · '+t.feel,coach.tune===i)).join(''))+
         field('Written key','pcRoot',option(-1,'Song key',coach.root<0)+N.map((_,i)=>option(i,scaleRoot(i,scale.type),i===coach.root)).join(''))+
         field('Scale','pcType',option('','Song scale',!coach.type)+Coach.types.map(t=>option(t,t,t===coach.type)).join(''))+
         field('Focus','pcSkill',Coach.skills.slice(tier()*3,tier()*3+3).map((a,i)=>option(i,a,i===coach.step[tier()])).join(''));
-      const startLabel=quizFirst?'Start quiz':!next?'Repeat with mic':count?'Continue with mic':'Start with mic';
-      display(tabs+'<div class="pc-grid"><div class="pc-card pc-hero pc-coach">'+
-        '<div class="pc-caption">'+skill+' · '+pace+' bpm</div><h3>'+piece.title+'</h3>'+
+      const hints={breath:'Long tones in '+scale.title,links:'Connect notes in '+scale.title,
+        touch:'Slur, then tongue the opening',recall:'Play the opening from memory',
+        resolve:'Improvise in '+scale.title,song:'Play all eight bars',quiz:'Name the notes in '+scale.title,
+        arc:'Follow the chord tones',ladder:'Cross the octave smoothly'};
+      display(tabs+'<div class="pc-grid pc-today"><div class="pc-card pc-hero pc-coach">'+
+        '<div class="pc-caption">Today’s song · '+pace+' bpm</div><h3>'+piece.title+'</h3>'+
         '<em>'+scale.title+' · '+piece.meter+'/4 · Concert '+scaleRoot((scale.root+24-horn)%12,scale.type)+'</em>'+
         '<div class="pc-actions pc-audition">'+action('listenSong',icon('play')+' Hear song')+action('backing','Backing only')+'</div>'+
-        '<div class="pc-focus"><strong>'+(target?'From '+target.count+' recent attempts':'Today’s focus')+'</strong><p>'+suggestion+'</p></div>'+
-        '<div class="pc-harmony"><small>Written chords · one per bar</small><div>'+piece.chords.filter(Boolean).map(c=>'<span><small>'+(c.bar+1)+'</small>'+c.label+'</span>').join('')+'</div></div>'+
-        '<details id="pcChoices"><summary>Change tune, key or focus</summary><div>'+settings+'</div></details>'+
-        '<div class="pc-caption">Minutes</div>'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+
-        '<label class="pc-loop"><input type="checkbox" id="pcAuto" '+(coach.auto?'checked':'')+'> Hands-free next exercise</label>'+
-        '<div class="pc-launch">'+action('start',icon(quizFirst?'quiz':'mic')+startLabel,'on pc-primary')+(quizFirst?'':action('options','Set up'))+'</div>'+
-        '<small>'+(next?'Next · '+next.title:'Routine complete · Try a different focus or replay a favorite.')+'</small></div>'+
-        '<div class="pc-card pc-plan"><div class="pc-heading"><h3>Today’s routine</h3><em>'+count+' / '+plan.length+' done</em></div>'+
-        plan.map(x=>row(x.id,x.time+' min',done(x.id),x)).join('')+
-        '</div></div><p>Times are guides. Hands-free repeats rounds, then gives you a short break. The final quiz, when included, uses taps. Backing plays without the mic.</p>','today',scroll);
+        action('listen-song',icon('mic')+' Practice song','pc-song-start')+
+        '<details id="pcChoices"><summary>Change song, key or focus</summary><div>'+settings+'</div></details>'+
+        '<div class="pc-length"><h4>Full routine</h4><em>'+minutes+' min</em></div>'+
+        '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
+        '<small class="pc-next">'+(next?(count?'Next · ':'First · ')+next.title:'All steps complete')+'</small>'+
+        routineLaunch(next,count)+
+        '<label class="pc-loop"><input type="checkbox" id="pcAuto" '+(coach.auto?'checked':'')+'> Hands-free next exercise</label></div>'+
+        '<div class="pc-card pc-plan"><div class="pc-heading"><div><h3>Steps to '+piece.title+'</h3><em>'+count+' of '+plan.length+' done · '+skill+'</em></div></div>'+
+        (target?'<div class="pc-focus"><strong>From '+target.count+' recent attempts</strong><p>'+target.reason+'</p></div>':'')+
+        plan.map(x=>row(x.id,x.time+' min',done(x.id),{...x,description:x.id==='links'&&x.description||hints[x.id]})).join('')+
+        '<small>Tap a step for options or its mic to begin immediately.</small></div></div>','today',scroll);
       $('pcAuto').onchange=e=>{coach.auto=e.target.checked;save()};
       for(const id of ['pcSong','pcRoot','pcType','pcSkill']){
         $(id).onchange=e=>{
@@ -674,8 +699,37 @@ const Practice = (() => {
           (report?'<small class="'+(close(result)?'pc-good':'pc-alert')+'">'+status(result)+'</small>':chart(m))+pulse+'</button>';
       }).join('')+'</div>';
     }
+    function drawSong(){
+      const sheet=$('pcScore');
+      if(!sheet)return;
+      sheet.hidden=!notation;
+      sheet.innerHTML=notation?Melody.coachStaff(d,narrowScore.matches?2:4):'';
+      if(active)sheet.querySelectorAll('[data-step]').forEach(n=>n.setAttribute('tabindex','-1'));
+      sheet.onkeydown=e=>{
+        if(!active && e.target.dataset.step!=null && ['Enter',' '].includes(e.key)){
+          e.preventDefault();
+          e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        }
+      };
+      markSong(selected);
+    }
+    function markSong(i){
+      const sheet=$('pcScore');
+      if(!sheet || sheet.hidden)return;
+      sheet.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      const note=sheet.querySelector('[data-step="'+i+'"]');
+      if(!note)return;
+      note.setAttribute('aria-current','step');
+      const line=note.ownerSVGElement;
+      if(sheet.scrollHeight>sheet.clientHeight){
+        const offset=line.getBoundingClientRect().top-sheet.getBoundingClientRect().top;
+        if(offset<0||offset+line.getBoundingClientRect().height>sheet.clientHeight)
+          sheet.scrollTop+=offset-6;
+      }
+    }
     function focusNote(i) {
       selected=i;
+      if(d.chords)markSong(i);
       const strip=$('pcStrip');
       Array.from(strip.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
       const btn=strip.children[i];
@@ -685,7 +739,8 @@ const Practice = (() => {
       const change=defs.filter(([k])=>previous.includes(k)!==keys.includes(k)).map(([k,x,y,label,finger])=>(keys.includes(k)?'Press ':'Lift ')+label+' ('+finger.toLowerCase()+')');
       const role=d.phrase?.kind==='arpeggio'?{0:'Root',2:'3rd',4:'5th',6:'7th',7:'Octave'}[d.phrase.degrees[i]]:'';
       $('pcTarget').innerHTML=chart(m)+'<div><small>WRITTEN'+(role?' · '+role:'')+'</small><b>'+name(d,i)+'</b><em>Concert '+pitch(m-horn)+'</em>'+
-        (notation?staff([m],m,name(d,i)):'')+'<p>'+(change.length?change.join(' · '):keys.map(k=>defs.find(x=>x[0]===k)[3]).join(' · ')||'All keys open')+'</p></div>';
+        (notation&&!$('pcScore')?staff([m],m,name(d,i)):'')+
+        (d.chords?'':'<p>'+(change.length?change.join(' · '):keys.map(k=>defs.find(x=>x[0]===k)[3]).join(' · ')||'All keys open')+'</p>')+'</div>';
     }
     function scalePicker(){
       const more=Object.keys(patterns).filter(t=>t!=='Major' && t!=='Natural minor');
@@ -717,16 +772,18 @@ const Practice = (() => {
       d=phraseExercise(generate(kind,key,type,extended,d.phrase));
       results=[];
       setup('',view==='setup');
-      root.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
+      if(focus)root.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
     }
     function setup(message='',keepPosition=false) {
       if (d.id==='quiz') return quiz();
       if(d.type && !d.phrase)selectQuiz(d);
       selected=0;
       const help=d.chords&&mode==='guide'?'Play the melody over the backing after a one-bar count-in. No mic or score.':mode==='wait'?'Play each note at your own pace. The coach waits for a steady match.':
+        mode==='beat' && d.chords?'Follow the highlighted notes after four clicks.':
         mode==='beat' && d.rhythm?'Start after four clicks. Each dot under a note lasts one beat.':
         mode==='beat'?'Follow the beat after four clicks. Play each note for '+d.beats+' beat'+(d.beats===1?'':'s')+'.':'Listen to each note, then play it back. The microphone stays off.';
       display('<div class="pc-heading"><h3>'+d.title+'</h3>'+action('staff',notation?'Hide staff':'Show staff','pc-link')+'</div>'+
+        (d.chords?'<div id="pcScore" role="group" aria-label="Full song · written '+d.scale.title+'"></div>':'')+
         (d.type?scalePicker():'')+
         '<div class="pc-work"><div class="pc-card pc-left"><div class="pc-target" id="pcTarget"></div>'+strip()+
         (d.rhythm?'<div class="pc-rhythm">Each dot is one beat. Tap a note to hear it.</div>':'')+
@@ -744,6 +801,7 @@ const Practice = (() => {
         '<div hidden id="pcRun"><h3 id="pcPhase" role="status"></h3><div id="pcDots"></div><div id="pcRead"></div><div id="pcPlot"></div>'+
         '<p id="pcCue"></p><div class="mic-input" id="pcInput" hidden></div>'+
         '<div class="pc-actions">'+(d.coach?'<button hidden data-do="endEarly">Last round</button>':'')+action('skip','Skip note')+'<button id="pcRetry" hidden>Retry mic</button>'+action('stop','Stop','on')+'</div></div></div></div>','setup',!keepPosition);
+      if(d.chords)drawSong();
       previewState(false);
       root.querySelector('[data-do="staff"]').setAttribute('aria-expanded',String(notation));
       if(d.type&&!d.phrase){
@@ -755,6 +813,20 @@ const Practice = (() => {
       if(message && !wide.matches)$('pcMessage').scrollIntoView({block:'center'});
       $('pcSpeed').oninput=e=>{if(d.chords)stopPreview();bpm=Number(e.target.value);$('pcBpm').textContent=bpm+' bpm'};
       focusNote(0);
+      if(d.chords&&!keepPosition&&!message){
+        positionControls();
+        const preview=$('pcPreview');
+        requestAnimationFrame(()=>{if(preview===$('pcPreview')&&!active)positionControls()});
+      }
+    }
+    function positionControls(restoreScore=false){
+      const panel=active?root.querySelector('[data-do="stop"]'):$('pcPreview');
+      if(!panel || !panel.getClientRects().length)return;
+      const nav=$('nav').getBoundingClientRect();
+      const extra=panel.getBoundingClientRect().bottom+12-(nav.top>0?nav.top:innerHeight);
+      const top=restoreScore&&notation?$('pcScore').getBoundingClientRect().top-8:0;
+      const delta=Math.max(extra,Math.min(0,top));
+      if(delta)window.scrollBy({top:Math.ceil(delta),behavior:'instant'});
     }
     function audition(key){
       const id=key==='backing'?'backing':'demo';
@@ -764,6 +836,7 @@ const Practice = (() => {
       stopPreview();autoRun=false;
       if(playing)return;
       previewState(id);
+      positionControls();
       const message=root.querySelector('.pc-rhythm');
       message.textContent='Preparing · '+bpm+' bpm';
       playSong(id==='backing',text=>message.textContent=text,ok=>{
@@ -829,7 +902,11 @@ const Practice = (() => {
       skip.hidden=true;
       const phase=$('pcPhase'), cue=$('pcCue'), reading=$('pcRead'), graph=$('pcPlot');
       phase.textContent='Waiting for microphone…';
-      if(!wide.matches) $('pcTarget').scrollIntoView({block:'start'});
+      if($('pcScore') && notation){
+        $('pcScore').querySelectorAll('[data-step]').forEach(n=>n.setAttribute('tabindex','-1'));
+        $('pcScore').scrollIntoView({block:'start'});
+      }
+      else if(!wide.matches)$('pcTarget').scrollIntoView({block:'start'});
       let index=0, state, deadline, since, frame, lastBeat, points, matchStart, lastMatch, elapsed=0;
       const budget=loop && guided ? Math.max(0,targetSeconds()-drillSeconds()) : 0;
       let rounds=0, used=0;
@@ -992,12 +1069,16 @@ const Practice = (() => {
       }
       const ready=()=>{
         enter('count',performance.now());
-        if(d.coach && !wide.matches){
-          const nav=$('nav').getBoundingClientRect().top;
-          const bottom=root.querySelector('[data-do="stop"]').getBoundingClientRect().bottom;
-          if(nav>0&&bottom+12>nav)window.scrollBy(0,bottom+12-nav);
-        }
+        if(d.coach)positionControls();
       };
+      if(d.coach){
+        // Meter, cue and orientation changes can shift Stop after the count-in.
+        const observer=new ResizeObserver(()=>{if(active)positionControls()});
+        observer.observe($('pcRun'));
+        observer.observe($('pcTarget'));
+        const release=cancel;
+        cancel=()=>{observer.disconnect();release()};
+      }
       if(free && d.chords){
         const play=()=>{
           phase.textContent='Play along';
@@ -1192,7 +1273,6 @@ const Practice = (() => {
       if(key==='mix')return shuffleToday();
       if(what==='time') {minutes=Number(n); save();return dashboard('today',false)}
       if(what==='review') return choose(review(+n));
-      if(what==='program')return selectLesson(n,positions[n]??0,key);
       if(what==='lesson')return selectLesson(level,Number(n),key);
       if(key==='advance')return selectLesson(level,lesson+1,'lesson-'+(lesson+1));
       if(what==='drill'||what==='listen'){
@@ -1242,6 +1322,7 @@ const Practice = (() => {
         const button=event.target.closest('[data-do="staff"]');
         button.textContent=notation?'Hide staff':'Show staff';
         button.setAttribute('aria-expanded',String(notation));
+        if(d.chords)drawSong();
         return focusNote(selected);
       }
       if(key==='again') {
@@ -1261,7 +1342,7 @@ const Practice = (() => {
       if(key==='retry') {
         const a=Math.max(0,selected-1), b=selected+2;
         const subset=d.notes.slice(a,b);
-        choose({...d,id:'retry',type:null,phrase:null,rhythm:d.rhythm?.slice(a,b),title:'Focused practice · '+name(d,selected),hint:'Play the tricky part slowly.',notes:subset,
+        choose({...d,id:'retry',type:null,phrase:null,bars:null,chords:null,styles:d.styles?.slice(a,b),rhythm:d.rhythm?.slice(a,b),title:'Focused practice · '+name(d,selected),hint:'Play the tricky part slowly.',notes:subset,
           names:d.names?.slice(a,b),icon:'steps'},false,Math.max(30,bpm-10));
       }
     };

@@ -1,4 +1,4 @@
-// Original miniatures. Each bar starts with its diatonic chord, followed by
+// Eight-bar studies. Each bar starts with its diatonic chord, followed by
 // written scale degree / beat count pairs. Each pair of bars is one breath.
 const Coach=(()=>{
   const tunes=[
@@ -19,7 +19,28 @@ const Coach=(()=>{
       '3 32 51 71','6 62 51 31','5 41 21 52','1 14']},
     {title:'Distant Fires',root:0,type:'Natural minor',feel:'Lyrical',bars:[
       '1 12 31 51','6 63 51','4 42 31 21','1 33 51',
-      '3 71 61 52','4 62 41 31','7 22 41 21','1 14']}
+      '3 71 61 52','4 62 41 31','7 22 41 21','1 14']},
+    // Public-domain source: Beethoven, Symphony No. 9, IV, opening of the
+    // Joy theme. Breitkopf und Härtel, Leipzig [1864], plate B.9.
+    // Short sax study with our own harmony. Keep the tune intact at every level.
+    {title:'Ode to Joy',root:2,type:'Major',feel:'Beethoven · Classical',theme:true,bars:[
+      '1 31 31 41 51','5 51 41 31 21','1 11 11 21 31','5 31.5 20.5 22',
+      '1 31 31 41 51','5 51 41 31 21','1 11 11 21 31','1 21.5 10.5 12']},
+    {title:'Silk and Cedar',root:7,type:'Natural minor',feel:'Chamber waltz',bars:[
+      '1 11 31 51','6 62 51','4 41 31 21','5 53',
+      '3 71 51 31','6 62 41','7 21 41 21','1 13']},
+    {title:'After Hours',root:2,type:'Dorian',feel:'Modal jazz',bars:[
+      '1 31.5 50.5 72','4 61 42 21','1 31.5 50.5 72','1 53 31',
+      '4 41 61 81.5 70.5','2 62 41 21','7 71 51 41 21','1 14']},
+    {title:'Pocket Change',root:5,type:'Mixolydian',feel:'Jazz blues',bars:[
+      '1 51 31 12','4 41.5 30.5 11 21','1 51 31 12','1 71 61 52',
+      '4 61 41 12','4 41.5 50.5 61 41','5 52 31 21','1 14']},
+    {title:'Soft Focus',root:4,type:'Natural minor',feel:'Contemporary soul',bars:[
+      '1 32 21 51','6 63 31','3 32 21 51','7 42 22',
+      '4 11 41 62','6 81.5 70.5 62','7 41 31 22','1 14']},
+    {title:'Northern Sky',root:3,type:'Major',feel:'Cinematic',bars:[
+      '1 52 31 21','6 13 31','4 42 61 51','1 34',
+      '6 61 71 82','4 63 41','5 51 41 22','1 14']}
   ];
   const skills=['Steady sound','Connected fingers','Play by ear','Clean intervals','Rhythm and pulse','Shape a phrase','Chord targets','Register control','Expert · Change the ending'];
   const types=['Major','Natural minor','Dorian','Mixolydian'];
@@ -31,7 +52,7 @@ const Coach=(()=>{
   }
   function song(tune,scale,rank){
     const notes=[],names=[],rhythm=[],styles=[],bars=[],chords=[];
-    const meter=tune.bars[0].split(' ').slice(1).reduce((s,a)=>s+Number(a[1]),0);
+    const meter=tune.bars[0].split(' ').slice(1).reduce((s,a)=>s+Number(a.slice(1)),0);
     tune.bars.forEach((line,bar)=>{
       const [chord,...pairs]=line.split(' ');
       const start=notes.length;
@@ -41,12 +62,12 @@ const Coach=(()=>{
         styles.push({level:peak,endLevel:peak+.04});
       };
       pairs.forEach((p,i)=>{
-        const degree=Number(p[0])-1,beats=Number(p[1]);
+        const degree=Number(p[0])-1,beats=Number(p.slice(1));
         const next=Number(pairs[i+1]?.[0])-1;
         // Add a turn or a passing tone to the answering phrase as skills grow.
-        if(rank>=4 && bar>=2 && bar<7 && beats>=2 && Number.isFinite(next)){
+        if(!tune.theme && rank>=4 && bar>=2 && bar<7 && beats>=2 && Number.isFinite(next)){
           add(degree,beats-1);add(degree+(next>degree?1:-1),1);
-        }else if(rank>=6 && bar>=4 && beats===1 && i===0 && degree>0){
+        }else if(!tune.theme && rank>=6 && bar>=4 && beats===1 && i===0 && degree>0){
           add(degree-1,.5);add(degree,.5);
         }else add(degree,beats);
       });
@@ -57,6 +78,7 @@ const Coach=(()=>{
       chords[start]={root,meter,bar,label};
       if(bar%2)Object.assign(styles.at(-1),{separate:true,gate:bar===7?.96:.83,endLevel:.38});
     });
+    notes.forEach((n,i)=>{if(n===notes[i+1])Object.assign(styles[i],{separate:true,gate:.88})});
     return {id:'song',title:tune.title,hint:'Shape each two-bar phrase. Breathe at the ends and let the last note fade.',
       description:tune.feel+' · 8 bars · '+meter+'/4',icon:'music',notes,names,rhythm,styles,bars,chords,meter,
       beats:1,rest:0,scale,coach:true};
@@ -137,7 +159,15 @@ const Coach=(()=>{
       steps.styles=[.4,.58,.7,.86,.72,.55,.42].map(level=>({level}));
     }
     const degrees=piece.notes.map(m=>scale.notes.indexOf(m));
-    const head=degrees.slice(0,rank<2?3:rank<5?4:6);
+    // Rehearse the actual first two bars slowly before playing the whole song.
+    const opening=piece.bars.indexOf(3);
+    if(!target && rank<=3){
+      steps.notes=piece.notes.slice(0,opening);
+      steps.names=piece.names.slice(0,opening);
+      steps.hint='Play the first two bars in even steps before adding the rhythm.';
+      steps.description='Opening two bars, one note at a time';
+    }
+    const head=degrees.slice(0,rank<2?Math.min(opening,4):opening);
     const tongue=make('touch','Two ways to play','Connect the first pass. Lightly tongue the repeat. Judge the contrast by ear.','music',[...head,...head]);
     tongue.rhythm=[...head,...head].map((_,a)=>piece.rhythm[a%head.length]);
     tongue.styles=tongue.notes.map((_,a)=>a<head.length-1?{}:{separate:true,gate:a<head.length?.9:.68});
