@@ -129,7 +129,8 @@ for(const engine of [webkit,chromium]){
       assert(await page.isHidden('.pc-quiz [data-midi]'));
       await click('answer-0');
       assert(await page.isVisible('.pc-quiz [data-midi]'));
-      if(i<9)await click('question');
+      if(i<9)await page.waitForSelector('.pc-answers button:enabled');
+      else await page.waitForSelector('.pc-quiz-result');
     }
     assert.equal((await run(5000)).reads,b.reads);
     await click('next');
