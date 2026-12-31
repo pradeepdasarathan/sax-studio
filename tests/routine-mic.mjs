@@ -100,6 +100,7 @@ for(const engine of [webkit,chromium]){
     assert.equal(await page.textContent('[data-do="staff"]'),'Hide staff');
     await click('note-1');
     assert.equal(await staffNote(),'69');
+    assert.equal(await page.locator('#pcTarget p').count(),0);
     await click('staff');
     assert(await page.isHidden('#pcTarget [data-midi]'));
     assert.equal(await page.textContent('[data-do="staff"]'),'Show staff');
@@ -109,6 +110,8 @@ for(const engine of [webkit,chromium]){
     assert.equal(await staffNote(),'67');
     assert.deepEqual(a.tracks,['live']);
     assert(a.held && a.history[0].complete);
+    assert.equal(await page.locator('.pc-review #pcTarget p').count(),0);
+    assert(await page.isVisible('.pc-review #pcTarget .pc-keys'));
     assert.equal(a.sessions.length,1);
     assert.equal((await run(60000)).reads,a.reads);
     assert(await page.isVisible('#pcHeld button'));
@@ -179,9 +182,13 @@ for(const engine of [webkit,chromium]){
     assert.equal(recovered.history.length,2);
     await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
     assert.deepEqual((await state()).tracks,['ended','ended','ended']);
-    await first();
+    await first(10);
+    await click('back');
+    assert.equal(await page.textContent('[data-do="start"]'),'Start practicing');
+    await click('start');
+    assert.equal(await staffNote(),'71');
     await page.evaluate(()=>navigateToTab('Fingerings'));
-    assert.deepEqual((await state()).tracks,['ended']);
+    assert.deepEqual((await state()).tracks,['ended','ended']);
     const free=await first(5,'guide');
     assert.deepEqual(free.tracks,[]);
     assert.equal(free.history[0].kind,'guide');
@@ -192,7 +199,7 @@ for(const engine of [webkit,chromium]){
     await click('library');
     await click('listen-steps');
     assert.deepEqual((await run(30000)).tracks,['ended']);
-    assert.equal(await page.textContent('[data-do="again"]'),'Repeat with mic');
+    assert.equal(await page.textContent('[data-do="again"]'),'Repeat exercise');
     await click('again');
     assert.equal((await state()).phase,'Get ready');
     assert.deepEqual((await state()).tracks,['ended','live']);

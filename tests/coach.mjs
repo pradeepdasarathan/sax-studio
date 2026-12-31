@@ -21,18 +21,58 @@ for(const engine of [webkit,chromium]){
       assert(await p.isHidden('#pcRun'));
       await click('back');
     }
-    await p.click("#pcChoices summary");
-    await p.selectOption('#pcSong','0');
+    const pick=async(id,value)=>{
+      await p.tap('#'+id);
+      const menu=p.locator('#'+id+'Menu');
+      assert(await menu.isVisible());
+      assert.equal(await menu.locator('[aria-pressed=true]').count(),1);
+      await menu.locator('[data-choice="'+value+'"]').tap();
+      assert(!await menu.isVisible());
+      assert.equal(await p.getAttribute('#'+id+'Menu [aria-pressed=true]','data-choice'),String(value));
+    };
+    await p.tap('#pcChoices summary');
+    for(let i=0;i<12;i++){
+      await pick('pcSong',i);
+      const song=await p.textContent('#pcSong span');
+      assert.equal(await p.textContent('.pc-coach > h3'),song);
+      assert.equal(await p.textContent('.pc-plan h3'),'Steps to '+song);
+    }
+    await pick('pcRoot',3);
+    await pick('pcType','Natural minor');
+    await pick('pcSkill',1);
+    assert.match(await p.innerText('.pc-plan'),/Connected fingers/);
+    assert.match(await p.textContent('.pc-coach > em'),/E♭ natural minor/);
+    await p.reload();
+    await p.tap('#pcChoices summary');
+    assert.equal(await p.textContent('#pcSong span'),'Northern Sky');
+    assert.equal(await p.textContent('#pcRoot span'),'E♭');
+    assert.equal(await p.textContent('#pcType span'),'Natural minor');
+    assert.equal(await p.textContent('#pcSkill span'),'Connected fingers');
+    await p.tap('#pcSong');
+    await p.tap('#pcSongMenu [data-cancel]');
+    assert.equal(await p.textContent('#pcSong span'),'Northern Sky');
+    await pick('pcSkill',0);
+    await pick('pcRoot',-1);
+    await pick('pcType','');
+    await pick('pcSong',0);
     for(const [width,height] of [[320,568],[390,844],[844,390],[834,1194],[1024,1366],[1194,834],[1440,900]]){
       await p.setViewportSize({width,height});
+      await p.tap('#pcSong');
+      const rect=await p.locator('#pcSongMenu').boundingBox();
+      assert(rect.y>=0&&rect.y+rect.height<=height+1,engine.name()+' song menu '+width);
+      await p.keyboard.press('Escape');
+      assert(await p.isHidden('#pcSongMenu'));
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),engine.name()+' horizontal overflow '+width);
     }
-    await p.selectOption('#pcLevel','advanced');
-    await p.click("#pcChoices summary");
-    await p.selectOption('#pcSkill','2');
+    await pick('pcLevel','advanced');
+    await pick('pcSkill',2);
     assert.match(await p.innerText('.pc-plan'),/Expert/i);
-    await p.selectOption('#pcLevel','beginner');
+    await pick('pcLevel','beginner');
     await p.setViewportSize({width:834,height:1194});
+    await p.tap('[data-do=drill-touch]');
+    assert.equal(await p.locator('#pcTarget p').count(),0);
+    assert(await p.isVisible('#pcTarget [data-midi]'));
+    await click('back');
     // Exercise both melody and accompaniment callbacks, including the count-in.
     await p.evaluate(()=>{
       window.sound=()=>{};
