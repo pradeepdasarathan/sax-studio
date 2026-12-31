@@ -366,6 +366,23 @@ const Practice = (() => {
       return {minutes,history:state.history,saved:true,level,positions,completed,mixes,coach:state.coach};
     } catch { return {minutes:15,saved:false}; }
   }
+  const validHistory=rows=>Array.isArray(rows)?rows.filter(r=>r && Number.isFinite(r.at) &&
+    Number.isFinite(r.seconds) && typeof r.id==='string'):[];
+  function routineRows(rows,level,lesson,daily,coach){
+    return rows.filter(r=>daily ? r.coachKey===daily.key && (coach.cycle?.key!==daily.key || r.at>=coach.cycle.at)
+      : !r.coachKey && sameLesson(r,level,lesson));
+  }
+  // A read-only view of the same plan and completion rules as Today.
+  function snapshot(horn,now=new Date()){
+    const state=readState(horn),level=state.level||'beginner',lesson=state.positions?.[level]??0;
+    const coach=Coach.settings(state.coach),history=validHistory(state.history),today=day(now);
+    const daily=coach.on?Coach.build(coach,level,state.minutes,history,now):null;
+    const plan=daily?.plan||dailyPlan(level,lesson,state.minutes,history,today,horn,state.mixes?.[level+lesson]);
+    const rows=routineRows(history.filter(r=>day(new Date(r.at))===today),level,lesson,daily,coach);
+    const checks=plan.map(x=>rows.some(r=>r.complete && r.id===x.id));
+    return {history,level,lesson,daily,plan,checks,unit:programs[level][lesson],minutes:state.minutes,
+      completed:state.completed?.[level]||programs[level].map(()=>false)};
+  }
   function coachSummary(horn){
     const state=readState(horn),history=Array.isArray(state.history)?state.history.filter(r=>r&&Number.isFinite(r.at)):[];
     const coach=Coach.settings(state.coach);
@@ -391,13 +408,13 @@ const Practice = (() => {
     const tier=()=>levels.indexOf(level);
     let lesson=positions[level]??0;
     const current=()=>programs[level][lesson];
-    const routine=()=>todays().filter(r=>daily?r.coachKey===daily.key && (coach.cycle?.key!==daily.key || r.at>=coach.cycle.at):!r.coachKey&&sameLesson(r,level,lesson));
+    const routine=()=>routineRows(todays(),level,lesson,daily,coach);
     let view='today', d, guided=false, selectedQuiz, libraryQuiz, returnToScale;
     let mode='wait', bpm=60, notation=true, active=false, cancel=()=>{}, results=[], selected=0;
     let today = day(new Date()), plan, answerQuiz, nextMix, loop=false;
     const targetSeconds=()=>guided ? plan.find(x=>x.id===d.id).time*60 : 0;
     const drillSeconds=()=>routine().filter(r=>r.id===d.id).reduce((s,r)=>s+r.seconds,0);
-    history=Array.isArray(history)?history.filter(r=>r && Number.isFinite(r.at) && Number.isFinite(r.seconds) && typeof r.id==='string'):[];
+    history=validHistory(history);
     function save() {
       try { localStorage.setItem(storeKey, JSON.stringify({minutes,history,level,positions,completed,mixes,coach})); saved=true; }
       catch { saved=false; }
@@ -1360,10 +1377,23 @@ const Practice = (() => {
           names:d.names?.slice(a,b),icon:'steps'},false,Math.max(30,bpm-10));
       }
     };
-    if(custom?.coachHome)dashboard();
+    if(custom?.homeAction==='start'){
+      dashboard('today',false);
+      root.querySelector('[data-do="start"]').click();
+    } else if(custom?.homeAction==='review'){
+      choose(review(custom.m));
+      startRound();
+    } else if(custom?.homeAction==='skill'){
+      coach.on=true;
+      coach.step[levels.indexOf(custom.level)]=custom.rank%3;
+      selectLesson(custom.level,positions[custom.level]??0,'start');
+    } else if(custom?.homeAction==='lesson'){
+      coach.on=false;
+      selectLesson(custom.level,custom.lesson,'start');
+    } else if(custom?.coachHome)dashboard();
     else if(custom?.progress) dashboard('history');
     else if(custom) choose(custom,false,custom.bpm);
     else dashboard();
   }
-  return {programs,dailyPlan,shuffleRoutine,coachSummary,quizHistory,quizExercise,open, close:()=>dispose(), summarize, scaleExercise, generate, phraseExercise, validPhrase, review, goal:horn=>readState(horn).minutes};
+  return {snapshot,programs,dailyPlan,shuffleRoutine,coachSummary,quizHistory,quizExercise,open, close:()=>dispose(), summarize, scaleExercise, generate, phraseExercise, validPhrase, review, goal:horn=>readState(horn).minutes};
 })();

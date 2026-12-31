@@ -449,5 +449,5 @@ const DailySummary = (() => {
     };
     window.scrollTo(0,0);
   }
-  return {open,refresh,summarize,focus,quizStats};
+  return {open,refresh,summarize,measure,focus,quizStats};
 })();

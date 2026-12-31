@@ -1,0 +1,97 @@
+/* The old scale and range URLs share one Skills switcher. */
+#rangeBar .seg{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:3px}
+#rangeBar button{min-height:44px;white-space:nowrap}
+main[data-view="Home"] #controls{display:none}
+main[data-view="Home"] #extra{grid-column:1/-1;grid-row:2;min-width:0}
+#coachHome{
+  --mint:#66decb;--gold:#ffce75;--line:#344361;--soft:#b5c5e2;
+  display:grid;gap:16px;line-height:1.42;text-align:left;margin:4px 0 20px;color:#f4f7ff;
+}
+#coachHome :is(h2,h3,h4,p,small){margin:0;line-height:1.25}
+#coachHome h2{font-size:clamp(28px,4vw,36px);letter-spacing:-.04em}
+#coachHome h3{font-size:22px;letter-spacing:-.03em}
+#coachHome h4{font-size:20px;margin-top:5px}
+#coachHome p{line-height:1.45;margin-top:5px}
+#coachHome :is(p,small,.ch-caption,.ch-row>span){color:var(--soft)}
+#coachHome .ch-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#coachHome .ch-row>span,.ch-caption{font-size:14px}
+#coachHome button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:46px;font-size:16px;font-weight:650;padding:11px 16px;border-radius:13px;margin:0}
+#coachHome button.on{background:var(--gold);border-color:var(--gold);color:#21170b}
+#coachHome button:active{transform:translateY(1px)}
+#coachHome svg{display:block}
+#coachHome svg[stroke]{width:19px;height:19px;flex:none}
+#coachHome button.on svg{fill:currentColor;width:16px}
+.ch-card,.ch-hero{border:1px solid var(--line);background:#141d36;border-radius:21px;padding:clamp(17px,2.5vw,26px);min-width:0}
+.ch-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(215px,1fr);gap:20px;align-items:center;
+  background:radial-gradient(ellipse at 88% 70%,#204a56 0%,transparent 48%),linear-gradient(115deg,#1e3052,#14213e 66%);border-color:#426182;padding:clamp(20px,3vw,36px)}
+.ch-kicker{color:var(--mint);font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.11em}
+#coachHome .ch-intro h3{margin:8px 0;font-size:clamp(30px,4vw,42px);line-height:1.1;letter-spacing:-.04em;text-wrap:balance}
+#coachHome .ch-intro p{font-size:clamp(16px,2vw,18px);max-width:46ch;color:#d4e1fa}
+.ch-actions{display:flex;flex-wrap:wrap;align-self:end;gap:10px;grid-column:1}
+.ch-actions small{width:100%;font-size:14px}
+#coachHome .ch-note,.ch-mystery{grid-area:1/2/3/3;align-self:stretch;display:flex;align-items:center;justify-content:center;gap:10px;background:#0c162e75;border:1px solid #87c9dc44;border-radius:18px;padding:12px}
+#coachHome .ch-keys{width:42%;height:195px;max-width:120px}
+.ch-note>span{display:flex;flex-direction:column;align-items:center;width:50%;max-width:160px}
+.ch-note small{font-weight:500}
+.ch-note b,.ch-mystery{color:var(--gold);font-size:46px;line-height:1.1}
+.ch-note em,.ch-mystery span{color:var(--mint);font:600 14px system-ui;display:flex;gap:6px}
+.ch-note span>svg{height:105px;margin:-8px 0}
+.ch-mystery{flex-direction:column}
+#coachHome .ch-mystery svg{width:60px;height:60px}
+.ch-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#coachHome .ch-row .ch-level{color:var(--mint);background:#193844;border:1px solid #2b5a63;border-radius:20px;padding:4px 12px;font-weight:650}
+.ch-steps,.ch-days{display:flex;justify-content:space-between;align-items:center;text-align:center}
+.ch-steps{position:relative;margin:22px 0 10px;isolation:isolate}
+.ch-steps:before{content:'';position:absolute;left:12px;right:12px;background:var(--line);height:2px;z-index:-1}
+#coachHome i{display:grid;place-items:center;width:33px;height:33px;background:#202c47;color:#c1cee5;border-radius:50%;font:600 14px system-ui;border:1px solid #415170}
+#coachHome :is(i.done,.done i){background:var(--mint);border-color:var(--mint);color:#0a2928}
+#coachHome .current,#coachHome .today i{outline:2px solid var(--gold);outline-offset:2px}
+#coachHome .current{color:#15182a;background:var(--gold);border-color:var(--gold)}
+#coachHome .ch-caption+ p{margin:14px 0 8px}
+.ch-insight,.ch-empty{display:flex;align-items:center;gap:13px;margin-top:18px}
+.ch-insight b,#coachHome .ch-empty svg,#coachHome .ch-songs>svg{flex:none;display:grid;place-items:center;border-radius:14px;width:56px;height:56px;color:var(--mint);background:#193643;font-size:22px}
+#coachHome :is(.ch-empty,.ch-songs)>svg{padding:13px}
+.ch-focus b{color:var(--gold);background:#383141}
+#coachHome :is(.ch-insight,.ch-empty,.ch-week,.ch-songs) p{font-size:15px;margin-top:3px}
+.ch-week,.ch-songs{display:flex;align-items:center;gap:16px}
+.ch-days{flex:1;margin:0 12px}
+.ch-days span{display:grid;justify-items:center;gap:7px}
+#coachHome .today small{color:var(--gold)}
+.ch-songs div{flex:1}
+#coachHome .ch-week button{background:transparent;border-color:transparent;color:var(--mint);padding-inline:4px}
+@media(max-width:870px){
+  #coachHome .ch-actions button{padding:10px;flex:auto}
+  #coachHome .ch-note{gap:0}
+  #coachHome .ch-week,#coachHome .ch-songs{gap:10px}
+  #coachHome .ch-songs>svg{display:none}
+  .ch-days{margin:0}
+}
+@media(max-width:720px){
+  #coachHome,.ch-grid{gap:12px}
+  #coachHome .ch-hero{grid-template-columns:1fr;gap:16px}
+  #coachHome .ch-note,.ch-mystery{grid-area:auto;padding:7px 12px;gap:20px}
+  #coachHome .ch-keys{height:134px}
+  .ch-note span>svg{height:74px;margin:-8px 0}
+  .ch-note b{font-size:34px}
+  .ch-actions{gap:8px;text-align:center}
+  .ch-grid{grid-template-columns:1fr}
+  .ch-week,.ch-songs{display:grid;grid-template-columns:1fr auto}
+  .ch-days{grid-row:2;grid-column:1/-1}
+  .ch-songs div{grid-column:1/-1}
+  #coachHome .ch-songs button{padding-inline:8px}
+}
+@media(max-width:480px){
+  #coachHome .ch-row>span,.ch-caption,.ch-actions small{font-size:13px}
+  #coachHome .ch-heading>span{max-width:60%;text-align:right}
+  #coachHome button{font-size:14px}
+  #coachHome .ch-actions button{padding:10px 7px;gap:5px}
+  #coachHome .ch-card,#coachHome .ch-hero{padding:15px}
+  #coachHome h3{font-size:19px}
+  #coachHome i{width:28px;height:28px;font-size:13px}
+  #coachHome .ch-steps:has(i:nth-child(8)) i{width:24px;height:24px}
+}
+@media(max-width:365px){
+  #coachHome .ch-songs{grid-template-columns:1fr}
+  #coachHome .ch-actions button svg{display:none}
+  #rangeBar button{font-size:13px}
+}
