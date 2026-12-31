@@ -127,7 +127,7 @@ for(const engine of [webkit,chromium]){
     assert(await page.isVisible('.pc-quiz'));
     for(let i=0;i<10;i++){
       assert(await page.isHidden('.pc-quiz [data-midi]'));
-      await click('answer-0');
+      await page.locator('.pc-answers button').first().evaluate(b=>b.click());
       assert(await page.isVisible('.pc-quiz [data-midi]'));
       if(i<9)await page.waitForSelector('.pc-answers button:enabled');
       else await page.waitForSelector('.pc-quiz-result');

@@ -66,7 +66,78 @@ for(const engine of [webkit,chromium]){
     await click('quiz');
     assert.equal(await page.textContent('#pcPoints'),'0 points');
     assert.equal(await page.evaluate(()=>Practice.quizHistory(9).length),0);
+    // Practice the written key selected on Scales, including both tonics.
+    await page.evaluate(()=>navigateToTab('Scales'));
+    await page.evaluate(()=>{$('root').value='5';$('scale').value='Major';regenerate();$('coachScale').click()});
+    await click('scaleQuiz');
+    assert.equal(await page.textContent('.pc-quiz h3'),'F major');
+    assert.deepEqual(await page.locator('.pc-answers button').allTextContents(),['F','G','A','B♭','C','D','E']);
+    const heard=[];
+    for(let i=0;i<10;i++){
+      await click('answer-5');
+      const m=Number(await page.getAttribute('.pc-quiz [data-midi]','data-midi'));
+      assert([65,67,69,70,72,74,76,77].includes(m));
+      assert.equal(await page.getAttribute('.pc-answers .pc-hit','data-do'),'answer-'+m%12);
+      assert.notEqual(m,heard.at(-1));
+      heard.push(m);
+      await page.clock.fastForward(1700);
+    }
+    assert.equal(new Set(heard.slice(0,8)).size,8);
+    const saved=await page.evaluate(()=>Practice.quizHistory(14)[0]);
+    assert.deepEqual(saved.quizScale,{root:5,type:'Major'});
+    assert.equal(saved.good,heard.filter(m=>m%12===5).length);
+    await click('again');
+    assert.equal(await page.textContent('.pc-quiz h3'),'F major');
+    await click('back');
+    await click('root-4');
+    await click('scaleQuiz');
+    assert.deepEqual(await page.locator('.pc-answers button').allTextContents(),['E','F♯','G♯','A','B','C♯','D♯']);
+    await click('back');
+    await page.selectOption('#pcOther','Minor pentatonic');
+    await click('back');
+    await click('drill-quiz');
+    assert.deepEqual(await page.locator('.pc-answers button').allTextContents(),['E','G','A','B','D']);
+    await page.evaluate(()=>navigateToTab('Dashboard'));
+    assert.match(await page.innerText('.ds-quiz'),/F major/);
+    await click('quiz');
+    assert.equal(await page.textContent('.pc-quiz h3'),'F major');
+    await page.evaluate(()=>navigateToTab('Practice'));
+    await click('lesson-3');
+    await click('time-45');
+    await click('drill-quiz');
+    assert.equal(await page.textContent('.pc-quiz h3'),'F major');
+    await click('back');
+    await click('drill-scale');
+    await click('root-7');
+    await click('back');
+    await click('drill-quiz');
+    assert.equal(await page.textContent('.pc-quiz h3'),'G major');
+    // Compare answer choices to the actual Practice strip in every written scale.
+    const tested=await page.evaluate(()=>{
+      let checked=0;
+      for(const [type,degrees] of Object.entries(patterns)){
+        for(let root=0;root<12;root++){
+          const scale=Practice.scaleExercise(root,type,'up');
+          navigateToTab('Practice',scale);
+          const strip=Array.from(document.querySelectorAll('#pcStrip strong'),b=>b.textContent);
+          document.querySelector('[data-do="scaleQuiz"]').click();
+          const buttons=Array.from(document.querySelectorAll('.pc-answers button'));
+          const names=strip.slice(0,-1).map(n=>n.slice(0,-1));
+          if(buttons.length!==degrees.length || buttons.some((b,i)=>
+            b.textContent!==names[i] || b.dataset.do!=='answer-'+((root+degrees[i])%12)))
+            throw new Error('Choices differ from '+scale.title);
+          buttons[0].click();
+          const m=Number(document.querySelector('.pc-quiz [data-midi]').dataset.midi);
+          if(!scale.notes.includes(m)||document.querySelector('.pc-answers .pc-hit')?.dataset.do!=='answer-'+(m%12)||
+             !$('pcAnswer').textContent.includes(strip[scale.notes.indexOf(m)]))
+            throw new Error('Wrong feedback for '+scale.title);
+          checked++;
+        }
+      }
+      return checked;
+    });
+    assert.equal(tested,120);
     assert.deepEqual(errors,[]);
-    console.log(engine.name(),'passed automatic quiz, answer layout, scoring, navigation, legacy and current progress');
+    console.log(engine.name(),'passed all',tested,'scales, automatic quiz, answer layout, scoring, navigation, legacy and current progress');
   }finally{await browser.close()}
 }
