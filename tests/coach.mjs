@@ -11,19 +11,70 @@ for(const engine of [webkit,chromium]){
     await p.goto(url);
     await p.waitForSelector('[data-do="adaptive"]');
     const click=key=>p.evaluate(k=>document.querySelector('#studio [data-do="'+k+'"]').click(),key);
-    await click('adaptive');
+    for(const mode of ['lessons','adaptive']){
+      await click(mode);
+      assert.equal(await p.textContent('[data-do=start]'),'Start practicing');
+      assert.equal(await p.textContent('[data-do=options]'),'Options');
+      await click('options');
+      assert(await p.isVisible('#pcSpeed'));
+      assert(await p.isVisible('[data-do=guide]'));
+      assert(await p.isHidden('#pcRun'));
+      await click('back');
+    }
     await p.click("#pcChoices summary");
     await p.selectOption('#pcSong','0');
     for(const [width,height] of [[320,568],[390,844],[844,390],[834,1194],[1024,1366],[1194,834],[1440,900]]){
       await p.setViewportSize({width,height});
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),engine.name()+' horizontal overflow '+width);
     }
-    await click('program-advanced');
+    await p.selectOption('#pcLevel','advanced');
     await p.click("#pcChoices summary");
     await p.selectOption('#pcSkill','2');
-    assert.match(await p.innerText('.pc-coach'),/Expert/i);
-    await click('program-beginner');
+    assert.match(await p.innerText('.pc-plan'),/Expert/i);
+    await p.selectOption('#pcLevel','beginner');
     await p.setViewportSize({width:834,height:1194});
+    // Exercise both melody and accompaniment callbacks, including the count-in.
+    await p.evaluate(()=>{
+      window.sound=()=>{};
+      window.originalPhrase=window.playPhrase;
+      window.playPhrase=(notes,time,on,done)=>{window.preview={notes,time,on,done}};
+    });
+    await click('listenSong');
+    assert.equal(await p.locator('#pcScore .pc-measure').count(),8);
+    assert.equal(await p.locator('#pcScore svg').count(),2);
+    assert.equal(await p.locator('#pcTarget p').count(),0);
+    assert.equal(await p.locator('#pcScore [data-step]').count(),await p.locator('#pcStrip button').count());
+    for(const [width,height] of [[834,1194],[1194,834],[390,844],[844,390],[320,568]]){
+      await p.setViewportSize({width,height});
+      await p.waitForTimeout(140);
+      const result=await p.evaluate(()=>{
+        const current=()=>document.querySelector('#pcScore [aria-current]');
+        let ok=true;
+        preview.notes.forEach((m,i)=>{
+          preview.on(i);
+          const note=current();
+          if(+note.dataset.midi!==m||+note.dataset.step!==i||!note.getAttribute('aria-label').includes($('pcTarget').querySelector('b').textContent))ok=false;
+        });
+        const nav=$('nav').getBoundingClientRect().top,box=current().querySelector('ellipse').getBoundingClientRect();
+        const score=$('pcScore').getBoundingClientRect();
+        return {ok,visible:box.top>=Math.max(0,score.top)&&box.bottom<=score.bottom+1,
+          lines:$('pcScore').childElementCount,stop:document.querySelector('[data-do=demo]').getBoundingClientRect().bottom<=(nav>0?nav:innerHeight)};
+      });
+      assert.deepEqual(result,{ok:true,visible:true,lines:width<=659?4:2,stop:true},engine.name()+' song '+width+' '+JSON.stringify(result));
+    }
+    await p.evaluate(()=>preview.done());
+    await p.setViewportSize({width:834,height:1194});
+    await p.waitForTimeout(100);
+    await p.locator('#pcScore [data-step="3"]').press('Enter');
+    assert.equal(await p.getAttribute('#pcScore [aria-current]','data-step'),'3');
+    await click('staff');assert(await p.isHidden('#pcScore'));
+    await click('staff');assert(await p.isVisible('#pcScore'));
+    await click('backing');
+    await p.evaluate(()=>preview.on(5));
+    assert.equal(await p.getAttribute('#pcScore [aria-current]','data-step'),'1');
+    await click('backing');
+    await click('back');
+    await p.evaluate(()=>{window.playPhrase=window.originalPhrase});
     await p.evaluate(()=>{
       window.sound=()=>{};
       const opts=Coach.settings({tune:0,on:true});
@@ -59,6 +110,10 @@ for(const engine of [webkit,chromium]){
     assert.equal(await p.textContent('#pcPhase'),'Get ready');
     const stages=['breath','links','touch','recall','resolve','song'];
     for(const [i,id] of stages.entries()){
+      if(id==='song'){
+        assert(await p.isVisible('#pcScore'));
+        assert.equal(await p.locator('#pcTarget p').count(),0);
+      }
       if(id==='recall')assert(await p.isHidden('#pcStrip'));
       const {r,starts,held,advance}=await p.evaluate(i=>coachTest.run(i),i);
       assert.equal(r.id,id);
@@ -71,6 +126,7 @@ for(const engine of [webkit,chromium]){
     }
     assert.equal(await p.textContent('.pc-quiz h3'),'F major');
     await click('back');
+    assert.equal(await p.textContent('[data-do=start]'),'Start quiz');
     await click('start');
     await click('back');
     await click('time-5');

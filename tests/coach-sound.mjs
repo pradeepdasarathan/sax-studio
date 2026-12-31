@@ -45,7 +45,7 @@ for(const engine of [webkit,chromium]){
       }
       return result;
     });
-    assert.equal(outputs.length,6);
+    assert.equal(outputs.length,12);
     console.log(engine.name(),'offline peak / sax RMS / backing RMS',outputs.map(row=>row.map(n=>n.toFixed(3))));
     for(const [peak,sax,backing] of outputs)assert(peak<1&&sax>.01&&backing>.005&&backing<sax);
     assert.deepEqual(errors,[]);
