@@ -302,7 +302,11 @@ const Practice = (() => {
       card('arpeggio','Random arpeggio','Play a chord one note at a time.',[43,27,11,27,11,43,27,43])+'</div>';
   }
   const row = (id,time,done=false,d=drill(id)) => {
-    return action('drill-'+id,'<span class="pc-symbol">'+icon(done?'done':d.icon)+'</span><span><strong>'+(d.label||d.title)+'</strong><small>'+(d.description||d.hint)+'</small></span><em>'+(done?'Done':time)+'</em>'+icon('arrow'),'pc-row'+(done?' pc-done':''));
+    const title=d.label||d.title;
+    const details='<span class="pc-symbol">'+icon(done?'done':d.icon)+'</span><span><strong>'+title+'</strong><small>'+(d.description||d.hint)+'</small></span><em>'+(done?'Done':time)+'</em>';
+    const micLabel=esc('Start '+title+' with mic');
+    return '<div class="pc-row'+(done?' pc-done':'')+'">'+action('drill-'+id,details+(id==='quiz'?icon('arrow'):''),'pc-open')+
+      (id==='quiz'?'':'<button class="pc-listen" data-do="listen-'+id+'" aria-label="'+micLabel+'" title="'+micLabel+'">'+icon('mic')+'</button>')+'</div>';
   };
   // The time axis is in ms. Require consecutive observations before counting
   // a pitch, and keep drift, onset and the length of the hold independent.
@@ -388,10 +392,11 @@ const Practice = (() => {
       dashboard('today',false);
       root.querySelector('[data-do="mix"]')?.focus({preventScroll:true});
     }
-    function startDrill(exercise,continueMode=false){
+    function startDrill(exercise,source){
+      const continueMode=source==='next';
       const resume=continueMode && Listening.held;
       choose(exercise,true,resume?bpm:current().bpm,continueMode?mode:level==='advanced'?'beat':'wait',resume);
-      if(resume && exercise.id!=='quiz')startRound();
+      if(exercise.id!=='quiz' && (resume || source==='start' || source==='listen'))startRound();
     }
     function record(data) {
       today=day(new Date());
@@ -478,8 +483,12 @@ const Practice = (() => {
       nextMix=shuffledOrder===order?null:{date:today,order:shuffledOrder,draw:draw+1};
       const count=plan.filter(x=>done(x.id)).length;
       const sum=todays().reduce((s,x)=>s+x.seconds,0);
-      const startLabel=count===plan.length?'Practice again':count?'Continue routine':'Start routine';
       const next=plan.find(x=>!done(x.id));
+      const quizFirst=(next||plan[0]).id==='quiz';
+      const startLabel=quizFirst?'Start quiz':!next?'Again with mic':count?'Continue with mic':'Start with mic';
+      const startButtons='<div class="pc-launch">'+
+        action('start',icon(quizFirst?'quiz':'mic')+startLabel,'on pc-primary')+
+        (quizFirst?'':action('options','Set up'))+'</div>';
       const line=!next?'You finished today’s routine. Repeat it or choose another lesson.':
         count?'Next up · '+next.title:plan[0].review?'Revisit '+plan[0].title+' first. '+unit.goal:unit.goal;
       const stages=course.map((item,i)=>{
@@ -497,13 +506,13 @@ const Practice = (() => {
         Array.from({length:56},(_,i)=>{const h=8+Math.pow(Math.sin(i*.27),2)*45+Math.sin(i*1.32)*7;return '<path stroke="'+(i<28?'#e9b865':'#5bcebd')+'" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round" d="M'+(5+6*i)+' '+(70-h/2)+'v'+h+'"/>'}).join('')+
         '<circle fill="#101932" stroke="#354264" stroke-width="5" cx="170" cy="70" r="65"/><circle fill="none" stroke="#efbd61" stroke-width="5" cx="170" cy="70" r="65" transform="rotate(-90 170 70)" pathLength="100" stroke-dasharray="'+100*count/plan.length+' 100"/></svg><div><b>'+minutes+'</b>minutes</div></div>'+
         '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
-        (!next&&lesson+1<course.length?action('advance','Next lesson · '+course[lesson+1].title,'on pc-primary')+
-          action('start',startLabel,'pc-link'):action('start',icon('play')+startLabel,'on pc-primary'))+
-        '<small>Times are suggestions. Play a round of each exercise and repeat as time allows.</small></div>'+
+        (!next&&lesson+1<course.length?action('advance','Next lesson · '+course[lesson+1].title,'on pc-primary'):'')+
+        startButtons+
+        (quizFirst?'':'<small>Four beats to get ready. Use Set up to change tempo or play without a mic.</small>')+'</div>'+
         '<div class="pc-card pc-plan"><div class="pc-heading"><div><h3>Today’s routine</h3><em>'+count+' of '+plan.length+' done</em></div>'+
         (nextMix?action('mix',icon('shuffle')+'Shuffle','pc-mix'):'')+'</div>'+
         plan.map(x=>row(x.id,x.time+' min',done(x.id),x)).join('')+'</div></div>'+
-        '<div class="pc-summary">'+icon('mic')+'<div><strong>Live Coach</strong><small>See each note as you play. Only results stay on this device. You can also play along without a mic.</small></div>'+action('quick','Try Live Coach')+'</div>'+
+        '<div class="pc-summary">'+icon('mic')+'<div><strong>Live Coach</strong><small>Tap a mic to start an exercise. Use Next to keep the mic connected. Audio is never saved.</small></div>'+action('quick','Try with mic')+'</div>'+
         (sum?'<p>Today · '+formatTime(sum)+' in completed rounds, including guided play-alongs.</p>':''),screen,scroll);
     }
     function formatTime(s) {return Math.floor(s/60)+'m '+s%60+'s'}
@@ -849,7 +858,7 @@ const Practice = (() => {
       const next=guided && plan.find(x=>!done(x.id)&&x.id!==d.id);
       const budget=targetSeconds();
       const summary=guided?'<p>'+d.title+' today · '+formatTime(drillSeconds())+' of '+formatTime(budget)+' suggested</p>':'';
-      return summary+'<div class="pc-actions">'+action('again','Repeat round')+
+      return summary+'<div class="pc-actions">'+action('again',d.id==='quiz'?'Repeat quiz':mode==='guide'?'Repeat play-along':'Repeat with mic')+
         (d.phrase&&!guided?action('shuffle','New phrase','on'):next?action('next','Next · '+next.title,'on'):action('today','Today’s practice','on'))+'</div>';
     }
     function report(rounds) {
@@ -925,17 +934,25 @@ const Practice = (() => {
       if(what==='program')return selectLesson(n,positions[n]??0,key);
       if(what==='lesson')return selectLesson(level,Number(n),key);
       if(key==='advance')return selectLesson(level,lesson+1,'lesson-'+(lesson+1));
-      if(what==='drill')return view==='today'?startDrill(plan.find(x=>x.id===n)):choose(drill(n));
+      if(what==='drill'||what==='listen'){
+        if(view==='today')return startDrill(plan.find(x=>x.id===n),what);
+        choose(drill(n));
+        if(what==='listen')startRound();
+        return;
+      }
       if(what==='create')return choose(phraseExercise(generate(n)));
       if(what==='replay'){
         const entry=history[+n];
         if(validPhrase(entry?.phrase))choose(phraseExercise(entry.phrase),false,entry.bpm);
         return;
       }
-      if(key==='quick') return choose(drill('steps'));
-      if(key==='start'||key==='next') {
-        const next=plan.find(x=>!done(x.id)&&(key==='start'||x.id!==d.id))||plan[0];
-        return startDrill(next,key==='next');
+      if(key==='quick'){
+        choose(drill('steps'));
+        return startRound();
+      }
+      if(key==='start'||key==='options'||key==='next') {
+        const next=plan.find(x=>!done(x.id)&&(key!=='next'||x.id!==d.id))||plan[0];
+        return startDrill(next,key);
       }
       if(key==='micOff')return micOff('Mic off');
       if(key==='stop') {stop();return setup('Stopped. Only finished rounds count toward your routine.')}
@@ -963,7 +980,7 @@ const Practice = (() => {
       }
       if(key==='again') {
         setup();
-        if(Listening.held && d.id!=='quiz')startRound();
+        if(d.id!=='quiz')startRound();
         return;
       }
       if(what==='note'){

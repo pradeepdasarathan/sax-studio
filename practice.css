@@ -35,14 +35,22 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 .pc-clock div {position:absolute;text-align:center;color:var(--pc-grey);font-size:14px;margin-bottom:8px}
 .pc-clock b {display:block;font-size:50px;line-height:1.05;font-weight:670;letter-spacing:-.05em;color:#fff}
 #studio .pc-primary {display:flex;width:100%;align-items:center;justify-content:center;gap:10px;min-height:50px;margin:16px 0 12px;font-size:16px}
-.pc-primary .pc-icon {fill:currentColor}
+.pc-launch {display:flex;gap:8px;margin:16px 0 12px}
+#studio .pc-launch .pc-primary {margin:0;flex:1;gap:6px;padding-inline:5px}
+#studio .pc-launch+small {text-align:center}
+#studio .pc-launch [data-do="options"] {padding-inline:12px}
 #studio .pc-primary+small {text-align:center}
-#studio .pc-row {display:grid;grid-template-columns:auto minmax(0,1fr) auto 17px;gap:13px;align-items:center;text-align:left;padding:15px 0;width:100%;border:0;border-top:1px solid var(--pc-line);background:none;border-radius:0;font-weight:400}
+#studio .pc-row {display:flex;gap:13px;align-items:center;padding:15px 0;border-top:1px solid var(--pc-line)}
+#studio .pc-open {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:inherit;align-items:center;text-align:left;padding:0;flex:1;min-width:0;border:0;background:none;font-weight:400}
+#studio .pc-listen {flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--pc-teal);background:#183449;border:1px solid #315570;border-radius:13px}
+#studio .pc-listen:hover {background:#204c58}
+#studio .pc-listen .pc-icon {width:22px;height:22px}
 #studio .pc-row:last-child {padding-bottom:5px}
-#studio .pc-row:hover strong {color:var(--pc-gold)}
+#studio .pc-open:hover strong {color:var(--pc-gold)}
 .pc-row strong {display:block;font-size:16px;font-weight:630;margin-bottom:4px}
 #studio .pc-row em {color:var(--pc-grey);font-size:13px}
-.pc-row>.pc-icon {color:#8da0c4}
+#studio .pc-open[data-do="drill-quiz"] {grid-template-columns:auto minmax(0,1fr) auto 44px}
+.pc-open>.pc-icon {color:#8da0c4;justify-self:center}
 .pc-symbol {display:grid;place-items:center;color:#94baff;background:#1e3054;border-radius:13px;width:40px;height:40px}
 .pc-row:nth-child(3n+2) .pc-symbol {background:#373044;color:var(--pc-gold)}
 .pc-row:nth-child(3n) .pc-symbol,.pc-row.pc-done .pc-symbol {background:#193742;color:var(--pc-teal)}
@@ -148,8 +156,9 @@ main[data-view="Practice"] #extra {width:100%;max-width:1120px}
 @media(max-width:359px) {
   #studio .pc-switch button {font-size:12px;padding:4px 1px}
   .pc-card {padding:12px}
-  #studio .pc-row {grid-template-columns:auto 1fr auto}
-  .pc-row>.pc-icon {display:none}
+  #studio .pc-row .pc-symbol {display:none}
+  #studio .pc-open {grid-template-columns:minmax(0,1fr) auto}
+  #studio .pc-open[data-do="drill-quiz"] {grid-template-columns:minmax(0,1fr) auto 44px}
 }
 /* All seven destinations stay reachable when the screen is narrow. */
 #nav svg {display:none}
