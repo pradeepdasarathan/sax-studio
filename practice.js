@@ -533,12 +533,51 @@ const Practice = (() => {
         '</div>'+(saved?'':'<p role="alert">Browser storage unavailable. Progress may be lost when you leave Practice.</p>')+body+'</div>';
       if (scroll) window.scrollTo(0,0);
     }
-    function routineLaunch(next,count) {
+    // A native dialog keeps the choice in the app, including in standalone iPad mode.
+    // Commit on an explicit button tap, after dismissing the panel.
+    function picker(id,label,value,items){
+      const current=items.find(item=>item[0]===value);
+      const title=current?.[1]||label;
+      return '<button class="pc-picker" id="'+id+'" aria-haspopup="dialog" aria-controls="'+id+'Menu" aria-label="'+
+        esc(current?label+' · '+title:label)+'" data-chosen="'+!!current+'"><span>'+esc(title)+'</span>'+icon('arrow')+'</button>'+
+        '<dialog class="pc-menu" id="'+id+'Menu" aria-labelledby="'+id+'Title">'+
+        '<div class="pc-heading"><h3 id="'+id+'Title">'+esc(label)+'</h3><button class="pc-link" data-cancel>Cancel</button></div>'+
+        '<div class="pc-items">'+items.map(([key,text,detail])=>'<button data-choice="'+esc(key)+'" aria-pressed="'+(key===value)+'">'+
+          '<span>'+esc(text)+(detail?'<small>'+esc(detail)+'</small>':'')+'</span>'+(key===value?icon('done'):'')+'</button>').join('')+'</div></dialog>';
+    }
+    function openPicker(trigger){
+      const id=trigger.id, panel=$(id+'Menu');
+      panel.onclick=e=>{
+        const choice=e.target.closest('[data-choice]');
+        if(!choice && !e.target.closest('[data-cancel]') && e.target!==panel)return;
+        panel.close();
+        if(!choice || choice.getAttribute('aria-pressed')==='true')return;
+        const v=choice.dataset.choice;
+        if(id==='pcOther')return changeScale(d.root,v,d.direction,'#pcOther');
+        const expanded=$('pcChoices')?.open;
+        if(id==='pcLevel')selectLesson(v,positions[v]??0);
+        else {
+          if(id==='pcSkill')coach.step[tier()]=Number(v);
+          if(id==='pcRoot')coach.root=Number(v);
+          if(id==='pcSong')coach.tune=Number(v);
+          if(id==='pcType')coach.type=v;
+          save();
+          dashboard('today',false);
+        }
+        if(expanded)$('pcChoices').open=true;
+        $(id).focus({preventScroll:true});
+      };
+      panel.showModal();
+      const selected=panel.querySelector('[aria-pressed=true]')||panel.querySelector('[data-choice]');
+      selected.focus({preventScroll:true});
+      selected.scrollIntoView({block:'nearest'});
+    }
+    function routineLaunch(next) {
       const quiz=(next||plan[0]).id==='quiz';
-      const label=quiz?'Start quiz':!next?'Practice again':count?'Continue practice':'Start practicing';
+      const label=quiz?'Start quiz':!next?'Repeat routine':'Start practicing';
       return '<div class="pc-launch">'+action('start',icon(quiz?'quiz':'mic')+label,'on pc-primary')+
         (quiz?'':action('options','Options'))+'</div>'+
-        (quiz?'':'<small>Starts with mic and four clicks. Options for tempo or mic-free play.</small>');
+        (quiz?'':'<small>Starts with mic · Four-beat count-in</small>');
     }
     function dashboard(screen='today',scroll=true) {
       stop();
@@ -552,15 +591,8 @@ const Practice = (() => {
       }
       if(screen==='history') return showHistory();
       const tabs='<div class="pc-program"><div>'+buttonGroup([['lessons','Lessons'],['adaptive','Adaptive coach']],coach.on?'adaptive':'lessons')+
-        '</div><select id="pcLevel" aria-label="Practice level">'+levels.map(name=>'<option value="'+name+'"'+(name===level?' selected':'')+'>'+levelName(name)+'</option>').join('')+'</select></div>';
-      const bindLevel=()=>{
-        $('pcLevel').onchange=e=>{
-          const name=e.target.value;
-          selectLesson(name,positions[name]??0);
-          $('pcLevel').focus({preventScroll:true});
-        };
-      };
-      if(coach.on){showCoach(tabs,scroll);return bindLevel()}
+        '</div>'+picker('pcLevel','Practice level',level,levels.map(name=>[name,levelName(name)]))+'</div>';
+      if(coach.on)return showCoach(tabs,scroll);
       const course=programs[level],unit=current(),mix=mixes[level+lesson];
       const selection=routineDraw(level,lesson,history,today,horn,mix);
       const {order,draw}=selection;
@@ -580,33 +612,31 @@ const Practice = (() => {
           (complete?icon('done'):'')+(i+1)+'</button>';
       }).join('');
       display(tabs+
-        '<div class="pc-grid"><div class="pc-card pc-hero"><div class="pc-caption">Lesson '+(lesson+1)+' of '+course.length+' · '+unit.bpm+' bpm</div>'+
+        '<div class="pc-grid pc-today"><div class="pc-card pc-hero"><div class="pc-caption">Lesson '+(lesson+1)+' of '+course.length+' · '+unit.bpm+' bpm</div>'+
         '<div class="pc-stages" role="group" aria-label="'+levelName(level)+' lessons">'+stages+'</div>'+
         '<h3>'+unit.title+'</h3><p>'+line+'</p>'+
         '<div class="pc-caption pc-length">Routine · '+minutes+' minutes</div>'+
         '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
         (!next&&lesson+1<course.length?action('advance','Next lesson · '+course[lesson+1].title,'on pc-primary'):'')+
-        routineLaunch(next,count)+'</div>'+
+        routineLaunch(next)+'</div>'+
         '<div class="pc-card pc-plan"><div class="pc-heading"><div><h3>Today’s routine</h3><em>'+count+' of '+plan.length+' done</em></div>'+
         (nextMix?action('mix',icon('shuffle')+'Shuffle','pc-mix'):'')+'</div>'+
         plan.map(x=>row(x.id,x.time+' min',done(x.id),x)).join('')+'</div></div>'+
         '<div class="pc-summary">'+icon('mic')+'<div><strong>Live Coach</strong><small>Tap a mic to start an exercise. Use Next to keep the mic connected. Audio is never saved.</small></div>'+action('quick','Try with mic')+'</div>'+
         (sum?'<p>Today · '+formatTime(sum)+' in completed rounds, including guided play-alongs.</p>':''),screen,scroll);
-      bindLevel();
     }
     function showCoach(tabs,scroll){
       daily=Coach.build(coach,level,minutes,history);
-      const {scale,piece,target,rank,bpm:pace,skill}=daily;
+      const {scale,piece,target,bpm:pace,skill}=daily;
       plan=daily.plan;
       libraryQuiz=quizExercise(scale.root,scale.type);
       const count=plan.filter(x=>done(x.id)).length;
       const next=plan.find(x=>!done(x.id));
-      const option=(value,label,selected)=>'<option value="'+value+'"'+(selected?' selected':'')+'>'+label+'</option>';
-      const field=(label,id,items)=>'<label>'+label+'<select id="'+id+'">'+items+'</select></label>';
-      const settings=field('Tune','pcSong',option(-1,'Daily pick',coach.tune<0)+Coach.tunes.map((t,i)=>option(i,t.title+' · '+t.feel,coach.tune===i)).join(''))+
-        field('Written key','pcRoot',option(-1,'Song key',coach.root<0)+N.map((_,i)=>option(i,scaleRoot(i,scale.type),i===coach.root)).join(''))+
-        field('Scale','pcType',option('','Song scale',!coach.type)+Coach.types.map(t=>option(t,t,t===coach.type)).join(''))+
-        field('Focus','pcSkill',Coach.skills.slice(tier()*3,tier()*3+3).map((a,i)=>option(i,a,i===coach.step[tier()])).join(''));
+      const field=(id,label,value,items)=>'<div><small>'+label+'</small>'+picker(id,label,value,items)+'</div>';
+      const settings=field('pcSong','Song',coach.tune,[[-1,'Daily pick',coach.tune<0?piece.title:'Choose for me'],...Coach.tunes.map((t,i)=>[i,t.title,t.feel])])+
+        field('pcRoot','Written key',coach.root,[[-1,'Song key',scaleRoot(Coach.tunes[daily.index].root,scale.type)],...N.map((_,i)=>[i,scaleRoot(i,scale.type)])])+
+        field('pcType','Scale',coach.type,[['','Song scale',Coach.tunes[daily.index].type],...Coach.types.map(t=>[t,t])])+
+        field('pcSkill','Focus',coach.step[tier()],Coach.skills.slice(tier()*3,tier()*3+3).map((a,i)=>[i,a]));
       const hints={breath:'Long tones in '+scale.title,links:'Connect notes in '+scale.title,
         touch:'Slur, then tongue the opening',recall:'Play the opening from memory',
         resolve:'Improvise in '+scale.title,song:'Play all eight bars',quiz:'Name the notes in '+scale.title,
@@ -620,23 +650,13 @@ const Practice = (() => {
         '<div class="pc-length"><h4>Full routine</h4><em>'+minutes+' min</em></div>'+
         '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
         '<small class="pc-next">'+(next?(count?'Next · ':'First · ')+next.title:'All steps complete')+'</small>'+
-        routineLaunch(next,count)+
+        routineLaunch(next)+
         '<label class="pc-loop"><input type="checkbox" id="pcAuto" '+(coach.auto?'checked':'')+'> Hands-free next exercise</label></div>'+
         '<div class="pc-card pc-plan"><div class="pc-heading"><div><h3>Steps to '+piece.title+'</h3><em>'+count+' of '+plan.length+' done · '+skill+'</em></div></div>'+
         (target?'<div class="pc-focus"><strong>From '+target.count+' recent attempts</strong><p>'+target.reason+'</p></div>':'')+
         plan.map(x=>row(x.id,x.time+' min',done(x.id),{...x,description:x.id==='links'&&x.description||hints[x.id]})).join('')+
         '<small>Tap a step for options or its mic to begin immediately.</small></div></div>','today',scroll);
       $('pcAuto').onchange=e=>{coach.auto=e.target.checked;save()};
-      for(const id of ['pcSong','pcRoot','pcType','pcSkill']){
-        $(id).onchange=e=>{
-          const v=e.target.value;
-          if(id==='pcSkill')coach.step[tier()]=+v;
-          if(id==='pcRoot')coach.root=+v;
-          if(id==='pcSong')coach.tune=+v;
-          if(id==='pcType')coach.type=v;
-          save();dashboard('today',false);$('pcChoices').open=true;$(id).focus({preventScroll:true});
-        };
-      }
     }
     function nextBreak(){
       const next=plan.find(x=>!done(x.id)&&x.id!==d.id);
@@ -734,13 +754,10 @@ const Practice = (() => {
       Array.from(strip.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
       const btn=strip.children[i];
       strip.scrollLeft=btn.offsetLeft-(strip.clientWidth-btn.clientWidth)/2;
-      const m=d.notes[i], keys=fing(m,false);
-      const previous=i?fing(d.notes[i-1],false):keys;
-      const change=defs.filter(([k])=>previous.includes(k)!==keys.includes(k)).map(([k,x,y,label,finger])=>(keys.includes(k)?'Press ':'Lift ')+label+' ('+finger.toLowerCase()+')');
+      const m=d.notes[i];
       const role=d.phrase?.kind==='arpeggio'?{0:'Root',2:'3rd',4:'5th',6:'7th',7:'Octave'}[d.phrase.degrees[i]]:'';
       $('pcTarget').innerHTML=chart(m)+'<div><small>WRITTEN'+(role?' · '+role:'')+'</small><b>'+name(d,i)+'</b><em>Concert '+pitch(m-horn)+'</em>'+
-        (notation&&!$('pcScore')?staff([m],m,name(d,i)):'')+
-        (d.chords?'':'<p>'+(change.length?change.join(' · '):keys.map(k=>defs.find(x=>x[0]===k)[3]).join(' · ')||'All keys open')+'</p>')+'</div>';
+        (notation&&!$('pcScore')?staff([m],m,name(d,i)):'')+'</div>';
     }
     function scalePicker(){
       const more=Object.keys(patterns).filter(t=>t!=='Major' && t!=='Natural minor');
@@ -752,9 +769,7 @@ const Practice = (() => {
           '<button data-do="root-'+i+'" aria-pressed="'+(i===d.root)+'">'+scaleRoot(i,d.type)+'</button>').join('')+'</div>'+
         '<div class="pc-quality">'+buttonGroup([['major','Major'],['minor','Minor']],d.type==='Major'?'major':d.type==='Natural minor'?'minor':'')+
         (d.phrase?buttonGroup(variant,d.phrase.extended?'extended':'simple'):
-        '<select id="pcOther" aria-label="More scales"><option disabled value="">More scales</option>'+
-        more.map(t=>'<option '+(t===d.type?'selected ':'')+'value="'+t+'">'+(t==='Melodic minor (ascending)'?'Melodic minor ↑':t)+'</option>').join('')+
-        '</select>')+'</div></div>';
+        picker('pcOther','More scales',d.type,more.map(t=>[t,t==='Melodic minor (ascending)'?'Melodic minor ↑':t])))+'</div></div>';
     }
     function changeScale(rootNote,type,direction,focus){
       stopPreview();
@@ -796,7 +811,7 @@ const Practice = (() => {
         '<p>'+d.hint+'</p>'+
         (guided && drillSeconds()<targetSeconds()?'<label class="pc-loop"><input type="checkbox" id="pcLoop" '+(loop?'checked':'')+'> Repeat rounds for '+formatTime(targetSeconds()-drillSeconds())+'</label>':'')+
         '<div id="pcMessage"  role="status">'+esc(message)+'</div>'+
-        action('begin',mode==='guide'?'Start play-along':'Start microphone','on pc-primary')+
+        action('begin',mode==='guide'?'Start play-along':icon('mic')+' Start practicing','on pc-primary')+
         '<small>'+(mode==='guide'?'Ungraded practice':guided?'The mic stays on between exercises. Audio is never saved.':'Pitch estimates only. Audio stays on this device and is never saved.')+'</small></div>'+
         '<div hidden id="pcRun"><h3 id="pcPhase" role="status"></h3><div id="pcDots"></div><div id="pcRead"></div><div id="pcPlot"></div>'+
         '<p id="pcCue"></p><div class="mic-input" id="pcInput" hidden></div>'+
@@ -804,11 +819,6 @@ const Practice = (() => {
       if(d.chords)drawSong();
       previewState(false);
       root.querySelector('[data-do="staff"]').setAttribute('aria-expanded',String(notation));
-      if(d.type&&!d.phrase){
-        const other=$('pcOther');
-        other.value=['Major','Natural minor'].includes(d.type)?'':d.type;
-        other.onchange=()=>changeScale(d.root,other.value,d.direction,'#pcOther');
-      }
       if($('pcLoop'))$('pcLoop').onchange=e=>{loop=e.target.checked};
       if(message && !wide.matches)$('pcMessage').scrollIntoView({block:'center'});
       $('pcSpeed').oninput=e=>{if(d.chords)stopPreview();bpm=Number(e.target.value);$('pcBpm').textContent=bpm+' bpm'};
@@ -1143,7 +1153,7 @@ const Practice = (() => {
       const budget=targetSeconds();
       const summary=guided?'<p>'+d.title+' today · '+formatTime(drillSeconds())+' of '+formatTime(budget)+' suggested</p>':'';
       const extra=d.type && next?.id!=='quiz'?action('scaleQuiz','Quiz this scale','pc-link'):'';
-      return summary+'<div class="pc-actions">'+action('again',d.id==='quiz'?'Repeat quiz':mode==='guide'?'Repeat play-along':'Repeat with mic')+
+      return summary+'<div class="pc-actions">'+action('again',d.id==='quiz'?'Repeat quiz':mode==='guide'?'Repeat play-along':'Repeat exercise')+
         (d.phrase&&!guided?action('shuffle','New phrase','on'):next?action('next','Next · '+next.title,'on'):action('today','Today’s practice','on'))+'</div>'+extra;
     }
     function report(rounds) {
@@ -1249,6 +1259,8 @@ const Practice = (() => {
       };
     }
     root.onclick=event=>{
+      const trigger=event.target.closest('.pc-picker');
+      if(trigger)return openPicker(trigger);
       const key=event.target.closest('[data-do]')?.dataset.do;
       if(!key) return;
       const [what,n]=key.split('-');
