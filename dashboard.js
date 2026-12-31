@@ -323,27 +323,46 @@ const DailySummary = (() => {
     const misses=new Map();
     for(const r of selected){
       if(!Array.isArray(r.attempts))continue;
+      const scale=r.quizScale&&Practice.quizExercise(r.quizScale.root,r.quizScale.type).quizScale;
       for(const pair of r.attempts){
         if(!Array.isArray(pair))continue;
         const [m,choice]=pair;
-        if(Number.isInteger(m)&&m>=58&&m<=90&&Number.isInteger(choice)&&choice>=0&&choice<12&&m%12!==choice)
-          misses.set(m,(misses.get(m)||0)+1);
+        if(Number.isInteger(m)&&m>=58&&m<=90&&Number.isInteger(choice)&&choice>=0&&choice<12&&m%12!==choice){
+          const written=scale?.names[scale.notes.indexOf(m)]||pitch(m);
+          misses.set(written,(misses.get(written)||0)+1);
+        }
       }
     }
-    const review=[...misses].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([m,n])=>pitch(m)+' × '+n);
-    return {rounds:selected.length,latest:selected[0]?.good,good:sum(selected.map(r=>r.good)),
+    const review=[...misses].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([written,n])=>written+' × '+n);
+    const latestScale=selected[0]?.quizScale;
+    const scale=latestScale&&Practice.quizExercise(latestScale.root,latestScale.type).quizScale;
+    return {scale,rounds:selected.length,latest:selected[0]?.good,good:sum(selected.map(r=>r.good)),
       total:sum(selected.map(r=>r.count)),accuracy:rate(selected),previous:rate(earlier),trend,review};
   }
   function quizCard(q,unit) {
     if(!q.rounds&&!q.trend.some(b=>b.pct!==null))return '';
     const score=q.rounds?`<div class="ds-rate"><strong>${q.accuracy}% correct</strong>
       ${q.previous===null?'':change(q.accuracy,q.previous)+' vs previous '+unit}</div>
-      <p>${q.good} of ${q.total} correct · ${count(q.rounds,'quiz round')} · Latest ${q.latest}/10</p>`:
+      <p>${q.good} of ${q.total} correct · ${count(q.rounds,'quiz round')} · Latest ${q.latest}/10${q.scale?' · '+esc(q.scale.title):''}</p>`:
       '<p>No quizzes on this day.</p>';
     return `<article class="ds-quiz"><div><h3>Fingering quiz</h3>${score}
       ${q.review.length?'<p>Missed notes · '+q.review.join(' · ')+'</p>':''}</div>
       <div><small>${unit==='day'?'Last 7 days':unit==='week'?'Daily accuracy':'Weekly accuracy'}</small>${trendBars(q.trend)}</div>
-      <button data-do="quiz">Take quiz →</button></article>`;
+      <button data-do="quiz" ${q.scale?'data-root="'+q.scale.root+'" data-type="'+esc(q.scale.type)+'"':''}>Take quiz →</button></article>`;
+  }
+  function coachCard(horn){
+    const summary=Practice.coachSummary(horn);
+    if(!summary)return '';
+    const {next,progress}=summary;
+    const scores=progress?.recent.map(r=>Math.round(100*r.good/r.count)+'%').reverse();
+    return `<article class="ds-coach"><h3>Adaptive coach</h3>
+      ${progress?`<p>${esc(progress.latest.title)} · ${esc(progress.latest.scaleName)} · ${progress.latest.bpm} bpm</p>
+      <strong>${scores.join(' → ')} in tune</strong>
+      <small>Last completed take per practice day at this key, tempo, focus and mode.</small>
+      ${progress.ready?'<p>Two days at 85% or higher. Try the next focus or a faster tempo.</p>':''}`:''}
+      <p>Tomorrow · ${esc(next.piece.title)} · ${esc(next.scale.title)}</p>
+      ${next.target?`<small>${esc(next.target.reason)}</small>`:''}
+      <button data-do="coachHome">Open today’s coach →</button></article>`;
   }
   function render(horn,date,minutes) {
     let rows;
@@ -363,6 +382,7 @@ const DailySummary = (() => {
       ${data.total?insights(data):'<article><h3>No mic practice '+(today?'yet':'this '+unit)+'</h3><p>'+empty+'</p>'+
         (data.lastPractice?'<button data-do="last" data-at="'+data.lastPractice+'">View '+shortDate(data.lastPractice)+' →</button>':'')+
         (today?'<button class="on" data-do="'+(enabled?'tuner':'enable')+'">'+(enabled?'Open Tuner →':'Turn on tracking')+'</button>':'')+'</article>'}
+      ${today?coachCard(horn):''}
       ${data.entries.length?`<article class="ds-log"><details><summary>Session history · ${count(data.entries.length,'session')}</summary>
         ${data.best?'<p>Longest steady note in tune · '+(data.best/1000).toFixed(1)+' s</p>':''}
         ${limited(data.entries,4,log,'sessions')}<small>Key Finder listening is excluded from playing time and pitch scores.</small></details></article>`:''}
@@ -388,7 +408,11 @@ const DailySummary = (() => {
     $('studio').onclick=event=>{
       const key=event.target.closest('[data-do]')?.dataset.do;
       if(!key)return;
-      if(key==='quiz')return navigateToTab('Practice',Practice.quizExercise());
+      if(key==='coachHome')return navigateToTab('Practice',{coachHome:true});
+      if(key==='quiz'){
+        const {root,type}=event.target.closest('[data-do]').dataset;
+        return navigateToTab('Practice',Practice.quizExercise(Number(root),type));
+      }
       if(key==='bucket'){
         date=new Date(Number(event.target.closest('[data-at]').dataset.at));
         unit=unit==='month'?'week':'day';
