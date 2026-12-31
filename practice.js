@@ -358,6 +358,11 @@ const Practice = (() => {
       return {minutes,history:state.history,saved:true,level,positions,completed,mixes};
     } catch { return {minutes:15,saved:false}; }
   }
+  function quizHistory(horn) {
+    const {history}=readState(horn);
+    return Array.isArray(history)?history.filter(r=>r?.kind==='quiz' && Number.isFinite(r.at) &&
+      r.count===10 && Number.isInteger(r.good) && r.good>=0 && r.good<=r.count):[];
+  }
   let dispose = () => {};
   function open(root, custom) {
     dispose();
@@ -892,33 +897,61 @@ const Practice = (() => {
         '<p>'+note+'</p><div class="pc-actions">'+action('hear','Hear '+label)+action('retry','Practice this part','on')+'</div>';
     }
     function quiz() {
-      let answered=false, count=0, correct=0, m, start=Date.now();
+      const start=Date.now(), attempts=[];
+      let correct=0, m, answered=false, timer;
+      // Practice calls stop on Back, a tab change or a new instrument.
+      cancel=()=>clearTimeout(timer);
+      display('<div class="pc-card pc-quiz"><div class="pc-quiz-keys"></div><div>'+
+        '<div class="pc-quiz-head"><span class="pc-caption" id="pcQuestion"></span><b id="pcPoints">0 points</b></div>'+
+        '<div class="pc-quiz-track" aria-hidden="true">'+'<i></i>'.repeat(10)+'</div>'+
+        '<h3>Name this fingering</h3><div class="pc-answers">'+N.map((n,i)=>action('answer-'+i,n)).join('')+
+        '</div><p id="pcAnswer" role="status"></p></div></div>','quiz');
+      const keys=root.querySelector('.pc-quiz-keys'), buttons=root.querySelectorAll('.pc-answers button');
+      const marks=root.querySelector('.pc-quiz-track');
       function question() {
         answered=false;
         const last=m;
         do {m=62+Math.floor(Math.random()*10)} while(m===last);
-        display('<div class="pc-card pc-quiz"><div class="pc-quiz-keys">'+chart(m).replace(pitch(m)+' fingering','Mystery fingering')+'</div><div><span class="pc-caption">Question '+(count+1)+' / 10</span><h3>Name this fingering</h3>'+
-          '<div class="pc-answers">'+N.map((n,i)=>action('answer-'+i,n)).join('')+'</div><p id="pcAnswer" role="status">'+correct+' of '+count+' correct</p><div id="pcNext"></div></div></div>','quiz');
+        keys.innerHTML=chart(m).replace(pitch(m)+' fingering','Mystery fingering');
+        $('pcQuestion').textContent='Question '+(attempts.length+1)+' / 10';
+        $('pcAnswer').className='';
+        $('pcAnswer').textContent='Tap the written note';
+        buttons.forEach(b=>{b.disabled=false;b.classList.remove('pc-hit','pc-miss')});
+      }
+      function finish() {
+        const missed=[...new Set(attempts.filter(([note,choice])=>note%12!==choice).map(([note])=>pitch(note)))];
+        display('<div class="pc-card pc-quiz-result"><div class="pc-caption">Fingering quiz · Complete</div>'+
+          '<h3 tabindex="-1">'+correct+' / 10 correct</h3>'+marks.outerHTML+
+          '<p>'+(missed.length?'Review these fingerings · '+missed.join(' · '):'Every fingering correct!')+'</p>'+
+          after()+(saved?action('dashboard','View progress →','pc-link'):'<p>Storage unavailable. This result may be lost.</p>')+'</div>','finished');
+        root.querySelector('.pc-quiz-result h3').focus({preventScroll:true});
       }
       question();
-      answerQuiz=key=>{
-        if(key==='question') return question();
-        if(answered) return;
+      // Scroll only on entry, leaving the answer grid still between taps.
+      const nav=$('nav').getBoundingClientRect();
+      const bottom=nav.top>0 ? nav.top : innerHeight;
+      const overlap=$('pcAnswer').getBoundingClientRect().bottom+10-bottom;
+      if(overlap>0)window.scrollBy(0,overlap);
+      answerQuiz=choice=>{
+        if(answered)return;
         answered=true;
-        // Reveal the written pitch only after the player has named the fingering.
-        if(notation)root.querySelector('.pc-quiz-keys').insertAdjacentHTML('beforeend',staff([m],m,pitch(m)));
-        const ok=Number(key.split('-')[1])===m%12;
-        if(ok) correct++;
-        count++;
-        sound(m);
-        $('pcAnswer').textContent=(ok?'Correct · ':'That was ')+pitch(m)+' · '+correct+'/'+count;
-        root.querySelectorAll('.pc-answers button').forEach((b,i)=>{
-          b.disabled=true;b.classList.toggle('on',i===m%12);
+        const ok=choice===m%12, feedback=ok?'pc-hit':'pc-miss';
+        marks.children[attempts.length].className=feedback;
+        attempts.push([m,choice]);
+        if(ok)correct++;
+        $('pcPoints').textContent=correct+(correct===1?' point':' points');
+        $('pcAnswer').className=ok?'pc-good':'pc-alert';
+        $('pcAnswer').textContent=ok?'+1 · Correct · '+pitch(m):'You chose '+N[choice]+' · Answer '+pitch(m);
+        buttons.forEach((b,i)=>{
+          b.disabled=true;
+          if(i===m%12)b.classList.add('pc-hit');
+          else if(i===choice)b.classList.add('pc-miss');
         });
-        if(count===10) {
-          record({kind:'quiz',seconds:Math.max(1,Math.round((Date.now()-start)/1000)),good:correct,count,complete:true});
-          $('pcNext').innerHTML=after()+(saved?'':'<p>Storage unavailable. This result may be lost.</p>');
-        } else $('pcNext').innerHTML=action('question','Next question','on');
+        if(notation)keys.insertAdjacentHTML('beforeend',staff([m],m,pitch(m)));
+        sound(m);
+        const complete=attempts.length===10;
+        if(complete)record({kind:'quiz',seconds:Math.max(1,Math.round((Date.now()-start)/1000)),good:correct,count:10,attempts,complete:true});
+        timer=setTimeout(complete?finish:question,ok?850:1550);
       };
     }
     root.onclick=event=>{
@@ -957,7 +990,7 @@ const Practice = (() => {
       if(key==='micOff')return micOff('Mic off');
       if(key==='stop') {stop();return setup('Stopped. Only finished rounds count toward your routine.')}
       if(active) return;
-      if(what==='answer'||key==='question') {halt();return answerQuiz(key)}
+      if(what==='answer') {halt();return answerQuiz(+n)}
       const wasPlaying=key==='demo' && event.target.closest('button').getAttribute('aria-pressed')==='true';
       if(d?.type && (what==='root'||what==='dir'||key==='major'||key==='minor')){
         const type=key==='major'?'Major':key==='minor'?'Natural minor':d.type;
@@ -1003,5 +1036,5 @@ const Practice = (() => {
     else if(custom) choose(custom,false,custom.bpm);
     else dashboard();
   }
-  return {programs,dailyPlan,shuffleRoutine,open, close:()=>dispose(), summarize, scaleExercise, generate, phraseExercise, validPhrase, review, goal:horn=>readState(horn).minutes};
+  return {programs,dailyPlan,shuffleRoutine,quizHistory,quizExercise:()=>drill('quiz'),open, close:()=>dispose(), summarize, scaleExercise, generate, phraseExercise, validPhrase, review, goal:horn=>readState(horn).minutes};
 })();

@@ -218,3 +218,14 @@ main[data-view="Dashboard"] #extra {width:min(100%,1120px)}
   #dailySummary .ds-date>div:first-child {width:100%;display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse}
   #dailySummary .ds-date small {margin-bottom:0}
 }
+
+#dailySummary .ds-quiz {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:20px}
+#dailySummary .ds-quiz .ds-rate {margin-top:8px}
+#dailySummary .ds-quiz p {font-size:.88em}
+.ds-quiz .ds-trend span {max-width:none}
+.ds-quiz .ds-trend b {color:#eff5ff}
+.ds-quiz .ds-trend i {width:min(60%,28px)}
+#dailySummary .ds-quiz button {color:var(--pc-teal)}
+@media(max-width:900px) {
+  #dailySummary .ds-quiz {grid-template-columns:minmax(0,1fr);gap:14px}
+}

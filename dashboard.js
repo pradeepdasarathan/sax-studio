@@ -309,19 +309,58 @@ const DailySummary = (() => {
         <input type="date" aria-label="Go to date" value="${dateValue(date)}" max="${dateValue(now)}"></label>
       </div></div>`;
   }
+  // Quiz answers are written-note recognition, independent of mic tracking.
+  function quizStats(rows,date,unit,data) {
+    const {start,keys}=span(date,unit);
+    const dated=rows.map(r=>({...r,day:localDay(new Date(r.at))}));
+    const selected=dated.filter(r=>keys.has(r.day)).sort((a,b)=>b.at-a.at);
+    const previousKeys=span(step(start,unit,-1),unit).keys;
+    const earlier=dated.filter(r=>previousKeys.has(r.day));
+    const rate=list=>list.length?percent(sum(list.map(r=>r.good)),sum(list.map(r=>r.count))):null;
+    const buckets=unit==='day'?data.week.map(({date})=>({keys:new Set([localDay(date)]),
+      tick:date.toLocaleDateString(undefined,{weekday:'short'})})):data.buckets;
+    const trend=buckets.map(b=>({tick:b.tick,pct:rate(dated.filter(r=>b.keys.has(r.day)))}));
+    const misses=new Map();
+    for(const r of selected){
+      if(!Array.isArray(r.attempts))continue;
+      for(const pair of r.attempts){
+        if(!Array.isArray(pair))continue;
+        const [m,choice]=pair;
+        if(Number.isInteger(m)&&m>=58&&m<=90&&Number.isInteger(choice)&&choice>=0&&choice<12&&m%12!==choice)
+          misses.set(m,(misses.get(m)||0)+1);
+      }
+    }
+    const review=[...misses].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([m,n])=>pitch(m)+' × '+n);
+    return {rounds:selected.length,latest:selected[0]?.good,good:sum(selected.map(r=>r.good)),
+      total:sum(selected.map(r=>r.count)),accuracy:rate(selected),previous:rate(earlier),trend,review};
+  }
+  function quizCard(q,unit) {
+    if(!q.rounds&&!q.trend.some(b=>b.pct!==null))return '';
+    const score=q.rounds?`<div class="ds-rate"><strong>${q.accuracy}% correct</strong>
+      ${q.previous===null?'':change(q.accuracy,q.previous)+' vs previous '+unit}</div>
+      <p>${q.good} of ${q.total} correct · ${count(q.rounds,'quiz round')} · Latest ${q.latest}/10</p>`:
+      '<p>No quizzes on this day.</p>';
+    return `<article class="ds-quiz"><div><h3>Fingering quiz</h3>${score}
+      ${q.review.length?'<p>Missed notes · '+q.review.join(' · ')+'</p>':''}</div>
+      <div><small>${unit==='day'?'Last 7 days':unit==='week'?'Daily accuracy':'Weekly accuracy'}</small>${trendBars(q.trend)}</div>
+      <button data-do="quiz">Take quiz →</button></article>`;
+  }
   function render(horn,date,minutes) {
     let rows;
     try { rows=PracticeTracker.history(horn); }
     catch { return '<div class="pc-card" role="alert">Cannot read microphone sessions. Check browser storage.</div>'; }
     const data=summarize(rows,date,unit);
+    const quizzes=quizStats(Practice.quizHistory(horn),date,unit,data);
     const today=+data.start===+startOf(new Date(),unit);
     const enabled=PracticeTracker.enabled;
     const empty=enabled?'Start the microphone in Tuner or Live Coach. Play for at least 15 seconds, then stop to see your results.':
       'Turn on Track practice in the header to save microphone sessions of 15 seconds or longer on this device.';
     return `<div id="dailySummary">
       ${heading(date,unit)}
+      ${!data.total?quizCard(quizzes,unit):''}
       ${unit==='day'?chart(data,minutes):periodChart(data)}
-      ${data.total?insights(data):'<article><h3>No tracked practice '+(today?'yet':'this '+unit)+'</h3><p>'+empty+'</p>'+
+      ${data.total?quizCard(quizzes,unit):''}
+      ${data.total?insights(data):'<article><h3>No mic practice '+(today?'yet':'this '+unit)+'</h3><p>'+empty+'</p>'+
         (data.lastPractice?'<button data-do="last" data-at="'+data.lastPractice+'">View '+shortDate(data.lastPractice)+' →</button>':'')+
         (today?'<button class="on" data-do="'+(enabled?'tuner':'enable')+'">'+(enabled?'Open Tuner →':'Turn on tracking')+'</button>':'')+'</article>'}
       ${data.entries.length?`<article class="ds-log"><details><summary>Session history · ${count(data.entries.length,'session')}</summary>
@@ -349,6 +388,7 @@ const DailySummary = (() => {
     $('studio').onclick=event=>{
       const key=event.target.closest('[data-do]')?.dataset.do;
       if(!key)return;
+      if(key==='quiz')return navigateToTab('Practice',Practice.quizExercise());
       if(key==='bucket'){
         date=new Date(Number(event.target.closest('[data-at]').dataset.at));
         unit=unit==='month'?'week':'day';
@@ -385,5 +425,5 @@ const DailySummary = (() => {
     };
     window.scrollTo(0,0);
   }
-  return {open,refresh,summarize,focus};
+  return {open,refresh,summarize,focus,quizStats};
 })();

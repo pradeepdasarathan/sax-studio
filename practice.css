@@ -744,3 +744,45 @@ main[data-view="Fingerings"] .fpTitle h2 {margin:0}
   main[data-view="Fingerings"] #visual #staff {height:60px}
   main[data-view="Fingerings"] #fpKeys {height:80px}
 }
+
+/* Keep all answer buttons in place while the staff and score are revealed. */
+.pc-quiz-head {display:flex;justify-content:space-between;align-items:center}
+.pc-quiz-head b {color:var(--pc-gold);font-variant-numeric:tabular-nums}
+.pc-quiz-track {display:flex;gap:5px;margin:12px 0 18px}
+.pc-quiz-track i {flex:1;height:7px;background:#344365;border-radius:5px}
+.pc-quiz-track .pc-hit {background:var(--pc-teal)}
+.pc-quiz-track .pc-miss {background:#ffad88}
+#studio .pc-answers button {min-height:clamp(46px,6vh,68px);touch-action:manipulation}
+#studio .pc-answers button:is(.pc-hit,.pc-miss) {opacity:1}
+#studio .pc-answers button.pc-hit {background:#74e5d3;border-color:#74e5d3;color:#082b2c}
+#studio .pc-answers button.pc-miss {background:#54313b;color:#ffd7bf;border-color:#ffad88}
+#studio #pcAnswer {min-height:1.5em;font-weight:600;margin:14px 0 0;text-align:center}
+#studio #pcAnswer.pc-good {color:var(--pc-teal)}
+#studio #pcAnswer.pc-alert {color:#ffbc95}
+#studio .pc-quiz-result {max-width:680px;margin:auto;text-align:center}
+#studio .pc-quiz-result h3 {font-size:clamp(30px,5vw,56px);margin:12px 0}
+#studio .pc-quiz-result .pc-link {margin-top:12px}
+@media(min-width:740px) and (min-height:750px) {
+  .pc-quiz .pc-keys {height:clamp(280px,34vh,425px)}
+}
+@media(max-height:710px) {
+  .pc-quiz .pc-keys {height:144px}
+  #studio .pc-answers {margin-top:8px;gap:5px}
+  .pc-quiz-track {margin:6px 0 10px}
+  #studio #pcAnswer {margin-top:6px}
+}
+#studio .pc-answers button {transition:none}
+@media(max-height:640px) {
+  #studio:has(.pc-quiz) .pc-top {margin-bottom:0}
+  #studio .pc-quiz {padding-block:6px;gap:6px}
+  #studio .pc-quiz-keys .pc-keys {height:clamp(110px,20vh,125px)}
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #studio .pc-quiz {grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px}
+  #studio .pc-answers {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #studio .pc-answers button {min-height:44px;padding-inline:1px;font-size:16px}
+  #studio .pc-quiz h3 {font-size:17px}
+  #studio .pc-quiz-track {margin-block:4px}
+  #studio .pc-quiz-keys .pc-keys {height:150px}
+  #studio .pc-quiz-keys>svg:not(.pc-keys) {height:99px}
+}
