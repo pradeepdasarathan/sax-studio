@@ -91,7 +91,7 @@ for(const engine of [chromium,webkit]){
     await page.click('#next');
     await page.selectOption('#horn','14');
     assert.equal(await note(),'B♭4');
-    await page.click('#nav [aria-label="Scales"]');
+    await page.click('#nav [aria-label="Skills"]');
     await send('B',144,65,50);
     await page.click('#nav [aria-label="Fingerings"]');
     await send('B',144,60,78);

@@ -76,7 +76,7 @@ for(const engine of [webkit,chromium]){
     await page.click('#nav [aria-label="Dashboard"]');
     await page.click('.ds-tip button');
     assert.equal(await page.innerText('#pcTarget b'),'F4');
-    await page.click('#nav [aria-label="Scales"]');
+    await page.click('#nav [aria-label="Skills"]');
     assert.doesNotMatch(await page.innerText('#overview'),/Pressed|Open/);
     assert.match(await page.innerText('#visual .legend'),/Pressed.*Open/);
     for(const [width,height] of sizes){
