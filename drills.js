@@ -1,6 +1,6 @@
 // Exercises are in written sax pitch. The shared player and listener handle concert pitch.
 const Drills=(()=>{
-  const sections=['Getting Started','Warm-ups','Scales','Arpeggios','Improv','Licks','Rhythm'];
+  const sections=['Getting Started','Warm-ups','Scales','Arpeggios','Improvisation','Short phrases','Rhythm'];
   const first=[
     ['Long tones','Hold gently for four beats. Rest for four.',[67,69,67],4,4],
     ['Three left-hand notes','Keep your fingers close as you move between G, A and B.',[67,69,71,69,67,71,69,67]],
@@ -98,7 +98,7 @@ const Drills=(()=>{
     }else if(s===1){
       if(i===0){
         notes=[root,degree(2),degree(4),degree(2),root];beats=4;rest=4;
-        hint='Hold for four beats and breathe for four. Choose Wait for me to take your time.';
+        hint='Hold each note for four beats. Take four beats to breathe between notes.';
       }else if(i===1){
         notes=up.slice(0,5).flatMap(m=>[m,m+12]);beats=2;
         hint='Keep the lower and upper notes equally full.';
@@ -156,12 +156,12 @@ const Drills=(()=>{
       const offsets=chordSteps(c),inv=c.span===2?0:c.inversion;
       const tones=offsets.slice(inv).concat(offsets.slice(0,inv).map(n=>n+12));
       notes=direct(extend([...tones,tones[0]+12].map(n=>n+root),c.span),dir);
-      if(c.span!==2)title+=' · '+inversions[inv];
-      hint='Hear the chord first. Follow each written note with one connected breath.';
+      if(c.span!==2&&inv)title+=' · '+inversions[inv];
+      hint='Play the notes of the chord one at a time, in one breath.';
     }else if(s===4){
       if(i<2){
         title=scale.title+' · '+label;
-        if(!i)notes=[0,1,2,3,4].flatMap(j=>[0,1,3,2].map(n=>degree(j+n)));
+        if(!i){notes=[0,1,2,3,4].flatMap(j=>[0,1,3,2].map(n=>degree(j+n)));hint='Copy each four-note pattern. Then try your own ending.'}
         else{
           notes=[degree(2),degree(4),root];freeBeats=4;beats=2;
           hint='Improvise for four beats using '+scale.names.slice(0,5).join(', ')+'. Land on the target for two beats. Only landings are scored.';
@@ -187,7 +187,7 @@ const Drills=(()=>{
       const line=phrases[c.feel*3+c.level][i][1];
       notes=Array.from(line,n=>degree(Number(n)-1));
       rhythm=rhythms[c.feel];
-      hint=feels[c.feel]+' · '+levels[c.level]+'. Sing the phrase first, then try a new ending.';
+      hint='Sing this short phrase (lick), then try a new ending.';
     }else throw new Error('Tap rhythm uses its own clock');
     if((s===3||s===2&&i!==4&&i!==9)&&c.span){
       const limited=c.span===1&&Math.max(...notes)-Math.min(...notes)<24;
@@ -215,12 +215,12 @@ const Drills=(()=>{
   }
 
   // Untimed studies use open staves. Display swing pairs as written eighths.
-  function sheet(d,small){
+  function sheet(d,small,preview=false){
     const capacity=small?4:8;
     const count=Math.ceil(d.notes.length/capacity);
     const columns=count===1?d.notes.length:capacity;
     const w=46+Math.max(columns,small?4:6)*46;
-    let html=d.rhythm?.includes(2/3)?'<small>Swing · long–short eighths</small>':'';
+    let html=!preview&&d.rhythm?.includes(2/3)?'<small>Swing · long–short eighths</small>':'';
     for(let start=0;start<d.notes.length;start+=columns){
       let body='',last={},elapsed=0;
       for(let j=0;j<columns&&start+j<d.notes.length;j++){
@@ -233,11 +233,18 @@ const Drills=(()=>{
         }
         elapsed+=beats;
         last[key]=sign;
+        if(preview){
+          body+='<g transform="translate('+(66+j*46)+' 0)">'+Melody.glyph({m,n,written},cancel)+'</g>';
+          continue;
+        }
         body+='<g role="button" data-step="'+i+'" tabindex="0" data-midi="'+m+'" aria-label="'+written+'" transform="translate('+(66+j*46)+' 0)">'+
           '<rect class="pc-beam" x="-23" y="-6" width="44" height="117" rx="7"/>'+
           Melody.glyph({m,n,written},cancel)+
           '<text class="lab-name" text-anchor="middle" y="106" font-size="13">'+written.slice(0,-1)+'</text></g>';
       }
+      if(preview)return '<svg aria-hidden="true" viewBox="0 -10 '+w+' 122"><path d="'+
+        [32,42,52,62,72].map(y=>'M0 '+y+'H'+w).join('')+'" stroke="#849aba" stroke-width="1.2"/>'+
+        '<text x="1" y="67" font-size="52" fill="#66decc" font-family="serif">𝄞</text>'+body+'</svg>';
       html+='<svg role="group" aria-label="From note '+(start+1)+'" viewBox="0 -10 '+w+' 126">'+
         '<path d="'+[32,42,52,62,72].map(y=>'M0 '+y+'H'+w).join('')+'" fill="none" stroke="#8193b4" stroke-width="1.2"/>'+
         '<text x="1" y="67" font-size="52" font-family="serif">𝄞</text>'+body+'</svg>';
@@ -277,38 +284,71 @@ const Drills=(()=>{
     try{localStorage.setItem(pathKey(horn),JSON.stringify(results));return true}
     catch{return false}
   }
-  function mount(host,horn,launch,picker,tapPattern){
+  // Entries are ordered by the first suggestion for each level. The library always
+  // retains all variants, including the exact settings of previously saved sets.
+  const suggested=[
+    [[],[0,3,2],[0,4,7],[0,1],[1,0],[0,1,2,3],[0,1]],
+    [[],[1,5,6,4],[1,2,3,8,9],[5,4,6,9],[0,2,6],[0,1,2,3],[2,3,4]],
+    [[],[6,7,4,5],[6,8,5,9],[10,7,8,3],[6,3,4,5],[0,1,2,3],[5,6,7]]
+  ];
+  const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+  function recommendation(section,rank,unit,shuffle=false){
+    const pool=suggested[rank][section];
+    const item=shuffle?pickOne(pool):pool[0];
+    const key=unit.root;
+    const scale=unit.color||(unit.minor?'Natural minor':'Major');
+    return clean({section,item,level:rank,bpm:unit.bpm,key,scale,minor:+!!unit.minor,
+      feel:shuffle?pickOne([0,1,2,3]):rank===1?1:0,
+      inversion:rank===2?1:0,direction:rank===0&&section===2?1:0});
+  }
+  function mount(host,horn,launch,picker,entry,rank,unit){
     const store='sax.drills.v1.'+horn;
     let saved={};
     try{saved=JSON.parse(localStorage.getItem(store))||{}}catch{}
     const list=a=>Array.isArray(a)?a.slice(0,16).map(clean).filter(x=>x.section!==6):[];
-    let c=clean(saved.config),queue=list(saved.queue),presets=[0,1,2].map(j=>list(saved.presets?.[j]));
-    let best=Array.from({length:taps.length},(_,i)=>valid(saved.best?.[i],101)?saved.best[i]:0);
-    let managing=false,playing=false,serial=0,timer,targets=[],tapped=[],pace,slot=0;
-    const path=pathState(horn);
+    let queue=list(saved.queue),presets=[0,1,2].map(j=>list(saved.presets?.[j]));
+    const best=Array.from({length:taps.length},(_,i)=>valid(saved.best?.[i],101)?saved.best[i]:0);
+    let managing=!!entry?.managing,playing=false,serial=0,timer,targets=[],tapped=[],pace,slot=entry?.slot??0;
+    let options=!!entry?.options,browse=!!entry?.browse,pending='';
+    const path=pathState(horn),intro=entry==='path';
     const resumeStep=path.pending<0?checkIndex:path.pending;
-    if(tapPattern==='path')c.section=0;
-    if(c.section===0)c.item=resumeStep;
-    if(valid(tapPattern,taps.length))c={...c,section:6,item:tapPattern};
+    const prior=clean(saved.config);
+    const topic=entry?.section||prior.section||1;
+    // An old independent lick difficulty cannot change the level selected in Today.
+    let c=prior.section===topic&&prior.level===rank
+      ?prior:recommendation(topic,rank,unit);
+    if(intro)c=clean({section:0,item:resumeStep,bpm:saved.introTempo});
+    if(entry==='rhythm')c=recommendation(6,rank,unit,true);
+    const temporary=()=>!intro&&c.level!==rank;
     const btn=(id,title,on=false,attrs='')=>'<button data-lab="'+id+'" '+attrs+(on?' class="on"':'')+'>'+title+'</button>';
     const query=id=>host.querySelector('#lab'+id);
     const save=()=>{
-      try{localStorage.setItem(store,JSON.stringify({config:c,queue,presets,best}))}
+      if(intro)saved.introTempo=c.bpm;
+      else if(!temporary())saved.config=c;
+      try{localStorage.setItem(store,JSON.stringify({config:saved.config,introTempo:saved.introTempo,queue,presets,best}))}
       catch{query('Msg').textContent='Storage full. Changes are temporary.'}
     };
     const field=(id,label,options,value=c[id])=>'<div class="lab-field"><small>'+label+'</small>'+
       picker('lab'+id,label,String(value),options.map((text,i)=>[String(id==='scale'?text:i),text]))+'</div>';
     const cycleBtn=()=>btn('cycle','Next key ↑4','', 'aria-label="Next key, up a fourth"');
     const summary=q=>q.map(item=>build(item).title).join(' / ');
+    const transposable=x=>x.section>0&&x.section<6&&!(x.section===1&&x.item>=6);
+    const durations=[1,2,3,5];
     function routine(){
+      const next=transposable(c)&&queue.length<=4;
       return '<div class="lab-tools">'+btn('mix','Build a 5 min mix')+(queue.length?btn('reset','Clear list'):'')+'</div>'+
-        (queue.length?'<ol>'+queue.map((item,i)=>'<li><span><b>'+(i+1)+'. '+build(item).title+'</b><small>'+item.bpm+' bpm · '+item.time+' min</small></span>'+
+        (pending?'<div class="lab-confirm" role="alert"><b>'+({mix:'Replace this list with five new exercises?',reset:'Clear this list?',load:'Replace the current list with this set?',save:'Replace the saved set?'})[pending]+'</b>'+
+          btn('cancel','Cancel')+btn('confirm','Confirm',true)+'</div>':'')+
+        (queue.length?'<ol>'+queue.map((item,i)=>'<li><span><b>'+build(item).title+'</b><small>'+item.bpm+' bpm</small></span>'+
+          picker('labtime'+i,'Minutes for exercise '+(i+1),item.time,durations.map(n=>[n,n+' min']))+
           btn('up-'+i,'↑',false,'aria-label="Move up '+(i+1)+'" '+(!i?'disabled':''))+
           btn('down-'+i,'↓',false,'aria-label="Move down '+(i+1)+'" '+(i===queue.length-1?'disabled':''))+
           btn('remove-'+i,'×',false,'aria-label="Remove '+(i+1)+'"')+'</li>').join('')+'</ol>'+
-          '<p>Time targets include full rounds. A six-second break separates exercises.</p><div class="lab-tools">'+
+          '<p>Minutes are targets. Each round finishes before the six-second break.</p><div class="lab-tools">'+
           btn('run','Start routine · '+queue.reduce((a,b)=>a+b.time,0)+' min',true)+btn('guide','Play along · no mic')+'</div>':
-          '<p>Add an exercise, or build a mix for a guided session.</p>')+
+          '<p>Build a mix at your practice level or choose an exercise and add it from Options.</p>')+
+        (transposable(c)?'<div class="lab-tools"><span>'+build(c).title+'</span>'+btn('add','Add exercise',false,queue.length>=16?'disabled':'')+
+          (next?btn('fourths','Add all 12 keys'):'')+'</div>':'')+
         '<div class="lab-tools">'+field('slot','Saved routines',presets.map((a,i)=>'Set '+(i+1)+' · '+(a.length?a.length+' exercises':'Empty')),slot)+
         (queue.length?btn('save',presets[slot].length?'Replace set':'Save set'):'')+(presets[slot].length?btn('load','Load set'):'')+'</div>'+
         (presets[slot].length?'<p>'+summary(presets[slot])+'</p>':'');
@@ -327,48 +367,82 @@ const Drills=(()=>{
         '<div class="lab-steps" role="group" aria-label="Choose a starting step">'+list+'</div></div>'+
         '<div class="lab-lesson"><div class="pc-caption">'+(selected===checkIndex?'Final playing check':'Step '+(selected+1)+' of '+first.length)+' · '+d.notes.length+' notes</div>'+
         '<h3>'+d.title+'</h3><p>'+d.hint+'</p>'+
-        tempo+'<div class="lab-tools">'+btn('course',label,true)+btn('openCourse','View & hear')+'</div>'+
+        tempo+'<div class="lab-tools">'+btn('course',label,true)+btn('openCourse','Listen')+'</div>'+
         '<small>'+(selected===checkIndex?'Use the mic to see how many of the 12 notes are in tune.':'Mic on start · 6 seconds between steps. Tap Pause for a longer break.')+'</small>'+
         '<div class="lab-extras">'+btn('silentCourse','Play along without mic')+btn('add','+ Add to routine',false,queue.length>=16?'disabled':'')+'</div></div></div>';
     }
+    const extras={
+      1:[['hold','Hold G'],['steps','Three-note warm-up'],['low','Low notes with rests'],['cross','Octave crossing']],
+      2:[['scale','Scale practice'],['repeat','Scale echo'],['g','Scale walk']],
+      3:[['dominant','G7 resolution'],['changes','ii–V–I in C']],
+      4:[['blues','Blues phrase']],
+      5:[['echo','Listen & repeat'],['tune','First melody']],6:[]
+    };
+    function alternatives(){
+      const s=c.section;
+      const pool=suggested[rank][s];
+      const names=choices(c);
+      const option=(i,r=rank)=>btn('pick-'+i+'-'+r,choices({...c,level:r})[i],false,
+        'aria-pressed="'+(c.level===r&&c.item===i)+'"');
+      const related=extras[s].map(([id,label])=>'<button data-do="drill-'+id+'">'+label+'</button>').join('');
+      const random=s===3||s===5?'<button data-do="create-'+(s===3?'arpeggio':'melody')+'">'+
+        (s===3?'Random arpeggio':'Random melody')+'</button>':'';
+      const all=s===5?[0,1,2].filter(r=>r!==rank).map(r=>'<small>'+feels[c.feel]+' · '+levels[r]+'</small><div class="lab-picks">'+pool.map(j=>option(j,r)).join('')+'</div>').join(''):
+        '<div class="lab-picks">'+names.map((_,j)=>pool.includes(j)?'':option(j)).join('')+'</div>';
+      return '<div class="lab-more"><div class="lab-count"><h4>More '+sections[s].toLowerCase()+'</h4>'+
+        btn('browse',browse?'Show less':'Browse all',false,'aria-expanded="'+browse+'"')+'</div>'+
+        '<div class="lab-picks">'+pool.filter(j=>temporary()||j!==c.item).map(j=>option(j)).join('')+
+        btn('surprise','Surprise me')+'</div>'+
+        (browse?'<div class="lab-catalog"><small>Try another exercise without changing your level.</small>'+all+
+         (random||related?'<small>Extra practice</small><div class="lab-picks">'+random+related+'</div>':'')+'</div>':'')+'</div>';
+    }
     function panel(){
       const s=c.section,i=c.item;
+      const tempo='<label class="lab-speed">Tempo <input id="labBpm" type="range" min="30" max="180" value="'+c.bpm+'"><b id="labRate">'+c.bpm+' bpm</b></label>';
+      if(intro)return course(tempo);
       const fields=[];
-      if(s===5)fields.push(field('feel','Style',feels),field('level','Difficulty',levels));
-      fields.push(field('item',s===3?'Chord':s===5?'Lick':'Exercise',choices(c)));
-      if(s!==0&&s!==6&&!(s===1&&i>=6))fields.push(field('key','Written key',N.map((n,i)=>i===1?'C♯ / D♭':i===8?'G♯ / A♭':n)));
+      if(s===5)fields.push(field('feel','Style',feels));
+      fields.push(field('item',s===3?'Chord':s===5?'Phrase':'Exercise',choices(c)));
+      if(transposable(c))fields.push(field('key','Written key',N.map((n,i)=>i===1?'C♯ / D♭':i===8?'G♯ / A♭':n)));
       if(s===2&&i!==5)fields.push(field('scale','Scale',Object.keys(patterns)));
       if(s===3&&i>=9)fields.push(field('scale','Scale',chordScales));
       if(s===3&&c.span!==2)fields.push(field('inversion','Inversion',inversions.slice(0,chordSteps(c).length)));
       if(s===3||s===2&&i!==4&&i!==9)fields.push(field('span','Range',spans));
       if(s===3||s===2)fields.push(field('direction','Direction',directions));
       if(s===4&&i<2)fields.push(field('minor','Scale',['Major pentatonic','Minor pentatonic']));
-      const options='<div class="lab-fields">'+fields.join('')+'</div>';
-      const tempo='<label class="lab-speed">Tempo <input id="labBpm" type="range" min="30" max="180" value="'+c.bpm+'"><b id="labRate">'+c.bpm+' bpm</b></label>';
-      if(s===0)return course(tempo);
-      if(s===6)return options+tempo+'<p>Listen for one bar. Count four clicks, then tap the pattern back. No mic needed.</p>'+
+      const controls='<div class="lab-fields">'+fields.join('')+'</div>';
+      if(s===6)return controls+tempo+'<p>Listen for one bar. Count four clicks, then tap the pattern back. No mic needed.</p>'+
         '<div id="labBeats">'+Array.from({length:4},(_,i)=>'<b>'+(i+1)+'</b>').join('')+'</div>'+
         '<div class="lab-tools">'+btn('rhythm','Listen & tap',true)+btn('tap','Tap',false,'id="labPad" disabled')+'</div>';
       const d=build(c);
-      const transposable=s&&!(s===1&&i>=6);
-      return options+'<div class="lab-example"><h3>'+d.title+'</h3><p>'+d.hint+'</p></div>'+
-        tempo+'<div class="lab-tools">'+btn('open','View & hear')+btn('start','Start practicing',true)+
-        (transposable?cycleBtn():'')+'</div><div class="lab-tools">'+field('time','Routine length',[1,2,3,5].map(t=>t+' min'),[1,2,3,5].indexOf(c.time))+
-        btn('add','+ Add to routine',false,queue.length>=16?'disabled':'')+
-        (transposable?btn('fourths','Add all 12 keys',false,queue.length>4?'disabled':''):'')+'</div>';
+      const lead=temporary()?'Try once':s===5?feels[c.feel]:sections[s];
+      const preview=d.memory?'':btn('open',sheet(d,false,true),false,'class="lab-staff" aria-label="View full score and fingering"');
+      return '<div class="lab-example"><div aria-live="polite" aria-atomic="true"><div class="pc-caption">'+lead+
+        ' · <span id="labPace">'+c.bpm+' bpm</span></div><h3>'+d.title+'</h3><p>'+d.hint+'</p></div>'+preview+'</div>'+
+        '<div class="lab-launch">'+btn('start','Start practicing',true)+btn('hear','Listen')+
+        btn('options','Options',false,'aria-expanded="'+options+'" aria-controls="labOptions"')+'</div>'+
+        '<small class="lab-note">Start uses the mic · '+(d.wait||!rank&&!d.memory&&!d.freeBeats?'Waits for each note':'Four-beat count-in')+'</small>'+
+        '<div id="labOptions"'+(options?'':' hidden')+'>'+controls+tempo+
+        '<div class="lab-tools">'+btn('along','Play without mic')+(transposable(c)?cycleBtn():'')+
+        btn('add','Add to routine',false,queue.length>=16?'disabled':'')+'</div></div>';
     }
     function render(message=''){
       close();
-      host.innerHTML='<div class="pc-heading"><h3>'+(managing?'My routine':'Sax exercises')+'</h3>'+
-        btn('queue',managing?'← Exercises':'My routine · '+queue.length)+'</div>'+
-        (managing?routine():'<div class="lab-tabs" role="group" aria-label="Exercise family">'+sections.map((title,j)=>
-          btn('tab-'+j,title,false,'aria-pressed="'+(c.section===j)+'"')).join('')+'</div>'+panel())+
-        '<p id="labMsg" role="status"></p>';
+      const heading='<div class="pc-heading"><h3>Custom routine</h3>'+btn('queue','← Exercises')+'</div>';
+      const tabs=picker('labtopic','Exercise topic',c.section,sections.slice(1).map((title,j)=>[j+1,title]))+
+        '<div class="lab-tabs" role="group" aria-label="Exercise family">'+sections.slice(1).map((title,j)=>
+          btn('tab-'+(j+1),title,false,'aria-pressed="'+(c.section===j+1)+'"')).join('')+'</div>';
+      const tools='<div class="lab-footer"><button data-do="drill-quiz">Fingering quiz</button>'+
+        btn('queue','Custom routine'+(queue.length?' · '+queue.length:''))+'</div>';
+      host.innerHTML=(managing?heading+routine():(intro?'':tabs)+panel())+'<p id="labMsg" role="status"></p>'+
+        (managing||intro?'':alternatives()+tools);
       query('Msg').textContent=message||(!managing&&c.section===6?'Best for this rhythm · '+(best[c.item]?best[c.item]+'%':'—'):'');
       save();
       if(managing)return;
       query('Bpm').oninput=e=>{
-        close();c.bpm=+e.target.value;query('Rate').textContent=c.bpm+' bpm';save();
+        close();c.bpm=+e.target.value;query('Rate').textContent=c.bpm+' bpm';
+        if(query('Pace'))query('Pace').textContent=c.bpm+' bpm';
+        save();
       };
       if(c.section===6){
         const pad=query('Pad');
@@ -378,11 +452,18 @@ const Drills=(()=>{
     }
     function change(id,value){
       const key=id.slice(3);
-      if(key==='slot')slot=+value;
-      else{
-        c[key]=key==='scale'?value:key==='time'?[1,2,3,5][value]:+value;
+      pending='';
+      if(key==='topic'){
+        c=recommendation(+value,rank,unit);
+        options=browse=false;
+      }else if(key==='slot')slot=+value;
+      else if(key.startsWith('time')){
+        const index=Number(key.slice(4));
+        queue[index]={...queue[index],time:+value};
+      }else{
+        c[key]=key==='scale'?value:+value;
         if(key==='item')c.inversion=0;
-        if(key==='feel'||key==='level')c.item=0;
+        if(key==='feel'){c.item=0;c.level=rank}
         c=clean(c);
       }
       render();
@@ -440,14 +521,28 @@ const Drills=(()=>{
     host.onclick=e=>{
       const b=e.target.closest('[data-lab]');
       if(!b)return;
-      const [key,n]=b.dataset.lab.split('-'),j=+n;
+      let [key,n,r]=b.dataset.lab.split('-');const j=+n;
       if(key==='tap')return;
       if(key==='rhythm')return rhythm();
       let message='';
+      const confirmed=key==='confirm';
+      if(confirmed)key=pending;
+      pending='';
+      if(!confirmed&&((queue.length&&['mix','load','reset'].includes(key))||(key==='save'&&presets[slot].length))){
+        pending=key;render();host.querySelector('[data-lab="cancel"]').focus();return;
+      }
       if(key==='tab'){
-        c={...c,section:j,item:0,span:0,inversion:0};
-        if(j===0)c.item=resumeStep;
-        if(j===2)c.scale='Major';
+        if(c.section!==j||temporary())c=recommendation(j,rank,unit);
+        options=browse=false;
+      }
+      if(key==='options')options=!options;
+      if(key==='browse')browse=!browse;
+      if(key==='pick'||key==='surprise'){
+        const level=key==='pick'?+r:rank;
+        const item=key==='pick'?j:pickOne(suggested[rank][c.section].filter(i=>i!==c.item));
+        const base=key==='pick'?c:recommendation(c.section,rank,unit);
+        c=clean({...base,level,item,inversion:0});
+        options=browse=false;
       }
       if(key==='step')c.item=j;
       if(['course','silentCourse','openCourse'].includes(key)){
@@ -463,8 +558,7 @@ const Drills=(()=>{
         message=count===1?'Added '+build(c).title:'Added all twelve keys in fourths.';
       }
       if(key==='mix'){
-        const pick=n=>Math.floor(Math.random()*n);
-        queue=[[1,pick(3)],[2,pick(4)],[3,pick(2)],[4,0],[5,pick(4)]].map(([section,item])=>({...c,section,item,time:1,inversion:0,feel:pick(4)}));
+        queue=[1,2,3,4,5].map(section=>recommendation(section,rank,unit,true));
       }
       if(key==='reset')queue=[];
       if(key==='remove')queue.splice(j,1);
@@ -474,10 +568,18 @@ const Drills=(()=>{
       }
       if(key==='save'){presets[slot]=queue.slice();message='Saved set '+(slot+1)}
       if(key==='load')queue=presets[slot].slice();
-      if(['run','guide','open','start'].includes(key)){
+      if(['run','guide','open','start','hear','along'].includes(key)){
         close();return launch(key==='run'||key==='guide'?queue.map(build):[build(c)],key);
       }
       render(message);
+      if(['options','browse','cycle','queue','add','fourths','mix','reset','load','save'].includes(key))
+        host.querySelector('[data-lab="'+key+'"]')?.focus({preventScroll:true});
+      if(key==='pick'||key==='surprise'){
+        const target=host.querySelector('[data-lab="start"],[data-lab="rhythm"]');
+        target.focus({preventScroll:true});
+        if(host.getBoundingClientRect().top<0)host.scrollIntoView({block:'start'});
+      }
+      if(key==='queue')window.scrollTo(0,0);
       if(key==='tab')host.querySelector('.lab-tabs [aria-pressed=true]')?.focus({preventScroll:true});
       if(key==='step'){
         host.querySelector('.lab-steps [aria-pressed=true]').focus({preventScroll:true});
@@ -485,7 +587,8 @@ const Drills=(()=>{
       }
     };
     render();
-    return {close,change};
+    return {close,change,location:()=>({section:c.section,managing,options,browse,slot}),
+      scale:()=>c.section===2&&!managing?{key:c.key,scale:c.item===5?'Chromatic':c.scale}:null};
   }
   const families=['starter','warmup','technique','chordwork','improvise','lick'];
   function rotation(level,unit,id,random){
@@ -499,8 +602,9 @@ const Drills=(()=>{
       [[0,1],[0,1,2,3,6],[0,1,2,3,4,5,6]][rank],[0,1,2,3]
     ];
     const scale=pick([['Major','Major pentatonic','Minor pentatonic'],['Major','Major pentatonic','Minor pentatonic','Blues','Dorian','Mixolydian','Natural minor'],Object.keys(patterns)][rank]);
-    const item=pick(pool[section]);
-    const config=clean({section,item,scale,minor,key:unit.root,level:rank,bpm:unit.bpm,
+    const early=!rank&&unit===Practice.programs.beginner[0];
+    const item=pick(early?[[0,1,2,3],[0,2],[0,4],[0],[1],[0,1,2,3]][section]:pool[section]);
+    const config=clean({section,item,scale:early?'Major':scale,minor,key:unit.root,level:rank,bpm:unit.bpm,
       feel:pick([0,1,2,3]),inversion:rank?pick(rank===1?[0,1]:[0,1,2,3]):0,direction:rank?pick([0,1,2]):1});
     return config;
   }

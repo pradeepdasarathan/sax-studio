@@ -111,15 +111,11 @@
 @media(max-width:679px){
   .lab-course{grid-template-columns:minmax(0,1fr)}
   .lab-lesson{grid-row:1}
-  #pcDrills .lab-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-  #studio #pcDrills .lab-tabs button{padding:4px 0;font-size:clamp(12px,3.4vw,15px)}
-  #pcDrills .lab-tabs button:first-child{grid-column:span 2}
   #studio .lab-lesson .lab-tools button{padding-inline:6px}
   #studio .lab-outline{min-width:0}
 }
 @media(max-width:679px){
   #studio #pcDrills .pc-heading{margin-bottom:8px}
-  #pcDrills .lab-tabs{padding-block:3px;margin-bottom:10px}
   #studio .lab-lesson h3{margin:6px 0 4px}
   #studio .lab-lesson .lab-speed{margin:2px 0}
   #studio .lab-lesson p{font-size:15px}
@@ -133,4 +129,108 @@
   #pcDrills .lab-lesson .lab-tools{order:-2}
   #studio .lab-lesson .lab-tools button{font-size:14px;line-height:1.2}
   #pcDrills .lab-lesson p{order:-1}
+}
+
+/* The same level selector stays in the same place on Today and Exercises. */
+#studio .pc-program>div:first-child{max-width:560px}
+#studio .pc-program>div:first-child .pc-switch button{flex:1 1 auto;padding-inline:6px}
+#studio .pc-program h3{font-size:clamp(21px,2.3vw,25px)}
+#studio .pc-variant{display:flex;flex-direction:column;min-width:0;gap:4px}
+#pcScale:has([data-do=simple]) .pc-quality{align-items:end;grid-template-columns:2fr 3fr}
+#studio #pcScale .pc-variant button{white-space:normal;font-size:14px;line-height:1.25;padding-inline:3px}
+#pcDrills{scroll-margin-top:85px}
+#pcDrills .lab-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 18px;border-top:0;padding:0 0 14px}
+#pcDrills .lab-tabs button{font-size:clamp(14px,1.45vw,17px);padding:6px 3px;min-width:0}
+#pcDrills .lab-tabs [aria-pressed=true]{font-weight:750;background:#153940;border-color:#397977}
+#studio #pcDrills .lab-example{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;margin:0 0 14px;padding:clamp(18px,2.1vw,28px);border:1px solid #2a4159;background:linear-gradient(115deg,#121f38,#102838)}
+#studio .lab-example h3{margin:9px 0 0;font-size:clamp(23px,2.45vw,32px);text-wrap:balance}
+#studio .lab-example p{line-height:1.43;text-wrap:pretty}
+#studio .lab-example>:only-child{grid-column:1/-1}
+#studio .lab-staff{background:transparent;border:1px solid transparent;padding:0;color:#f9f4e6;min-width:0}
+#studio .lab-staff:hover{border-color:var(--pc-teal);background:#13203a}
+.lab-staff svg{display:block;width:100%;max-height:155px;fill:currentColor}
+.lab-launch{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+#studio .lab-launch button{min-height:50px;font-size:clamp(16px,1.54vw,19px)}
+#studio .lab-launch [aria-expanded=true]{color:var(--pc-teal);border-color:var(--pc-teal)}
+#studio .lab-note{margin:8px 0 0}
+#labOptions{border-top:1px solid var(--pc-line);margin:16px 0 0;padding-top:14px}
+.lab-more,.lab-footer{margin-top:18px;border-top:1px solid var(--pc-line);padding-top:12px}
+#studio .lab-more h4{margin:0;font-size:18px}
+#studio .lab-more button[data-lab=browse]{color:var(--pc-teal);border-color:transparent;background:none;padding:5px}
+.lab-picks,.lab-footer,.lab-confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lab-picks{margin-top:7px}
+#studio .lab-picks button{flex:1 1 auto;background:#192440;border-color:#304467;padding-inline:14px}
+#studio .lab-picks [aria-pressed=true],#studio .lab-picks button:hover{background:#1b3645;border-color:#4c8f93}
+#studio .lab-picks [data-lab=surprise]{color:var(--pc-gold)}
+#studio .lab-catalog small{margin-top:16px}
+.lab-footer{justify-content:space-between}
+#studio .lab-footer button{color:var(--pc-grey);background:transparent;border-color:transparent;padding-inline:3px}
+#studio .lab-footer button:hover,#studio .lab-more [data-lab=browse]:hover{color:white;text-decoration:underline}
+#studio .lab-confirm{padding:12px;margin-top:10px;background:#1e2b43;border-radius:12px}
+.lab-confirm b{flex:1 1 180px}
+#studio #pcDrills li .pc-picker{max-width:100px;margin:0}
+#studio #labOptions .lab-tools button{flex:1}
+@media(max-width:819px){
+  #pcDrills .lab-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:659px){
+  #studio .pc-program{display:grid;grid-template-columns:1fr auto}
+  #studio .pc-program:has(.pc-switch)>div{grid-column:1/-1;grid-row:2}
+  #studio .pc-program #pcLevel{grid-column:2;grid-row:1;max-width:100%;width:140px}
+  #studio .pc-program:has(.pc-switch):before{content:"Practice level";font-weight:600;color:var(--pc-grey)}
+  #studio .pc-program>div:first-child .pc-switch button{font-size:clamp(12px,3.6vw,15px);padding-inline:3px;white-space:normal}
+  #studio #pcDrills .lab-example{grid-template-columns:1fr;gap:0;padding:14px}
+  #studio .lab-staff svg{max-height:94px}
+  #studio .lab-staff{min-height:0}
+  #studio .lab-example h3{font-size:22px}
+  #studio .lab-example p{font-size:15px;margin-top:5px}
+  #studio .lab-launch button,#studio .lab-picks button,#studio .lab-footer button{padding-inline:5px;font-size:14px;line-height:1.25}
+  #studio .lab-note{font-size:13px}
+  .lab-launch{gap:5px}
+  #pcDrills .lab-tabs{gap:3px;margin-bottom:10px;padding-bottom:10px}
+  #pcDrills .lab-tabs button{font-size:clamp(13px,3.6vw,15px);padding:3px 1px;overflow-wrap:anywhere}
+  #pcDrills li{display:grid;grid-template-columns:1fr repeat(3,44px)}
+  #pcDrills li span{grid-column:1/-1}
+  #pcDrills .lab-steps button{min-height:44px}
+  .lab-more,.lab-footer{margin-top:12px;padding-top:8px}
+  #pcScale:has([data-do=simple]) .pc-quality{grid-template-columns:1fr}
+  #studio .pc-variant{display:grid;grid-template-columns:auto 1fr;align-items:center}
+  #studio #labOptions .lab-tools button{flex:auto}
+}
+@media(max-width:374px){
+  #pcDrills .lab-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #studio .lab-launch button{font-size:13px}
+  #studio .lab-launch{grid-template-columns:1.65fr 1fr 1fr}
+  #studio .lab-footer button{font-size:13px}
+}
+
+#studio #labtopic{display:none}
+@media(max-width:659px) and (max-height:740px){
+  #studio:has(#labtopic) .pc-top h2,#pcDrills .lab-tabs{display:none}
+  #studio #labtopic{display:block;width:100%;margin-bottom:10px}
+  #studio:has(#labtopic) .pc-program{margin-bottom:8px}
+  #studio #pcDrills .lab-example{padding:10px;margin-bottom:8px}
+  #studio .lab-example h3{margin:4px 0 0;font-size:20px}
+  #studio .lab-staff svg{max-height:68px}
+  #studio .lab-launch button{min-height:44px}
+}
+@media(max-width:659px) and (max-height:620px){
+  #studio .lab-staff svg{display:none}
+  #studio .lab-staff:after{content:"View score";color:var(--pc-teal)}
+}
+/* Keep the first action visible above the bottom navigation on landscape phones. */
+@media(min-width:660px) and (max-height:480px){
+  #studio:has(#labtopic){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+  #studio:has(#labtopic) :is(.pc-top,.pc-program){margin:0}
+  #studio:has(#labtopic) .pc-program>div{display:none}
+  #studio:has(#labtopic) #pcLevel{width:146px;max-width:none}
+  #studio #pcDrills:has(#labtopic){grid-column:1/-1;padding:8px 12px}
+  #pcDrills .lab-tabs{grid-template-columns:repeat(6,auto);padding-bottom:5px;margin-bottom:6px}
+  #pcDrills .lab-tabs button{font-size:13px}
+  #studio #pcDrills .lab-example{padding:6px 12px;gap:8px;grid-template-columns:3fr 2fr;margin-bottom:6px}
+  #studio .lab-example .pc-caption{display:none}
+  #studio .lab-example h3{margin:0;font-size:19px}
+  #studio .lab-example p{margin:3px 0 0;font-size:14px;line-height:1.25}
+  #studio .lab-staff svg{max-height:64px}
+  #studio .lab-launch button{min-height:44px}
 }

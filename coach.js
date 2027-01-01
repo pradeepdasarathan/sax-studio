@@ -42,7 +42,7 @@ const Coach=(()=>{
       '1 52 31 21','6 13 31','4 42 61 51','1 34',
       '6 61 71 82','4 63 41','5 51 41 22','1 14']}
   ];
-  const skills=['Steady sound','Connected fingers','Play by ear','Clean intervals','Rhythm and pulse','Shape a phrase','Chord targets','Register control','Expert · Change the ending'];
+  const skills=['Steady sound','Connected fingers','Play by ear','Clean intervals','Rhythm and pulse','Shape a phrase','Chord targets','Register control','Change the ending'];
   const types=['Major','Natural minor','Dorian','Mixolydian'];
   function settings(s={}){
     return {cycle:typeof s?.cycle?.key==="string"&&Number.isFinite(s.cycle.at)?s.cycle:null,

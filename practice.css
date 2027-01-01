@@ -599,17 +599,6 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 }
 
 /* Phrase generators share the scale picker, note strip and coach. */
-.pc-create {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}
-#studio .pc-compose {
-  display:flex;gap:16px;align-items:center;min-width:0;text-align:left;
-  border:1px solid #38507a;border-radius:18px;padding:clamp(14px,2vw,24px);
-  background:linear-gradient(115deg,#1d3050,#151f39);color:var(--pc-gold)
-}
-#studio .pc-compose:last-child {color:var(--pc-teal);background:linear-gradient(115deg,#173442,#141f38)}
-.pc-compose strong {font-size:clamp(18px,2.05vw,24px);display:block;letter-spacing:-.025em}
-#studio .pc-compose small {font-weight:470;margin-top:5px}
-#studio .pc-compose svg:first-of-type {width:24%;height:auto;flex:none;margin-left:auto}
-#studio .pc-compose:hover {border-color:currentColor}
 #studio #pcPreview [data-do=shuffle] {border-color:#537274;color:var(--pc-teal)}
 #pcScale:has([data-do=simple]) .pc-quality {grid-template-columns:repeat(2,minmax(0,1fr))}
 .pc-pulse {display:flex;align-items:center;justify-content:center;gap:5px;margin:7px auto 1px}
@@ -619,9 +608,6 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
 #studio .pc-log:has([data-do^="replay-"]) {flex-wrap:wrap;gap:10px}
 #studio .pc-log [data-do^="replay-"] {color:var(--pc-gold)}
 @media(max-width:740px){
-  .pc-create {grid-template-columns:1fr;gap:10px;margin-bottom:14px}
-  #studio .pc-compose {gap:10px}
-  #studio .pc-compose svg:first-of-type {width:22%;max-width:100px}
   #pcScale:has([data-do=simple]) .pc-switch button {padding-inline:2px;font-size:clamp(12px,3.6vw,15px)}
 }
 @media(max-width:740px),(max-height:500px) {
