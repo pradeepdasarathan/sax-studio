@@ -102,8 +102,8 @@ for(const engine of [chromium,webkit]){
     await click('names');assert(await p.isHidden('.lab-name'));
     await click('fingers');assert(await p.isHidden('#pcTarget'));
     await click('back');
-    await click('today');await click('intro');
-    assert.match(await p.innerText('.pc-program'),/Getting Started/);
+    await click('today');await click('basics');
+    assert.deepEqual(await p.locator('.pc-program button').allTextContents(),['Lessons','Adaptive coach']);
     for(const [width,height] of [[320,568],[390,844],[844,390],[834,1194],[1194,834],[1440,900]]){
       await p.setViewportSize({width,height});
       await p.waitForTimeout(80);
@@ -123,7 +123,7 @@ for(const engine of [chromium,webkit]){
       assert.ok(await p.innerText('.lab-example p'));
       assert.doesNotMatch(await p.innerText('.lab-example'),/Starts on concert|[A-G][♭♯]?\d\s+[A-G][♭♯]?\d/);
     }
-    await click('today');await click('intro');
+    await click('today');await click('basics');
     await lab('step-7');await lab('openCourse');
     assert.equal(await p.locator('#pcScore [data-step]').count(),12);
     await click('back');

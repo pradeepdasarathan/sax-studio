@@ -222,7 +222,7 @@ for(const engine of [webkit,chromium]){
     assert(two.history.every(r=>r.complete&&r.good===r.count&&r.level===null&&r.lesson===null));
     // The guided introduction runs once per step, independently of the daily plan.
     await page.evaluate(()=>probe.reset(15));
-    await click('intro');
+    await click('basics');
     const path=()=>page.evaluate(()=>Drills.pathState(14));
     assert.equal((await path()).finished,0);
     await lab('course');
@@ -251,7 +251,9 @@ for(const engine of [webkit,chromium]){
     }
     assert.match(await page.textContent('.lab-feedback'),/12 of 12 in tune/);
     assert.equal(await page.evaluate(()=>Drills.pathState(9).finished),0);
-    await click('intro');
+    await click('lesson-0');
+    assert.equal(await page.getAttribute('[data-do=lesson-0]','aria-pressed'),'true');
+    await click('basics');
     assert.equal(await page.locator('.lab-steps [data-complete=true]').count(),8);
     await lab('silentCourse');
     await run(48000);

@@ -16,6 +16,37 @@ for(const engine of [webkit,chromium]){
       await p.selectOption('#pcLevel',level);
       await p.waitForFunction(v=>JSON.parse(localStorage['sax.practice.v1.14']).level===v,level);
     };
+    // New learners see the first step under Lessons. The two higher levels
+    // must never display it, even when following an old bookmark.
+    await p.goto(base);
+    assert.equal(await p.textContent('[data-home=begin]'),'Start basics');
+    await p.tap('[data-home=routine]');
+    assert.deepEqual(await p.locator('.pc-program button').allTextContents(),['Lessons','Adaptive coach']);
+    assert.equal(await p.getAttribute('[data-do=lessons]','aria-pressed'),'true');
+    assert.equal(await p.getAttribute('[data-do=basics]','aria-pressed'),'true');
+    assert.equal(await p.locator('.lab-steps button').count(),8);
+    await p.evaluate(()=>Drills.saveStep(14,0,{complete:true,kind:'live',good:2,count:3}));
+    await p.tap('#nav [aria-label=Home]');
+    assert.equal(await p.textContent('[data-home=begin]'),'Continue basics');
+    assert.equal(await p.textContent('.ch-intro h3'),'Three left-hand notes');
+    await p.tap('[data-home=routine]');
+    assert.equal(await p.getAttribute('[data-lab=step-1]','aria-pressed'),'true');
+    for(const name of ['intermediate','advanced']){
+      await pick(name);
+      await p.goto(base+'#getting-started');
+      assert.equal(await p.inputValue('#pcLevel'),name);
+      assert.equal(await p.locator('[data-do=basics],.lab-course').count(),0);
+      assert.equal(await p.locator('.pc-stages button').count(),4);
+      await p.tap('#nav [aria-label=Home]');
+      assert(!/basics/i.test(await p.innerText('#coachHome')));
+      await p.tap('#nav [aria-label=Practice]');
+    }
+    await pick('beginner');
+    await go('basics');
+    assert.equal(await p.getAttribute('[data-lab=step-1]','aria-pressed'),'true');
+    await go('lesson-2');
+    await p.reload();
+    assert.equal(await p.getAttribute('[data-do=lesson-2]','aria-pressed'),'true');
     await p.goto(base+'#exercises');
     await p.waitForSelector('#pcDrills');
     const original=await p.evaluate(()=>{

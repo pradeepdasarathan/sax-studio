@@ -13,6 +13,7 @@ for(const engine of [webkit,chromium]){
     const click=key=>p.evaluate(k=>document.querySelector('#studio [data-do="'+k+'"]').click(),key);
     for(const mode of ['lessons','adaptive']){
       await click(mode);
+      if(mode==='lessons')await click('lesson-0');
       assert.equal(await p.textContent('[data-do=start]'),'Start practicing');
       assert.equal(await p.textContent('[data-do=options]'),'Options');
       await click('options');
