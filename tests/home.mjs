@@ -18,7 +18,7 @@ for(const engine of [webkit,chromium]){
     const key='sax.practice.v1.14';
     const original=await p.evaluate(key=>{
       const now=Date.now(),s=Practice.snapshot(14);
-      const history=s.plan.slice(0,2).map((x,i)=>({at:now-i,id:x.id,level:s.level,lesson:0,
+      const history=s.plan.slice(0,2).map((x,i)=>({at:now-i,id:x.id,level:s.level,lesson:0,expanded:true,
         title:x.title,complete:true,kind:'live',seconds:60,good:2,count:4,
         notes:[[67,67,1],[67,67,-2],[70,70,19],[70,70,17]]}));
       localStorage.setItem(key,JSON.stringify({minutes:15,history}));

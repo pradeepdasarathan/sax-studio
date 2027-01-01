@@ -102,30 +102,32 @@ for(const engine of [chromium,webkit]){
     await click('names');assert(await p.isHidden('.lab-name'));
     await click('fingers');assert(await p.isHidden('#pcTarget'));
     await click('back');
-    await lab('tab-0');
-    assert.match(await p.innerText('.lab-tabs'),/Getting Started/);
+    await click('today');await click('intro');
+    assert.match(await p.innerText('.pc-program'),/Getting Started/);
     for(const [width,height] of [[320,568],[390,844],[844,390],[834,1194],[1194,834],[1440,900]]){
       await p.setViewportSize({width,height});
       await p.waitForTimeout(80);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       assert.equal(await p.locator('.lab-steps button').count(),8);
-      assert.equal(await p.locator('.lab-tabs button').count(),7);
+      assert.equal(await p.locator('.lab-tabs button').count(),0);
     }
     await p.setViewportSize({width:834,height:1194});
     await lab('step-5');
     assert.match(await p.innerText('.lab-lesson'),/D major/);
     assert.doesNotMatch(await p.innerText('.lab-lesson'),/D4|F♯4|C♯5/);
+    await click('library');
+    assert.equal(await p.locator('.lab-tabs button').count(),6);
     for(const section of [1,2,3,4,5]){
       await lab('tab-'+section);
       assert.ok(await p.innerText('.lab-example h3'));
       assert.ok(await p.innerText('.lab-example p'));
       assert.doesNotMatch(await p.innerText('.lab-example'),/Starts on concert|[A-G][♭♯]?\d\s+[A-G][♭♯]?\d/);
     }
-    await lab('tab-0');
+    await click('today');await click('intro');
     await lab('step-7');await lab('openCourse');
     assert.equal(await p.locator('#pcScore [data-step]').count(),12);
     await click('back');
-    await lab('tab-2');
+    await click('library');await lab('tab-2');await lab('options');
     await pick('item',3);
     assert.match(await p.innerText('.lab-example h3'),/Fifths/);
     // Single-event paths, duplicate delivery and no touch refocus after the field is redrawn.
@@ -146,11 +148,11 @@ for(const engine of [chromium,webkit]){
     await pick('item',5);assert.equal(await p.locator('#labscale').count(),0);
     await pick('item',0);assert.equal(await p.inputValue('#labscale'),'Minor pentatonic');
     await pick('scale','Major');await pick('direction',0);
-    await lab('tab-3');await pick('item',5);await pick('inversion',2);
+    await lab('tab-3');await lab('options');await pick('item',5);await pick('inversion',2);
     await lab('open');assert.equal(await p.textContent('#pcTarget b'),'G4');
-    await click('back');await lab('fourths');await lab('queue');
+    await click('back');await lab('queue');await lab('fourths');
     assert.equal(await p.locator('#pcDrills li').count(),12);
-    await lab('down-0');await lab('save');await lab('reset');await lab('load');
+    await lab('down-0');await lab('save');await lab('reset');await lab('confirm');await lab('load');
     assert.match(await p.textContent('#pcDrills li:first-child'),/F · Dominant/);
     await lab('queue');await lab('tab-6');
     await p.clock.install();await p.clock.pauseAt(new Date(Date.now()+2000));

@@ -68,7 +68,7 @@ for(const engine of [webkit,chromium]){
     }
     await pick('pcLevel','advanced');
     await pick('pcSkill',2);
-    assert.match(await p.innerText('.pc-plan'),/Expert/i);
+    assert.match(await p.innerText('.pc-plan'),/Change the ending/i);
     await pick('pcLevel','beginner');
     await p.setViewportSize({width:834,height:1194});
     await p.tap('[data-do=drill-touch]');

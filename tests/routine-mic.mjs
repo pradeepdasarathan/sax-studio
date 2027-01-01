@@ -88,7 +88,8 @@ for(const engine of [webkit,chromium]){
     assert.deepEqual((await state()).tracks,['ended']);
     await click('back');
     await click('library');
-    await click('listen-steps');
+    const lab=k=>page.evaluate(k=>document.querySelector('[data-lab="'+k+'"]').click(),k);
+    await lab('start');
     assert.equal((await state()).phase,'Get ready');
     assert.deepEqual((await state()).tracks,['ended','live']);
     await click('back');
@@ -146,6 +147,7 @@ for(const engine of [webkit,chromium]){
     await click('review-67');
     assert.equal(await staffNote(),'67');
     await click('back');
+    await click('library');await lab('tab-2');await lab('browse');
     await click('drill-scale');
     assert.equal(await staffNote(),'60');
     await click('back');
@@ -197,8 +199,8 @@ for(const engine of [webkit,chromium]){
     assert.deepEqual((await state()).tracks,[]);
     await click('back');
     await click('library');
-    await click('listen-steps');
-    assert.deepEqual((await run(30000)).tracks,['ended']);
+    await lab('tab-1');await lab('start');
+    assert.deepEqual((await run(60000)).tracks,['ended']);
     assert.equal(await page.textContent('[data-do="again"]'),'Repeat exercise');
     await click('again');
     assert.equal((await state()).phase,'Get ready');
@@ -208,8 +210,7 @@ for(const engine of [webkit,chromium]){
     // Two custom exercises share a stream and do not count as lesson credits.
     await page.evaluate(()=>probe.reset(5));
     await click('library');
-    const lab=k=>page.evaluate(k=>document.querySelector('[data-lab="'+k+'"]').click(),k);
-    await lab('tab-3');await lab('add');await lab('tab-5');await lab('add');await lab('queue');await lab('run');
+    await lab('tab-3');await lab('options');await lab('add');await lab('tab-5');await lab('options');await lab('add');await lab('queue');await lab('run');
     await click('endEarly');
     const one=await run(20000);
     assert(one.held);
@@ -221,8 +222,7 @@ for(const engine of [webkit,chromium]){
     assert(two.history.every(r=>r.complete&&r.good===r.count&&r.level===null&&r.lesson===null));
     // The guided introduction runs once per step, independently of the daily plan.
     await page.evaluate(()=>probe.reset(15));
-    await click('library');
-    await lab('tab-0');
+    await click('intro');
     const path=()=>page.evaluate(()=>Drills.pathState(14));
     assert.equal((await path()).finished,0);
     await lab('course');
@@ -251,7 +251,7 @@ for(const engine of [webkit,chromium]){
     }
     assert.match(await page.textContent('.lab-feedback'),/12 of 12 in tune/);
     assert.equal(await page.evaluate(()=>Drills.pathState(9).finished),0);
-    await click('library');
+    await click('intro');
     assert.equal(await page.locator('.lab-steps [data-complete=true]').count(),8);
     await lab('silentCourse');
     await run(48000);
