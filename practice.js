@@ -159,6 +159,12 @@ const Practice = (() => {
     ]
   };
   const levels=Object.keys(programs);
+  if(typeof Drills!=='undefined')for(const [level,units] of Object.entries(programs)){
+    for(const unit of units){
+      unit.original=unit.ids;
+      unit.ids=unit.ids.concat(Drills.families.slice(level==='beginner'?0:1));
+    }
+  }
   const levelName=level=>level[0].toUpperCase()+level.slice(1);
   function lessonDrill(level,lesson,id,random) {
     const {root,minor,color}=programs[level][lesson];
@@ -217,7 +223,15 @@ const Practice = (() => {
       if(order.length>=3)break;
       if(id!=='quiz'&&id!=='g')order.push(id);
     }
-    return order.concat(rest.filter(id=>!order.includes(id)));
+    const slots=order.concat(rest.filter(id=>!order.includes(id)));
+    if(unit.original&&unit.ids.length>unit.original.length){
+      // Keep room for the lesson scale and quiz in longer routines.
+      for(const [id,index] of [['scale',6],['quiz',7]]){
+        const pos=slots.indexOf(id);
+        if(pos>index)[slots[index],slots[pos]]=[id,slots[index]];
+      }
+    }
+    return slots;
   }
   function routineDraw(level,lesson,history,today,horn,mix) {
     const unit=programs[level][lesson], {ids}=unit;
@@ -226,6 +240,16 @@ const Practice = (() => {
     const latest=previous.filter((r,i)=>previous.findIndex(x=>x.id===r.id)===i);
     const focus=latest.filter(r=>r.good/r.count<.8).sort((a,b)=>a.good/a.count-b.good/b.count)[0];
     const group=[horn,level,lesson].join('/');
+    // Honor routines that were started before the exercise library expanded.
+    const original=unit.original;
+    if(original&&(!mix||mix.date!==today||mix.order?.length===original.length)){
+      const started=history.filter(r=>day(new Date(r.at))===today&&sameLesson(r,level,lesson));
+      const legacy=mix?.date===today&&Array.isArray(mix.order)&&mix.order.length===original.length&&original.every(id=>mix.order.includes(id));
+      if(legacy||started.length&&started.every(r=>!r.expanded&&original.includes(r.id))){
+        const before=legacy?mix.order:dailyOrder({...unit,ids:original},focus?.id,today,group);
+        return {order:before.concat(ids.slice(original.length)),draw:legacy?mix.draw:0,review:focus?.id};
+      }
+    }
     const saved=mix?.date===today && Array.isArray(mix.order) && mix.order.length===ids.length &&
       ids.every(id=>mix.order.includes(id)) && Number.isSafeInteger(mix.draw);
     const order=saved?mix.order:dailyOrder(unit,focus?.id,today,group);
@@ -238,6 +262,12 @@ const Practice = (() => {
   function planExercises(level,lesson,minutes,history,today,horn,{order,draw,review}) {
     return lengths[minutes].map((time,i)=>{
       const id=order[i],random=dailyRandom([today,horn,level,lesson,draw,id].join('/'));
+      if(typeof Drills!=='undefined'&&Drills.families.includes(id)){
+        const prior=history.find(r=>r.complete&&r.id===id&&sameLesson(r,level,lesson)&&day(new Date(r.at))===today);
+        const unit=programs[level][lesson];
+        const config=prior?.studioConfig?.section===Drills.families.indexOf(id)?Drills.clean(prior.studioConfig):Drills.rotation(level,unit,id,random);
+        return {...Drills.build(config),studioConfig:config,id,time,review:i===0&&review===id};
+      }
       const exercise=lessonDrill(level,lesson,id,random);
       if(exercise.phrase){
         const completed=history.find(r=>r.complete && r.id===id && sameLesson(r,level,lesson) && day(new Date(r.at))===today);
@@ -404,7 +434,20 @@ const Practice = (() => {
     let {minutes,saved,history,level='beginner',positions={},completed={},mixes={},coach}=readState(horn);
     coach=Coach.settings(coach);
     if(custom?.coachHome)coach.on=true;
-    let daily,autoRun=false,advanceTimer;
+    let daily,autoRun=false,advanceTimer,studioUI,studioRun,lessonOrder;
+    function launchStudio(items,source,position=0){
+      studioUI=null;
+      if(source==='open'||source==='start'){
+        choose(items[0],false,items[0].bpm,items[0].wait?'wait':'beat');
+        if(source==='start')startRound();
+        return;
+      }
+      plan=items.map((item,i)=>({...item,id:item.id+'-'+i}));
+      studioRun={at:Date.now(),index:position,course:items[0].courseIndex!=null};
+      autoRun=true;
+      mode=source==='guide'||source==='silentCourse'?'guide':'beat';
+      startDrill(plan[position],source);
+    }
     const tier=()=>levels.indexOf(level);
     let lesson=positions[level]??0;
     const current=()=>programs[level][lesson];
@@ -413,14 +456,14 @@ const Practice = (() => {
     let mode='wait', bpm=60, notation=true, active=false, cancel=()=>{}, results=[], selected=0;
     let today = day(new Date()), plan, answerQuiz, nextMix, loop=false;
     const targetSeconds=()=>guided ? plan.find(x=>x.id===d.id).time*60 : 0;
-    const drillSeconds=()=>routine().filter(r=>r.id===d.id).reduce((s,r)=>s+r.seconds,0);
+    const drillSeconds=()=>(studioRun?history.filter(r=>r.at>=studioRun.at):routine()).filter(r=>r.id===d.id).reduce((s,r)=>s+r.seconds,0);
     history=validHistory(history);
     function save() {
       try { localStorage.setItem(storeKey, JSON.stringify({minutes,history,level,positions,completed,mixes,coach})); saved=true; }
       catch { saved=false; }
     }
     const todays = () => history.filter(r=>day(new Date(r.at))===today);
-    const done = id => routine().some(r=>r.id===id && r.complete);
+    const done = id => studioRun?plan.findIndex(x=>x.id===id)<studioRun.index:routine().some(r=>r.id===id && r.complete);
     function selectLesson(name,index,focus){
       selectedQuiz=null;
       level=name;lesson=index;positions[level]=lesson;
@@ -443,8 +486,16 @@ const Practice = (() => {
       plan=plan.map(x=>x.id==='quiz'?{...x,...selectedQuiz}:x);
     }
     function startDrill(exercise,source){
+      if(studioRun){
+        studioRun.index=plan.indexOf(exercise);
+        const nextMode=mode==='guide'?'guide':exercise.wait?'wait':studioRun.course?mode:'beat';
+        const tempo=studioRun.course&&source==='next'?bpm:exercise.bpm;
+        choose(exercise,true,tempo,nextMode,Listening.held);
+        if(source!=='openCourse')startRound();
+        return;
+      }
       const continueMode=source==='next';
-      if(!continueMode)autoRun=!!exercise.coach && coach.auto && ['start','options'].includes(source);
+      if(!continueMode)autoRun=!!exercise.coach && !exercise.studio && coach.auto && ['start','options'].includes(source);
       const resume=continueMode && Listening.held;
       const nextMode=continueMode?mode:exercise.coach||level==='advanced'?'beat':'wait';
       choose(exercise,true,resume?bpm:daily?.bpm||current().bpm,nextMode,resume);
@@ -452,14 +503,17 @@ const Practice = (() => {
     }
     function record(data) {
       today=day(new Date());
-      history.unshift({at:Date.now(),id:d.id,title:d.title,phrase:d.phrase,level:guided?level:null,lesson:guided&&!daily?lesson:null,
+      if(guided&&!daily&&!studioRun&&lessonOrder?.date===today)mixes[level+lesson]=lessonOrder;
+      history.unshift({at:Date.now(),id:d.id,title:d.title,phrase:d.phrase,level:guided&&!studioRun?level:null,lesson:guided&&!daily&&!studioRun?lesson:null,
+        expanded:!!(guided&&!daily&&!studioRun),studioConfig:d.studioConfig,
         ...(guided&&daily?{coachKey:daily.key,skill:daily.skill,scaleName:daily.scale.title}:{}),...data});
       history=history.slice(0,300);
-      if(guided && !daily && plan.every(x=>done(x.id))){
+      if(guided && !daily && !studioRun && plan.every(x=>done(x.id))){
         completed[level]??=[];
         completed[level][lesson]=true;
       }
       save();
+      if(studioRun?.course&&!Drills.saveStep(horn,d.courseIndex,data))saved=false;
     }
     function previewState(playing) {
       const button=root.querySelector('[data-do="demo"]');
@@ -486,6 +540,7 @@ const Practice = (() => {
       $('pcAdvance')?.remove();
     }
     function stop(keepMic=false) {
+      studioUI?.close();
       pauseAdvance();
       cancel(); cancel=()=>{};
       active=false;
@@ -504,6 +559,7 @@ const Practice = (() => {
       stop(more);
     }
     function suspend() {
+      studioUI?.close();
       pauseAdvance();
       if (active) { stop(); setup('Paused. Start again when you’re ready.'); }
       else {
@@ -516,8 +572,16 @@ const Practice = (() => {
       else if(view==='today' && today!==day(new Date()))dashboard('today',false);
     };
     const narrowScore=matchMedia('(max-width:659px)');
+    const hasSheet=()=>d&&!d.chords&&!d.memory&&d.id!=='quiz';
+    let labels=true,fingers=true;
     function resizeSong(){
       if(!$('pcScore'))return;
+      if(hasSheet()){
+        if($('pcScore').dataset.small!==String(narrowScore.matches))drawSong();
+        else markSong(selected);
+        if(active)positionControls(true);
+        return;
+      }
       if(notation && $('pcScore').childElementCount!==(narrowScore.matches?4:2))drawSong();
       else markSong(selected);
       if(active || $('pcPreview').querySelector('[aria-pressed=true]')){
@@ -536,6 +600,10 @@ const Practice = (() => {
       window.removeEventListener('resize',resizeSong);
       document.removeEventListener('visibilitychange',hidden);
       window.removeEventListener('pagehide',suspend);
+      root.removeEventListener('pointerdown',pickerPointer);
+      root.removeEventListener('keydown',pickerKey);
+      root.removeEventListener('input',pickerEvent);
+      root.removeEventListener('change',pickerEvent);
       root.onclick=null; answerQuiz=null;
       dispose=()=>{};
     };
@@ -544,33 +612,37 @@ const Practice = (() => {
       view=screen;
       root.innerHTML='<div id="studio"><div class="pc-top">'+(home?
         '<h2>Practice</h2>'+buttonGroup([['today','Today'],['library','Exercises'],['history','Progress']],screen):
-        action('back','‹ '+(returnToScale?'Practice':guided?'Today':'Exercises'),'pc-link')+
+        action('back','‹ '+(returnToScale?'Practice':guided&&!studioRun?'Today':'Exercises'),'pc-link')+
         (Listening.held?'<span id="pcHeld" role="status">'+action('micOff','Mic on · Stop')+'</span>':'<span class="pc-caption">'+
-          (guided?levelName(level)+' · '+plan.find(x=>x.id===d.id).time+' min target':'Practice studio')+'</span>'))+
+          (studioRun?.course?'Getting Started · '+(studioRun.index+1)+' of '+plan.length:
+            guided?(studioRun?'Exercise '+(studioRun.index+1)+' of '+plan.length:levelName(level))+' · '+plan.find(x=>x.id===d.id).time+' min target':'Practice studio')+'</span>'))+
         '</div>'+(saved?'':'<p role="alert">Browser storage unavailable. Progress may be lost when you leave Practice.</p>')+body+'</div>';
       if (scroll) window.scrollTo(0,0);
     }
-    // A native dialog keeps the choice in the app, including in standalone iPad mode.
-    // Commit on an explicit button tap, after dismissing the panel.
     function picker(id,label,value,items){
-      const current=items.find(item=>item[0]===value);
-      const title=current?.[1]||label;
-      return '<button class="pc-picker" id="'+id+'" aria-haspopup="dialog" aria-controls="'+id+'Menu" aria-label="'+
-        esc(current?label+' · '+title:label)+'" data-chosen="'+!!current+'"><span>'+esc(title)+'</span>'+icon('arrow')+'</button>'+
-        '<dialog class="pc-menu" id="'+id+'Menu" aria-labelledby="'+id+'Title">'+
-        '<div class="pc-heading"><h3 id="'+id+'Title">'+esc(label)+'</h3><button class="pc-link" data-cancel>Cancel</button></div>'+
-        '<div class="pc-items">'+items.map(([key,text,detail])=>'<button data-choice="'+esc(key)+'" aria-pressed="'+(key===value)+'">'+
-          '<span>'+esc(text)+(detail?'<small>'+esc(detail)+'</small>':'')+'</span>'+(key===value?icon('done'):'')+'</button>').join('')+'</div></dialog>';
+      const chosen=items.some(([key])=>String(key)===String(value));
+      return '<select class="pc-picker" id="'+id+'" aria-label="'+esc(label)+'" data-chosen="'+chosen+'">'+
+        (chosen?'':'<option value="" disabled selected>'+esc(label)+'</option>')+
+        items.map(([key,text,detail])=>'<option value="'+esc(key)+'"'+(String(key)===String(value)?' selected':'')+'>'+
+          esc(detail?text+' · '+detail:text)+'</option>').join('')+'</select>';
     }
-    function openPicker(trigger){
-      const id=trigger.id, panel=$(id+'Menu');
-      panel.onclick=e=>{
-        const choice=e.target.closest('[data-choice]');
-        if(!choice && !e.target.closest('[data-cancel]') && e.target!==panel)return;
-        panel.close();
-        if(!choice || choice.getAttribute('aria-pressed')==='true')return;
-        const v=choice.dataset.choice;
-        if(id==='pcOther')return changeScale(d.root,v,d.direction,'#pcOther');
+    // Keep native touch handling. A new field must not take focus as the OS picker closes.
+    function pickerPointer(event){
+      if(event.target.matches('select.pc-picker')){
+        event.target.dataset.pointer='true';
+        if(event.target.id.startsWith('lab'))studioUI?.close();
+      }
+    }
+    function pickerKey(event){
+      if(event.target.matches('select.pc-picker'))delete event.target.dataset.pointer;
+    }
+    function applyPicker(field){
+      if(!root.contains(field)||!field.selectedOptions.length||field.selectedOptions[0].defaultSelected)return;
+      const {id,value:v}=field;
+      const keyboard=document.activeElement===field&&!field.dataset.pointer&&field.matches(':focus-visible');
+      if(id.startsWith('lab'))studioUI.change(id,v);
+      else if(id==='pcOther')changeScale(d.root,v,d.direction);
+      else{
         const expanded=$('pcChoices')?.open;
         if(id==='pcLevel')selectLesson(v,positions[v]??0);
         else {
@@ -582,13 +654,20 @@ const Practice = (() => {
           dashboard('today',false);
         }
         if(expanded)$('pcChoices').open=true;
-        $(id).focus({preventScroll:true});
-      };
-      panel.showModal();
-      const selected=panel.querySelector('[aria-pressed=true]')||panel.querySelector('[data-choice]');
-      selected.focus({preventScroll:true});
-      selected.scrollIntoView({block:'nearest'});
+      }
+      if(keyboard)$(id)?.focus({preventScroll:true});
     }
+    function pickerEvent(event){
+      const field=event.target;
+      if(!field.matches('select.pc-picker'))return;
+      // Let change commit first. An input-only fallback skips stale controls after a redraw.
+      if(event.type==='input')setTimeout(()=>applyPicker(field),0);
+      else applyPicker(field);
+    }
+    root.addEventListener('pointerdown',pickerPointer);
+    root.addEventListener('keydown',pickerKey);
+    root.addEventListener('input',pickerEvent);
+    root.addEventListener('change',pickerEvent);
     function routineLaunch(next) {
       const quiz=(next||plan[0]).id==='quiz';
       const label=quiz?'Start quiz':!next?'Repeat routine':'Start practicing';
@@ -596,14 +675,15 @@ const Practice = (() => {
         (quiz?'':action('options','Options'))+'</div>'+
         (quiz?'':'<small>Starts with mic · Four-beat count-in</small>');
     }
-    function dashboard(screen='today',scroll=true) {
+    function dashboard(screen='today',scroll=true,tapPattern) {
       stop();
-      returnToScale=null;daily=null;autoRun=false;
+      studioRun=studioUI=null;returnToScale=null;daily=null;autoRun=false;
       today=day(new Date());
       if(screen==='library') {
         const group=(title,ids)=>'<div class="pc-card"><h3>'+title+'</h3>'+ids.map(id=>row(id,id==='quiz'?'10 turns':id==='scale'?'12 keys':drill(id).notes.length+' notes',false,id==='quiz'?libraryQuiz:undefined)).join('')+'</div>';
-        display(phraseLibrary()+'<div class="pc-grid"><div>'+group('Start here',['hold','steps','echo','tune','quiz'])+'</div><div>'+
+        display('<div id="pcDrills" class="pc-card"></div>'+phraseLibrary()+'<div class="pc-grid"><div>'+group('Quick drills',['hold','steps','echo','tune','quiz'])+'</div><div>'+
           group('Scales & patterns',['scale','repeat','g','blues'])+group('Register changes',['low','cross'])+'</div></div>',screen);
+        studioUI=Drills.mount($('pcDrills'),horn,launchStudio,picker,tapPattern);
         return;
       }
       if(screen==='history') return showHistory();
@@ -613,6 +693,7 @@ const Practice = (() => {
       const course=programs[level],unit=current(),mix=mixes[level+lesson];
       const selection=routineDraw(level,lesson,history,today,horn,mix);
       const {order,draw}=selection;
+      lessonOrder={date:today,order,draw};
       plan=planExercises(level,lesson,minutes,history,today,horn,selection);
       if(selectedQuiz)plan=plan.map(x=>x.id==='quiz'?{...x,...selectedQuiz}:x);
       const shuffledOrder=shuffleRoutine(unit,order,plan.length,new Set(unit.ids.filter(done)));
@@ -640,7 +721,10 @@ const Practice = (() => {
         (nextMix?action('mix',icon('shuffle')+'Shuffle','pc-mix'):'')+'</div>'+
         plan.map(x=>row(x.id,x.time+' min',done(x.id),x)).join('')+'</div></div>'+
         '<div class="pc-summary">'+icon('mic')+'<div><strong>Live Coach</strong><small>Tap a mic to start an exercise. Use Next to keep the mic connected. Audio is never saved.</small></div>'+action('quick','Try with mic')+'</div>'+
-        (sum?'<p>Today · '+formatTime(sum)+' in completed rounds, including guided play-alongs.</p>':''),screen,scroll);
+        rhythmBonus()+(sum?'<p>Today · '+formatTime(sum)+' in completed rounds, including guided play-alongs.</p>':''),screen,scroll);
+    }
+    function rhythmBonus(){
+      return '<div class="pc-summary">'+icon('steps')+'<div><strong>Daily rhythm</strong><small>Listen and tap back · No sax or mic needed</small></div>'+action('taps','Try rhythm')+'</div>';
     }
     function showCoach(tabs,scroll){
       daily=Coach.build(coach,level,minutes,history);
@@ -652,7 +736,7 @@ const Practice = (() => {
       const field=(id,label,value,items)=>'<div><small>'+label+'</small>'+picker(id,label,value,items)+'</div>';
       const settings=field('pcSong','Song',coach.tune,[[-1,'Daily pick',coach.tune<0?piece.title:'Choose for me'],...Coach.tunes.map((t,i)=>[i,t.title,t.feel])])+
         field('pcRoot','Written key',coach.root,[[-1,'Song key',scaleRoot(Coach.tunes[daily.index].root,scale.type)],...N.map((_,i)=>[i,scaleRoot(i,scale.type)])])+
-        field('pcType','Scale',coach.type,[['','Song scale',Coach.tunes[daily.index].type],...Coach.types.map(t=>[t,t])])+
+        field('pcType','Scale',coach.type,[['','Song scale'],...Coach.types.map(t=>[t,t])])+
         field('pcSkill','Focus',coach.step[tier()],Coach.skills.slice(tier()*3,tier()*3+3).map((a,i)=>[i,a]));
       const hints={breath:'Long tones in '+scale.title,links:'Connect notes in '+scale.title,
         touch:'Slur, then tongue the opening',recall:'Play the opening from memory',
@@ -672,7 +756,7 @@ const Practice = (() => {
         '<div class="pc-card pc-plan"><div class="pc-heading"><div><h3>Steps to '+piece.title+'</h3><em>'+count+' of '+plan.length+' done · '+skill+'</em></div></div>'+
         (target?'<div class="pc-focus"><strong>From '+target.count+' recent attempts</strong><p>'+target.reason+'</p></div>':'')+
         plan.map(x=>row(x.id,x.time+' min',done(x.id),{...x,description:x.id==='links'&&x.description||hints[x.id]})).join('')+
-        '<small>Tap a step for options or its mic to begin immediately.</small></div></div>','today',scroll);
+        '<small>Tap a step for options or its mic to begin immediately.</small></div></div>'+rhythmBonus(),'today',scroll);
       $('pcAuto').onchange=e=>{coach.auto=e.target.checked;save()};
     }
     function nextBreak(){
@@ -724,14 +808,14 @@ const Practice = (() => {
     function choose(exercise,inPlan=false,pace=60,coachMode='wait',keepMic=false) {
       stop(keepMic);
       d=exercise; guided=inPlan; bpm=pace;
-      mode=coachMode; results=[];loop=guided && autoRun;
+      mode=coachMode; results=[];loop=guided && autoRun && !studioRun?.course;
       setup();
     }
     function strip(report=false) {
       return '<div class="pc-strip" id="pcStrip">'+d.notes.map((m,i)=>{
         const result=results[i];
         const beats=d.rhythm?.[i];
-        const pulse=beats%1>0&&!report?'<small>'+(beats>1?'1½ beats':'½ beat')+'</small>':beats && !report?'<span class="pc-pulse" aria-hidden="true">'+'<i></i>'.repeat(beats)+'</span>':'';
+        const pulse=beats%1>0&&!report?'<small>'+(beats>1?'1½ beats':beats===2/3?'⅔ beat':beats===1/3?'⅓ beat':'½ beat')+'</small>':beats && !report?'<span class="pc-pulse" aria-hidden="true">'+'<i></i>'.repeat(beats)+'</span>':'';
         return '<button data-do="note-'+i+'" aria-label="'+name(d,i)+(beats?' · '+beats+(beats===1?' beat':' beats'):'')+(report?' '+status(result):'')+'" aria-pressed="'+(i===selected)+'"><strong>'+name(d,i)+'</strong>'+
           (report?'<small class="'+(close(result)?'pc-good':'pc-alert')+'">'+status(result)+'</small>':chart(m))+pulse+'</button>';
       }).join('')+'</div>';
@@ -740,7 +824,8 @@ const Practice = (() => {
       const sheet=$('pcScore');
       if(!sheet)return;
       sheet.hidden=!notation;
-      sheet.innerHTML=notation?Melody.coachStaff(d,narrowScore.matches?2:4):'';
+      sheet.innerHTML=notation?(hasSheet()?Drills.sheet(d,narrowScore.matches):Melody.coachStaff(d,narrowScore.matches?2:4)):'';
+      sheet.dataset.small=String(narrowScore.matches);
       if(active)sheet.querySelectorAll('[data-step]').forEach(n=>n.setAttribute('tabindex','-1'));
       sheet.onkeydown=e=>{
         if(!active && e.target.dataset.step!=null && ['Enter',' '].includes(e.key)){
@@ -766,7 +851,7 @@ const Practice = (() => {
     }
     function focusNote(i) {
       selected=i;
-      if(d.chords)markSong(i);
+      if($('pcScore'))markSong(i);
       const strip=$('pcStrip');
       Array.from(strip.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
       const btn=strip.children[i];
@@ -797,7 +882,7 @@ const Practice = (() => {
       if(d.phrase)selectQuiz(d);
       results=[];
       setup('',true);
-      root.querySelector(focus)?.focus({preventScroll:true});
+      if(focus)root.querySelector(focus)?.focus({preventScroll:true});
     }
     function newPhrase(extended,focus) {
       const {kind,root:key,type}=d.phrase;
@@ -812,13 +897,16 @@ const Practice = (() => {
       selected=0;
       const help=d.chords&&mode==='guide'?'Play the melody over the backing after a one-bar count-in. No mic or score.':mode==='wait'?'Play each note at your own pace. The coach waits for a steady match.':
         mode==='beat' && d.chords?'Follow the highlighted notes after four clicks.':
+        mode==='beat' && hasSheet() && notation?'Start after four clicks. Follow the gold note.':
         mode==='beat' && d.rhythm?'Start after four clicks. Each dot under a note lasts one beat.':
         mode==='beat'?'Follow the beat after four clicks. Play each note for '+d.beats+' beat'+(d.beats===1?'':'s')+'.':'Listen to each note, then play it back. The microphone stays off.';
-      display('<div class="pc-heading"><h3>'+d.title+'</h3>'+action('staff',notation?'Hide staff':'Show staff','pc-link')+'</div>'+
+      display('<div class="pc-heading lab-title"><h3>'+d.title+'</h3>'+
+        (hasSheet()?'<div class="lab-controls"><button data-do="names" aria-pressed="'+labels+'">Names</button><button data-do="fingers" aria-pressed="'+fingers+'">Fingering</button></div>':'')+action('staff',notation?'Hide staff':'Show staff','pc-link')+'</div>'+
         (d.chords?'<div id="pcScore" role="group" aria-label="Full song · written '+d.scale.title+'"></div>':'')+
         (d.type?scalePicker():'')+
-        '<div class="pc-work"><div class="pc-card pc-left"><div class="pc-target" id="pcTarget"></div>'+strip()+
-        (d.rhythm?'<div class="pc-rhythm">Each dot is one beat. Tap a note to hear it.</div>':'')+
+        '<div class="pc-work'+(hasSheet()?' lab-work':'')+'" data-names="'+labels+'" data-fingers="'+fingers+'"><div class="pc-card pc-left"><div class="pc-target" id="pcTarget"></div>'+
+        (hasSheet()?'<div id="pcScore" role="group" aria-label="Written exercise"></div>':'')+strip()+
+        (d.rhythm&&!d.studio?'<div class="pc-rhythm">Each dot is one beat. Tap a note to hear it.</div>':'')+
         '<div class="pc-actions" id="pcPreview">'+(d.chords?action('demo','Hear song')+action('backing','Backing only'):
           (d.phrase?action('shuffle','New phrase'):action('hear','Hear note'))+action('demo','Hear phrase'))+'</div></div>'+
         '<div class="pc-card pc-right"><div class="pc-caption">'+icon('mic')+' Live Coach</div>'+
@@ -826,19 +914,19 @@ const Practice = (() => {
         '<p>'+help+'</p><label class="pc-tempo"><span>Tempo <b id="pcBpm">'+bpm+' bpm</b></span><input type="range" min="30" max="180" value="'+bpm+'" id="pcSpeed"></label>'+
         (d.type&&!d.phrase?buttonGroup([['dir-up','Up'],['dir-down','Down'],['dir-both','Up & down']],'dir-'+d.direction):'')+
         '<p>'+d.hint+'</p>'+
-        (guided && drillSeconds()<targetSeconds()?'<label class="pc-loop"><input type="checkbox" id="pcLoop" '+(loop?'checked':'')+'> Repeat rounds for '+formatTime(targetSeconds()-drillSeconds())+'</label>':'')+
+        (guided && !studioRun?.course && drillSeconds()<targetSeconds()?'<label class="pc-loop"><input type="checkbox" id="pcLoop" '+(loop?'checked':'')+'> Repeat rounds for '+formatTime(targetSeconds()-drillSeconds())+'</label>':'')+
         '<div id="pcMessage"  role="status">'+esc(message)+'</div>'+
         action('begin',mode==='guide'?'Start play-along':icon('mic')+' Start practicing','on pc-primary')+
         '<small>'+(mode==='guide'?'Ungraded practice':guided?'The mic stays on between exercises. Audio is never saved.':'Pitch estimates only. Audio stays on this device and is never saved.')+'</small></div>'+
         '<div hidden id="pcRun"><h3 id="pcPhase" role="status"></h3><div id="pcDots"></div><div id="pcRead"></div><div id="pcPlot"></div>'+
         '<p id="pcCue"></p><div class="mic-input" id="pcInput" hidden></div>'+
         '<div class="pc-actions">'+(d.coach?'<button hidden data-do="endEarly">Last round</button>':'')+action('skip','Skip note')+'<button id="pcRetry" hidden>Retry mic</button>'+action('stop','Stop','on')+'</div></div></div></div>','setup',!keepPosition);
-      if(d.chords)drawSong();
+      if($('pcScore'))drawSong();
       previewState(false);
       root.querySelector('[data-do="staff"]').setAttribute('aria-expanded',String(notation));
       if($('pcLoop'))$('pcLoop').onchange=e=>{loop=e.target.checked};
       if(message && !wide.matches)$('pcMessage').scrollIntoView({block:'center'});
-      $('pcSpeed').oninput=e=>{if(d.chords)stopPreview();bpm=Number(e.target.value);$('pcBpm').textContent=bpm+' bpm'};
+      $('pcSpeed').oninput=e=>{if($('pcScore'))stopPreview();bpm=Number(e.target.value);$('pcBpm').textContent=bpm+' bpm'};
       focusNote(0);
       if(d.chords&&!keepPosition&&!message){
         positionControls();
@@ -966,7 +1054,7 @@ const Practice = (() => {
           if(!free) graph.innerHTML=plot([],duration);
         }
         if(key==='reply'){phase.textContent='Your turn';cue.textContent='Echo after two beats.';return}
-        if(key==='improv'){phase.textContent='Improvise';cue.textContent='Land on '+name(d,index)+' after '+beats+' beats.';return}
+        if(key==='improv'){phase.textContent='Improvise';cue.textContent=(d.cues?.[index]||'Land on '+name(d,index))+' after '+beats+' beats.';return}
         if(d.memory && (key==='listen'||key==='play')){
           phase.textContent=key==='listen'?'Listen':'Echo';
           cue.textContent=(index+1)+' of '+d.notes.length;
@@ -976,6 +1064,7 @@ const Practice = (() => {
         cue.textContent=key==='count'?(d.coach?d.hint:'Start after four beats.'):key==='rest'?'Take a breath.':
           (index+1)+' of '+d.notes.length+(key==='play'&&mode==='wait'?' · Hold for '+beats+(beats===1?' beat':' beats'):'');
         if(key==='play'&&d.id==='touch')cue.textContent=index<d.notes.length/2?'Connect the notes.':'Lightly tongue each note.';
+        if(key==='play'&&d.cues)cue.textContent=d.cues[index];
         if(key==='play'&&d.bars)cue.textContent='Bar '+d.bars[index]+' / 8 · '+beats+(beats===1?' beat':' beats');
       }
       function finish(now) {
@@ -1098,9 +1187,9 @@ const Practice = (() => {
       }
       const ready=()=>{
         enter('count',performance.now());
-        if(d.coach)positionControls();
+        if(d.coach||hasSheet())positionControls();
       };
-      if(d.coach){
+      if(d.coach||hasSheet()){
         // Meter, cue and orientation changes can shift Stop after the count-in.
         const observer=new ResizeObserver(()=>{if(active)positionControls()});
         observer.observe($('pcRun'));
@@ -1167,6 +1256,26 @@ const Practice = (() => {
     }
     function after() {
       const next=guided && plan.find(x=>!done(x.id)&&x.id!==d.id);
+      if(studioRun?.course){
+        const {finished,pending}=Drills.pathState(horn);
+        let feedback=finished+' of '+plan.length+' steps complete';
+        if(d.check&&mode==='guide')feedback+=' · Try the check with the mic for a pitch score.';
+        else if(d.check&&results.every(r=>!r.missing)){
+          const problems=results.filter(r=>!close(r));
+          feedback+=' · '+(results.length-problems.length)+' of '+results.length+' in tune. ';
+          if(problems.length){
+            const m=problems[0].target;
+            const revisit=m>=73?4:m===66?5:m<=65?2:1;
+            feedback+='Try '+plan[revisit].title+' again for '+pitch(m)+'.';
+          }else feedback+='All notes centered. Try a scale in Today.';
+        }
+        if(d.check&&pending>=0)feedback+=' Next unfinished step · '+plan[pending].title+'.';
+        return '<div class="lab-feedback">'+feedback+'</div><div class="pc-actions">'+action('again','Repeat')+
+          (next?action('next','Next · '+next.title,'on'):action('library','Getting Started','on'))+'</div>'+
+          (d.check&&pending<0?action('today','Go to Today','pc-link'):'');
+      }
+      if(d.studio&&(!guided||studioRun))return '<div class="pc-actions">'+action('again','Repeat exercise')+
+        (next?action('next','Next · '+next.title,'on'):action('library','Back to exercises','on'))+'</div>';
       const budget=targetSeconds();
       const summary=guided?'<p>'+d.title+' today · '+formatTime(drillSeconds())+' of '+formatTime(budget)+' suggested</p>':'';
       const extra=d.type && next?.id!=='quiz'?action('scaleQuiz','Quiz this scale','pc-link'):'';
@@ -1276,14 +1385,14 @@ const Practice = (() => {
       };
     }
     root.onclick=event=>{
-      const trigger=event.target.closest('.pc-picker');
-      if(trigger)return openPicker(trigger);
-      const key=event.target.closest('[data-do]')?.dataset.do;
+      const step=event.target.closest('.lab-work [data-step]')?.dataset.step;
+      const key=step!=null?'note-'+step:event.target.closest('[data-do]')?.dataset.do;
       if(!key) return;
       const [what,n]=key.split('-');
       if(key==='adaptive'||key==='lessons'){
         coach.on=key==='adaptive';selectedQuiz=libraryQuiz=null;save();return dashboard('today',false);
       }
+      if(key&&studioUI)studioUI.close();
       if(key==='pauseAdvance'){autoRun=false;pauseAdvance();return}
       if(key==='listenSong'||key==='backing')return audition(key);
       if(advanceTimer && key){autoRun=false;pauseAdvance()}
@@ -1300,7 +1409,8 @@ const Practice = (() => {
         returnToScale=null;
         return choose(previous.exercise,previous.guided,previous.bpm,previous.mode);
       }
-      if(key==='back') return dashboard(guided?'today':'library');
+      if(key==='back') return dashboard(guided&&!studioRun?'today':'library');
+      if(key==='taps')return dashboard('library',true,Math.floor(dailyRandom(today+level+horn)()*[2,6,8][tier()]));
       if(key==='mix')return shuffleToday();
       if(what==='time') {minutes=Number(n); save();return dashboard('today',false)}
       if(what==='review') return choose(review(+n));
@@ -1348,12 +1458,22 @@ const Practice = (() => {
         return;
       }
       if(['wait','beat','guide'].includes(key)) {mode=key;return setup('',true)}
+      if(key==='names'||key==='fingers'){
+        const work=root.querySelector('.lab-work');
+        if(key==='names')labels=!labels;else fingers=!fingers;
+        const value=key==='names'?labels:fingers;
+        work.dataset[key]=value;
+        event.target.closest('button').setAttribute('aria-pressed',String(value));
+        markSong(selected);
+        if(active)positionControls(true);
+        return;
+      }
       if(key==='staff'){
         notation=!notation;
         const button=event.target.closest('[data-do="staff"]');
         button.textContent=notation?'Hide staff':'Show staff';
         button.setAttribute('aria-expanded',String(notation));
-        if(d.chords)drawSong();
+        if($('pcScore'))drawSong();
         return focusNote(selected);
       }
       if(key==='again') {
@@ -1364,7 +1484,7 @@ const Practice = (() => {
       if(what==='note'){
         if(view==='report')return detail(+n);
         focusNote(+n);
-        if(d.type||d.coach)sound(d.notes[selected]);
+        sound(d.notes[selected]);
         return;
       }
       if(key==='hear') return sound(d.notes[selected]);
@@ -1373,11 +1493,13 @@ const Practice = (() => {
       if(key==='retry') {
         const a=Math.max(0,selected-1), b=selected+2;
         const subset=d.notes.slice(a,b);
+        studioRun=null;autoRun=false;
         choose({...d,id:'retry',type:null,phrase:null,bars:null,chords:null,styles:d.styles?.slice(a,b),rhythm:d.rhythm?.slice(a,b),title:'Focused practice · '+name(d,selected),hint:'Play the tricky part slowly.',notes:subset,
           names:d.names?.slice(a,b),icon:'steps'},false,Math.max(30,bpm-10));
       }
     };
-    if(custom?.homeAction==='start'){
+    if(custom?.gettingStarted)dashboard('library',true,'path');
+    else if(custom?.homeAction==='start'){
       dashboard('today',false);
       root.querySelector('[data-do="start"]').click();
     } else if(custom?.homeAction==='timed'){

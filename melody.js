@@ -1066,5 +1066,5 @@ const Melody=(()=>{
     };
     return {render,stop,suspend,restored,library};
   }
-  return {open,capture,transcribe,transpose,suggestion,matches,measures,xml,coachStaff,performance:performanceNotes};
+  return {open,capture,transcribe,transpose,suggestion,matches,measures,xml,coachStaff,glyph,performance:performanceNotes};
 })();
