@@ -95,3 +95,26 @@ main[data-view="Home"] #extra{grid-column:1/-1;grid-row:2;min-width:0}
   #coachHome .ch-actions button svg{display:none}
   #rangeBar button{font-size:13px}
 }
+#coachHome .ch-history .ch-row{flex-wrap:wrap}
+#coachHome .ch-history [role=group]{display:flex;background:#0c162c;border:1px solid var(--line);padding:3px;border-radius:14px}
+#coachHome [data-pitches]{min-width:48px;padding:7px 16px;font-size:15px;color:var(--soft);border-color:transparent;background:transparent}
+#coachHome [data-pitches][aria-pressed=true]{border-color:#485a79;background:#253452;color:var(--gold);border-radius:11px}
+#coachHome .ch-next{color:var(--mint)}
+#coachHome #chPlot p{font-size:15px;margin-top:8px}
+.ch-plot{display:grid;grid-template-columns:46px 1fr;gap:8px;margin:19px 0 47px}
+.ch-plot>div:first-child{display:flex;flex-direction:column;justify-content:space-between;font-size:14px;color:var(--soft);text-align:right}
+.ch-trace{position:relative;height:106px;background:#0d172e;border-radius:10px}
+.ch-trace svg{height:100%;width:100%}
+.ch-reading{position:absolute;top:0;transform:translateX(-50%);height:100%;font-size:15px;font-variant-numeric:tabular-nums}
+.ch-reading span{position:absolute;top:var(--mark);left:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:100%;background:var(--gold);border:2px solid #0d172e}
+.ch-reading span.centered{background:var(--mint)}
+.ch-reading b,.ch-reading small{display:block;text-align:center}
+.ch-reading b{margin-top:calc(106px + 6px)}
+@media(max-width:520px){
+  #coachHome .ch-history [role=group]{width:100%}
+  #coachHome [data-pitches]{flex:1;padding:8px 5px}
+  .ch-plot{grid-template-columns:31px 1fr;gap:4px}
+  .ch-plot>div:first-child{font-size:11px}
+  .ch-reading{font-size:clamp(11px,3.2vw,14px)}
+  .ch-reading small{font-size:inherit}
+}

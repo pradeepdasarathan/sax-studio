@@ -8,17 +8,17 @@ const CoachHome = (() => {
   const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 
   function soundProfile(rounds,sessions) {
-    // A continuous mic session may include several scored exercises. Use one
-    // source per Practice day so the same performance never votes twice.
+    // Prefer the scored round when the tracker covered the same performance.
+    // Preserve other sessions on that date, including separate Tuner takes.
     const rows=rounds.filter(r=>r.kind==='live' && Array.isArray(r.notes)).map(r=>({
-      day:dateOf(r),notes:r.notes.filter(n=>Array.isArray(n) && playable(n[0]) &&
+      at:r.at,start:r.at-r.seconds*1000,source:'Practice',day:dateOf(r),notes:r.notes.filter(n=>Array.isArray(n) && playable(n[0]) &&
         n[0]===n[1] && Number.isFinite(n[2])).map(([m,,c,spread,,,held])=>
         [m,c,Number.isFinite(spread)&&Number.isFinite(held)?held:0,spread,m])
     })).filter(r=>r.notes.length);
-    const scoredDays=new Set(rows.map(r=>r.day));
+    const scored=rows.slice();
     for(const s of sessions){
-      if(s.source==='Practice' && scoredDays.has(s.day))continue;
-      rows.push({day:s.day,notes:s.notes.filter(([m,,,,target])=>target===null||m===target)});
+      if(s.source==='Practice' && scored.some(r=>s.at<=r.at && s.at+s.ms+1500>=r.start))continue;
+      rows.push({at:s.at,source:s.source,day:s.day,notes:s.notes.filter(([m,,,,target])=>target===null||m===target)});
     }
     const counts=new Map();
     for(const r of rows)for(const m of new Set(r.notes.map(n=>n[0])))counts.set(m,(counts.get(m)||0)+1);
@@ -27,7 +27,9 @@ const CoachHome = (() => {
     const focus=advice?.verb==='Hold'?null:advice;
     const strong=pitches.filter(p=>p.m!==focus?.m && p.good/p.n>=.8 && (p.holds<3||p.spread<=5))
       .sort((a,b)=>b.good/b.n-a.good/a.n || b.n-a.n)[0];
-    return {strong,focus};
+    const readings=rows.filter(r=>r.source==='Tuner'||r.source==='Practice')
+      .sort((a,b)=>a.at-b.at).flatMap(({at,source,notes})=>notes.map(([m,c])=>({m,c,at,source})));
+    return {strong,focus,readings};
   }
 
   function nextLesson(state,now){
@@ -44,10 +46,11 @@ const CoachHome = (() => {
       return {rank,level:nextLevel,label:'Try '+(level===nextLevel?Coach.skills[rank]:title(nextLevel)),
         why:'You matched at least 85% of the timed notes in '+daily.piece.title+' at the same tempo on two days.'};
     }
-    if(!completed[lesson])return null;
-    const remaining=completed.findIndex(v=>!v);
+    if(!completed[lesson]&&!state.checks.every(Boolean))return null;
+    const remaining=completed.findIndex((v,i)=>!v&&i!==lesson);
     if(remaining>=0)return {level,lesson:remaining,label:'Try '+course[remaining].title,
       why:'You finished '+course[lesson].title+'. Here’s another lesson to explore.'};
+    if(!completed.every(Boolean))return null;
     const levels=Object.keys(Practice.programs),higher=levels[levels.indexOf(level)+1];
     if(!higher)return null;
     const timed=history.filter(r=>r.kind==='live' && r.level===level && r.complete && r.mode==='beat' &&
@@ -73,7 +76,7 @@ const CoachHome = (() => {
       const date=dayAt(now,i-6);
       return {date,played:active.has(localDay(date))};
     });
-    const {strong,focus}=soundProfile(rounds,sessions);
+    const {strong,focus,readings}=soundProfile(rounds,sessions);
     const done=checks.filter(Boolean).length,finished=done===plan.length;
     const partial=done>0&&!finished;
     const exercise=plan[checks.indexOf(false)]||plan[0];
@@ -89,7 +92,7 @@ const CoachHome = (() => {
       !rounds.length&&!sessions.length?'One short round is a great start. '+next.hint:
       strong?pitch(strong.m)+' is sounding centered. '+next.hint:next.hint;
     const action=review?'Practice '+note:quiz?'Start quiz':partial?'Resume practice':finished?'Repeat routine':'Start practicing';
-    return {...state,week,done,finished,strong,focus,next,m,note,path,reason,action,quiz,
+    return {...state,week,done,finished,readings,strong,focus,next,m,note,path,reason,action,quiz,
       offer:partial?null:nextLesson(state,now),review:!!review};
   }
 
@@ -105,7 +108,7 @@ const CoachHome = (() => {
       '<span><small>'+(s.next.freeBeats?'Landing note':'First note')+'</small><b>'+esc(s.note)+'</b>'+
       staff([s.m],s.m,s.note)+'<em>'+wave+' Hear note</em></span></button>';
   }
-  function pathCard(s){
+  function pathCard(s,goal){
     const {daily,checks,plan,level,lesson,completed,offer}=s;
     const progress=checks.map((v,i)=>'<i class="'+(v?'done':i===checks.indexOf(false)?'current':'')+
       '" aria-label="'+esc(plan[i].title)+(v?' complete':'')+'" title="'+esc(plan[i].title)+'">'+(v?check:i+1)+'</i>').join('');
@@ -114,7 +117,8 @@ const CoachHome = (() => {
       '<h4>'+esc(s.path)+'</h4><div class="ch-steps">'+progress+'</div>'+
       '<div class="ch-row ch-caption"><span>'+(s.finished?'Routine complete':s.done+' of '+plan.length+' exercises complete')+
       '</span><span>'+s.minutes+' min plan</span></div>'+
-      (offer?'<p>'+esc(offer.why)+'</p><button data-home="lesson">'+esc(offer.label)+arrow+'</button>':'')+'</div>';
+      (s.finished?'<p class="ch-next">Up next · '+esc(goal.label)+' </p><button data-home="routine">Review routine'+arrow+'</button>':
+       offer?'<p>'+esc(offer.why)+'</p><button data-home="lesson">'+esc(offer.label)+arrow+'</button>':'')+'</div>';
   }
   function feedback(s){
     const {strong,focus}=s;
@@ -132,6 +136,47 @@ const CoachHome = (() => {
     return '<div class="ch-card ch-week"><div><h3>Last 7 days</h3><p>'+(count?count+' practice day'+(count===1?'':'s'):'A little playing counts.')+
       '</p></div><div class="ch-days">'+days+'</div><button data-home="dashboard">Dashboard '+arrow+'</button></div>';
   }
+  function pitchCard(s){
+    const filters=['All','Tuner','Practice'].map(k=>'<button data-pitches="'+k+'" aria-pressed="'+(k==='All')+'">'+k+'</button>').join('');
+    return '<div class="ch-card ch-history"><div class="ch-row"><h3>Pitch history</h3>'+
+      '<div role="group" aria-label="Pitch source">'+filters+'</div></div>'+
+      '<div id="chPlot" aria-live="polite">'+pitchPlot(s,'All')+'</div></div>';
+  }
+  function pitchPlot(s,filter){
+    const readings=s.readings.filter(n=>filter==='All'||n.source===filter).slice(-8);
+    if(!readings.length)return '<p>'+(filter==='Practice'?'Finish a mic exercise to see your written notes here.':
+      'For Tuner history, turn on Track practice and play for at least 15 seconds.'+
+      (filter==='All'?' A completed mic exercise also adds notes here.':''))+'</p>';
+    const length=readings.length;
+    const x=i=>(i+.5)*100/length,y=c=>50-Math.max(-50,Math.min(50,c));
+    const points=readings.map(({c},i)=>x(i)+','+y(c)).join(' ');
+    const marks=readings.map(({m,c,source,at},i)=>{
+      const name=pitch(m),offset=(c>0?'+':c<0?'−':'')+Math.abs(c);
+      const label=source+' · '+new Date(at).toLocaleDateString('en',{month:'short',day:'numeric'})+
+        ' · '+name+' · '+(c?Math.abs(c)+' cents '+(c>0?'sharp':'flat'):'centered');
+      return '<div class="ch-reading" title="'+label+'" aria-label="'+label+'" role="img" style="left:'+x(i)+'%;--mark:'+y(c)+'%">'+
+        '<span class="'+(Math.abs(c)<=10?'centered':'')+'"></span><b>'+name+'</b><small>'+offset+'¢</small></div>';
+    }).join('');
+    const good=readings.filter(n=>Math.abs(n.c)<=10).length;
+    return '<p>'+good+' of '+length+' recent notes within 10 cents · Last 7 days</p>'+
+      '<div class="ch-plot"><div aria-hidden="true"><span>Sharp</span><span>0¢</span><span>Flat</span></div>'+
+      '<div class="ch-trace"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+
+      '<rect width="100" height="20" y="40" fill="#5ae2ca" fill-opacity=".13"/>'+
+      '<path d="M0 50H100" stroke="#65ccb9" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>'+
+      '<polyline fill="none" stroke="#ffd083" stroke-width="2" vector-effect="non-scaling-stroke" points="'+points+'"/></svg>'+
+      marks+'</div></div>';
+  }
+
+  function challenge(s){
+    if(!s.finished)return null;
+    if(s.offer)return {...s.offer,mode:s.daily?'skill':'lesson'};
+    if(s.review)return {label:'Practice '+s.note,why:'You finished today’s routine. Try three relaxed long tones on '+s.note+'.',mode:'review',m:s.m};
+    const timed=s.daily?.piece||s.plan.find(x=>x.id==='scale')||
+      s.plan.find(x=>x.notes?.length>=4 && !x.memory && x.icon!=='ear')||s.plan[0];
+    return {mode:'timed',id:timed.id,exercise:timed,label:s.daily?'Play the song':'Play in time',
+      why:s.daily?'Put the steps together. Play '+s.path+' with the beat and aim for a smooth ending.':
+      'You finished today’s routine. Try one round with the beat to check your timing.'};
+  }
   function songs(){
     return '<div class="ch-card ch-songs">'+symbol('M9 17V5l11-3v13M9 9l11-3M9 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M20 15a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0')+
       '<div><h3>Explore songs</h3><p>Find a score or bring a favorite from Files.</p></div>'+
@@ -139,17 +184,31 @@ const CoachHome = (() => {
   }
   function open(root){
     const now=new Date(),s=model(Number($('horn').value),now);
-    const kicker=s.review?'Tone check':s.finished?'Routine complete':s.done?'Up next':'Start here';
+    const goal=challenge(s);
+    const drill=goal?.exercise;
+    const previewNote=drill?.notes?.[0];
+    const header=drill?.title||(goal&&goal.mode!=='review'?'Ready for the next step':s.next.title);
+    const graphic=drill?preview({...s,next:drill,m:previewNote,note:drill.names?.[0]||pitch(previewNote)}):
+      goal&&goal.mode!=='review'?'<div class="ch-mystery">'+check+'<span>Routine complete</span></div>':preview(s);
+    const kicker=goal?'What’s next':(s.review?'Tone check':s.done?'Up next':'Start here')+' · '+(s.review?'3 long tones':s.next.time+' min');
+    const hint=goal&&['skill','lesson'].includes(goal.mode)?'Opens the next routine · Your progress stays saved':
+      !goal&&s.quiz?'Tap to answer · No mic':'Mic on start · Four-beat count-in';
     const date=now.toLocaleDateString('en',{weekday:'long',month:'short',day:'numeric'});
     root.innerHTML='<div id="coachHome"><div class="ch-row ch-heading"><h2>Today</h2><span>'+date+'</span></div>'+
-      '<div class="ch-hero"><div class="ch-intro"><div class="ch-kicker">'+kicker+' · '+(s.review?'3 long tones':s.next.time+' min')+'</div>'+
-      '<h3>'+esc(s.next.title)+'</h3><p>'+esc(s.reason)+'</p></div>'+preview(s)+
-      '<div class="ch-actions"><button data-home="begin" class="on">'+play+esc(s.action)+'</button>'+
-      '<button data-home="routine">View routine</button><small>'+(s.quiz?'Tap to answer · No mic':'Mic on start · Four-beat count-in')+'</small></div></div>'+
-      '<div class="ch-grid">'+pathCard(s)+feedback(s)+'</div>'+activity(s)+songs()+'</div>';
+      '<div class="ch-hero"><div class="ch-intro"><div class="ch-kicker">'+kicker+'</div>'+
+      '<h3>'+esc(header)+'</h3><p>'+esc(goal?.why||s.reason)+'</p></div>'+graphic+
+      '<div class="ch-actions"><button data-home="begin" class="on">'+play+esc(goal?.label||s.action)+'</button>'+
+      (goal?'<button data-home="repeat">Repeat routine</button>':'<button data-home="routine">View routine</button>')+'<small>'+hint+'</small></div></div>'+
+      '<div class="ch-grid">'+pathCard(s,goal)+feedback(s)+'</div>'+pitchCard(s)+activity(s)+songs()+'</div>';
     $('coachHome').onclick=e=>{
       const key=e.target.closest('[data-home]')?.dataset.home;
-      if(key==='hear'){halt();sound(s.m)}
+      const filter=e.target.closest('[data-pitches]');
+      if(filter){
+        for(const b of filter.parentElement.children)b.setAttribute('aria-pressed',String(b===filter));
+        $('chPlot').innerHTML=pitchPlot(s,filter.dataset.pitches);
+        return;
+      }
+      if(key==='hear'){halt();sound(previewNote??s.m)}
       if(key==='browse'||key==='import'){
         navigateToTab('Key Finder');
         root.querySelector('[data-page="melody"]').click();
@@ -158,7 +217,8 @@ const CoachHome = (() => {
       }
       if(key==='routine')navigateToTab('Practice');
       if(key==='dashboard')navigateToTab('Dashboard');
-      if(key==='begin')navigateToTab('Practice',{homeAction:s.review?'review':'start',m:s.m});
+      if(key==='repeat')navigateToTab('Practice',{homeAction:'start'});
+      if(key==='begin')navigateToTab('Practice',goal?{...goal,homeAction:goal.mode}:{homeAction:s.review?'review':'start',m:s.m});
       if(key==='lesson'&&s.offer)navigateToTab('Practice',{homeAction:s.daily?'skill':'lesson',...s.offer});
     };
   }

@@ -1380,6 +1380,13 @@ const Practice = (() => {
     if(custom?.homeAction==='start'){
       dashboard('today',false);
       root.querySelector('[data-do="start"]').click();
+    } else if(custom?.homeAction==='timed'){
+      dashboard('today',false);
+      const timed=plan.find(x=>x.id===custom.id);
+      if(timed){
+        choose(timed,true,daily?.bpm||current().bpm,'beat');
+        startRound();
+      }
     } else if(custom?.homeAction==='review'){
       choose(review(custom.m));
       startRound();
