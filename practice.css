@@ -636,6 +636,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   position:relative;display:grid;place-items:center;width:clamp(44px,5vw,52px);aspect-ratio:1;
   padding:0;border-radius:50%;background:#18243f;border:2px solid #425372;color:#c4cfea
 }
+#studio .pc-stages [data-do=basics] {width:auto;aspect-ratio:auto;padding:0 10px;border-radius:24px;font-size:15px}
 #studio .pc-stages button[aria-pressed=true] {border-color:var(--pc-gold);background:#383039;color:#ffda92}
 #studio .pc-stages .pc-icon {position:absolute;right:-4px;top:-4px;border-radius:50%;background:var(--pc-teal);color:#10273b;padding:2px}
 @media(max-width:420px) {

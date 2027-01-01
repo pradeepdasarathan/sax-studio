@@ -85,7 +85,6 @@
 #pcDrills .lab-speed input{width:auto;flex:1 1 60px}
 
 /* Guided introduction */
-.lab-course{display:grid;grid-template-columns:minmax(305px,2fr) minmax(0,3fr);gap:clamp(16px,2.5vw,32px)}
 .lab-count,.lab-extras{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lab-outline progress{width:100%;height:6px;appearance:none;border:none;display:block;background:#263557;border-radius:6px;margin:10px 0 12px}
 .lab-outline progress::-webkit-progress-bar{border-radius:6px;background:#263557}
@@ -99,7 +98,7 @@
 .lab-steps [aria-pressed=true] .lab-badge{background:var(--pc-gold);color:#11172a;border-color:var(--pc-gold)}
 .lab-steps [data-complete=true] .lab-badge{background:#163e45;color:var(--pc-teal);border-color:var(--pc-teal)}
 #studio .lab-steps small{font-size:12px;text-align:right}
-.lab-lesson{background:linear-gradient(135deg,#101b32,#102638);padding:clamp(14px,2vw,26px);border-radius:16px;display:flex;flex-direction:column;justify-content:center;min-width:0;scroll-margin-top:84px}
+.lab-lesson{scroll-margin-top:84px}
 #studio .lab-lesson h3{font-size:clamp(24px,2.6vw,32px);margin:10px 0 6px}
 #studio .lab-lesson p{margin:0;color:var(--pc-grey)}
 #studio .lab-lesson .pc-caption{color:var(--pc-teal)}
@@ -109,8 +108,6 @@
 #studio .lab-extras button{font-size:14px;color:var(--pc-teal);background:none;padding:4px 0;border:none}
 .lab-feedback{color:var(--pc-teal);padding:14px 0}
 @media(max-width:679px){
-  .lab-course{grid-template-columns:minmax(0,1fr)}
-  .lab-lesson{grid-row:1}
   #studio .lab-lesson .lab-tools button{padding-inline:6px}
   #studio .lab-outline{min-width:0}
 }
@@ -121,19 +118,15 @@
   #studio .lab-lesson p{font-size:15px}
 }
 @media(max-width:679px) and (max-height:740px){
-  #pcDrills:has(.lab-course){display:flex;flex-direction:column}
-  #studio #pcDrills:has(.lab-course)>.pc-heading{order:1;margin:12px 0 0}
-  #studio #pcDrills:has(.lab-course)>.pc-heading h3{display:none}
-  #studio #pcDrills:has(.lab-course)>.pc-heading button{width:100%}
-  #pcDrills .lab-lesson .pc-caption,#pcDrills .lab-lesson h3{order:-3}
+  #pcDrills .lab-lesson .pc-caption,#pcDrills .lab-lesson .pc-stages,#pcDrills .lab-lesson h3{order:-3}
   #pcDrills .lab-lesson .lab-tools{order:-2}
   #studio .lab-lesson .lab-tools button{font-size:14px;line-height:1.2}
   #pcDrills .lab-lesson p{order:-1}
 }
 
 /* The same level selector stays in the same place on Today and Exercises. */
-#studio .pc-program>div:first-child{max-width:560px}
-#studio .pc-program>div:first-child .pc-switch button{flex:1 1 auto;padding-inline:6px}
+#studio .pc-program>div:first-child{max-width:420px}
+#studio .pc-program>div:first-child .pc-switch button{flex:1 1 auto;padding-inline:8px}
 #studio .pc-program h3{font-size:clamp(21px,2.3vw,25px)}
 #studio .pc-variant{display:flex;flex-direction:column;min-width:0;gap:4px}
 #pcScale:has([data-do=simple]) .pc-quality{align-items:end;grid-template-columns:2fr 3fr}
@@ -175,7 +168,7 @@
 }
 @media(max-width:659px){
   #studio .pc-program{display:grid;grid-template-columns:1fr auto}
-  #studio .pc-program:has(.pc-switch)>div{grid-column:1/-1;grid-row:2}
+  #studio .pc-program:has(.pc-switch)>div{grid-column:1/-1;grid-row:2;max-width:none}
   #studio .pc-program #pcLevel{grid-column:2;grid-row:1;max-width:100%;width:140px}
   #studio .pc-program:has(.pc-switch):before{content:"Practice level";font-weight:600;color:var(--pc-grey)}
   #studio .pc-program>div:first-child .pc-switch button{font-size:clamp(12px,3.6vw,15px);padding-inline:3px;white-space:normal}

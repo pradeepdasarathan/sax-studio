@@ -1,6 +1,6 @@
 // Exercises are in written sax pitch. The shared player and listener handle concert pitch.
 const Drills=(()=>{
-  const sections=['Getting Started','Warm-ups','Scales','Arpeggios','Improvisation','Short phrases','Rhythm'];
+  const sections=['Beginner basics','Warm-ups','Scales','Arpeggios','Improvisation','Short phrases','Rhythm'];
   const first=[
     ['Long tones','Hold gently for four beats. Rest for four.',[67,69,67],4,4],
     ['Three left-hand notes','Keep your fingers close as you move between G, A and B.',[67,69,71,69,67,71,69,67]],
@@ -261,7 +261,7 @@ const Drills=(()=>{
     return {hits:offsets.length,score:Math.round(100*offsets.length/Math.max(expected.length,attempts.length)),
       drift:offsets.length?Math.round(offsets.reduce((a,b)=>a+b,0)/offsets.length):null};
   }
-  // Keep this short course independent of the lesson level and daily checkmarks.
+  // Keep the original per-sax key and scores when moving Basics into Beginner Lessons.
   const pathKey=horn=>'sax.gettingStarted.v1.'+horn;
   function pathState(horn){
     let stored;
@@ -301,7 +301,7 @@ const Drills=(()=>{
       feel:shuffle?pickOne([0,1,2,3]):rank===1?1:0,
       inversion:rank===2?1:0,direction:rank===0&&section===2?1:0});
   }
-  function mount(host,horn,launch,picker,entry,rank,unit){
+  function mount(host,horn,launch,picker,entry,rank,unit,stages){
     const store='sax.drills.v1.'+horn;
     let saved={};
     try{saved=JSON.parse(localStorage.getItem(store))||{}}catch{}
@@ -362,14 +362,15 @@ const Drills=(()=>{
           'aria-pressed="'+(selected===i)+'" data-complete="'+!!result+'"');
       }).join('');
       const label=selected===checkIndex?'Start check':selected===resumeStep&&finished?'Continue':'Start practicing';
-      return '<div class="lab-course"><div class="lab-outline"><div class="lab-count"><b>Your steps</b><small>'+finished+' of '+first.length+' done</small></div>'+
-        '<progress max="'+first.length+'" value="'+finished+'" aria-label="Getting Started progress"></progress>'+
-        '<div class="lab-steps" role="group" aria-label="Choose a starting step">'+list+'</div></div>'+
-        '<div class="lab-lesson"><div class="pc-caption">'+(selected===checkIndex?'Final playing check':'Step '+(selected+1)+' of '+first.length)+' · '+d.notes.length+' notes</div>'+
-        '<h3>'+d.title+'</h3><p>'+d.hint+'</p>'+
+      return '<div class="pc-grid pc-today lab-course">'+
+        '<div class="pc-card pc-hero lab-lesson"><div class="pc-caption">Beginner basics · Step '+(selected+1)+' of '+first.length+'</div>'+
+        stages+'<h3>'+d.title+'</h3><p>'+d.hint+'</p>'+
         tempo+'<div class="lab-tools">'+btn('course',label,true)+btn('openCourse','Listen')+'</div>'+
-        '<small>'+(selected===checkIndex?'Use the mic to see how many of the 12 notes are in tune.':'Mic on start · 6 seconds between steps. Tap Pause for a longer break.')+'</small>'+
-        '<div class="lab-extras">'+btn('silentCourse','Play along without mic')+btn('add','+ Add to routine',false,queue.length>=16?'disabled':'')+'</div></div></div>';
+        '<small>'+(selected===checkIndex?'Use the mic to check your pitch on all 12 notes.':'Mic on start · Six seconds between steps. Tap Pause for a longer break.')+'</small>'+
+        '<div class="lab-extras">'+btn('silentCourse','Play along without mic')+btn('add','+ Add to routine',false,queue.length>=16?'disabled':'')+'</div></div>'+
+        '<div class="pc-card pc-right lab-outline"><div class="lab-count"><h3>First steps</h3><em>'+finished+' of '+first.length+' done</em></div>'+
+        '<progress max="'+first.length+'" value="'+finished+'" aria-label="Beginner basics progress"></progress>'+
+        '<div class="lab-steps" role="group" aria-label="Choose a step">'+list+'</div></div></div>';
     }
     const extras={
       1:[['hold','Hold G'],['steps','Three-note warm-up'],['low','Low notes with rests'],['cross','Octave crossing']],

@@ -380,7 +380,8 @@ const Practice = (() => {
       const positions={},completed={};
       for(const name of levels){
         const index=state.positions?.[name];
-        positions[name]=Number.isInteger(index)&&programs[name][index]?index:0;
+        // Leave unchosen lessons unset so new players can start with Basics.
+        if(Number.isInteger(index)&&programs[name][index])positions[name]=index;
         completed[name]=programs[name].map((_,i)=>state.completed?.[name]?.[i]===true);
       }
       const mixes={};
@@ -397,6 +398,12 @@ const Practice = (() => {
     return rows.filter(r=>daily ? r.coachKey===daily.key && (coach.cycle?.key!==daily.key || r.at>=coach.cycle.at)
       : !r.coachKey && sameLesson(r,level,lesson));
   }
+  // Basics is optional. Preserve explicit lesson choices and pre-existing routines.
+  function suggestBasics(horn,level,positions,completed,mixes,history){
+    if(level!=='beginner'||positions?.beginner!=null||completed?.beginner?.some(Boolean)||
+       mixes?.beginner0||history.some(x=>!/^studio-0-\d+-\d+$/.test(x.id)))return false;
+    return Drills.pathState(horn).pending>=0;
+  }
   // A read-only view of the same plan and completion rules as Today.
   function snapshot(horn,now=new Date()){
     const state=readState(horn),level=state.level||'beginner',lesson=state.positions?.[level]??0;
@@ -405,7 +412,8 @@ const Practice = (() => {
     const plan=daily?.plan||dailyPlan(level,lesson,state.minutes,history,today,horn,state.mixes?.[level+lesson]);
     const rows=routineRows(history.filter(r=>day(new Date(r.at))===today),level,lesson,daily,coach);
     const checks=plan.map(x=>rows.some(r=>r.complete && r.id===x.id));
-    return {history,level,lesson,daily,plan,checks,unit:programs[level][lesson],minutes:state.minutes,
+    const basics=!daily&&suggestBasics(horn,level,state.positions,state.completed,state.mixes,history);
+    return {history,level,lesson,daily,plan,checks,basics,unit:programs[level][lesson],minutes:state.minutes,
       completed:state.completed?.[level]||programs[level].map(()=>false)};
   }
   function coachSummary(horn){
@@ -618,7 +626,7 @@ const Practice = (() => {
         '<h2>Practice</h2>'+buttonGroup([['today','Today'],['library','Exercises'],['history','Progress']],screen):
         action('back','‹ '+(returnToScale?'Practice':onPath||guided&&!studioRun?'Today':'Exercises'),'pc-link')+
         (Listening.held?'<span id="pcHeld" role="status">'+action('micOff','Mic on · Stop')+'</span>':'<span class="pc-caption">'+
-          (studioRun?.course?'Getting Started · '+(studioRun.index+1)+' of '+plan.length:
+          (studioRun?.course?'Beginner basics · '+(studioRun.index+1)+' of '+plan.length:
             guided?(studioRun?'Exercise '+(studioRun.index+1)+' of '+plan.length:levelName(level))+' · '+plan.find(x=>x.id===d.id).time+' min target':'Practice studio')+'</span>'))+
         '</div>'+(saved?'':'<p role="alert">Browser storage unavailable. Progress may be lost when you leave Practice.</p>')+body+'</div>';
       if (scroll) window.scrollTo(0,0);
@@ -650,10 +658,10 @@ const Practice = (() => {
         const expanded=$('pcChoices')?.open;
         if(id==='pcLevel'){
           selectedQuiz=libraryQuiz=null;
-          if(view==='library'||onPath){
+          if(view==='library'){
             const {section,managing,slot}=studioUI.location();
             level=v;lesson=positions[v]??0;save();
-            dashboard(view,false,onPath?'path':{section,managing,slot});
+            dashboard(view,false,{section,managing,slot});
           }else selectLesson(v,positions[v]??0);
         }
         else {
@@ -686,6 +694,18 @@ const Practice = (() => {
         (quiz?'':action('options','Options'))+'</div>'+
         (quiz?'':'<small>Starts with mic · Four-beat count-in</small>');
     }
+    function lessonStages(){
+      const stages=programs[level].map((item,i)=>{
+        const complete=completed[level]?.[i];
+        const label='Lesson '+(i+1)+' · '+item.title+(complete?' · Completed':'');
+        return '<button data-do="lesson-'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(!onPath&&i===lesson)+'">'+
+          (complete?icon('done'):'')+(i+1)+'</button>';
+      }).join('');
+      const path=level==='beginner'?Drills.pathState(horn):null;
+      const basics=path?'<button data-do="basics" aria-label="Beginner basics, '+path.finished+' of '+path.results.length+' complete" aria-pressed="'+onPath+'">'+
+        (path.pending<0?icon('done'):'')+'Basics</button>':'';
+      return '<div class="pc-stages" role="group" aria-label="'+levelName(level)+' lessons">'+basics+stages+'</div>';
+    }
     function dashboard(screen='today',scroll=true,entry){
       const restore=screen==='library'&&entry===undefined?libraryReturn:null;
       if(restore)entry=restore.state;
@@ -693,16 +713,17 @@ const Practice = (() => {
       stop();
       studioRun=studioUI=null;returnToScale=null;daily=null;autoRun=false;
       today=day(new Date());
-      onPath=entry==='path';
+      onPath=screen==='today'&&level==='beginner'&&!coach.on&&
+        (entry==='path'||(entry===undefined&&suggestBasics(horn,level,positions,completed,mixes,history)));
       if(screen==='history')return showHistory(scroll);
       const library=screen==='library';
-      const modes=[['intro','Getting Started'],['lessons','Lessons'],['adaptive','Adaptive coach']];
+      const modes=[['lessons','Lessons'],['adaptive','Adaptive coach']];
       const tabs='<div class="pc-program"><div>'+(library?
-        '<h3>Exercises</h3>':buttonGroup(modes,onPath?'intro':coach.on?'adaptive':'lessons'))+
+        '<h3>Exercises</h3>':buttonGroup(modes,coach.on?'adaptive':'lessons'))+
         '</div>'+picker('pcLevel','Practice level',level,levels.map(name=>[name,levelName(name)]))+'</div>';
       if(library||onPath){
-        display(tabs+'<div id="pcDrills" class="pc-card"></div>',screen,scroll);
-        studioUI=Drills.mount($('pcDrills'),horn,launchStudio,picker,entry,tier(),current());
+        display(tabs+'<div id="pcDrills"'+(library?' class="pc-card"':'')+'></div>',screen,scroll);
+        studioUI=Drills.mount($('pcDrills'),horn,launchStudio,picker,onPath?'path':entry,tier(),current(),onPath?lessonStages():'');
         if(restore){
           window.scrollTo(0,restore.top);
           const target=root.querySelector(restore.selector);
@@ -726,15 +747,9 @@ const Practice = (() => {
       const next=plan.find(x=>!done(x.id));
       const line=!next?'You finished today’s routine. Repeat it or choose another lesson.':
         count?'Next up · '+next.title:plan[0].review?'Revisit '+plan[0].title+' first. '+unit.goal:unit.goal;
-      const stages=course.map((item,i)=>{
-        const complete=completed[level]?.[i];
-        const label='Lesson '+(i+1)+' · '+item.title+(complete?' · Completed':'');
-        return '<button data-do="lesson-'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(i===lesson)+'">'+
-          (complete?icon('done'):'')+(i+1)+'</button>';
-      }).join('');
       display(tabs+
         '<div class="pc-grid pc-today"><div class="pc-card pc-hero"><div class="pc-caption">Lesson '+(lesson+1)+' of '+course.length+' · '+unit.bpm+' bpm</div>'+
-        '<div class="pc-stages" role="group" aria-label="'+levelName(level)+' lessons">'+stages+'</div>'+
+        lessonStages()+
         '<h3>'+unit.title+'</h3><p>'+line+'</p>'+
         '<div class="pc-caption pc-length">Routine · '+minutes+' minutes</div>'+
         '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
@@ -1290,12 +1305,12 @@ const Practice = (() => {
             const m=problems[0].target;
             const revisit=m>=73?4:m===66?5:m<=65?2:1;
             feedback+='Try '+plan[revisit].title+' again for '+pitch(m)+'.';
-          }else feedback+='All notes centered. Try a scale in Today.';
+          }else feedback+='All notes centered.';
         }
         if(d.check&&pending>=0)feedback+=' Next unfinished step · '+plan[pending].title+'.';
         return '<div class="lab-feedback">'+feedback+'</div><div class="pc-actions">'+action('again','Repeat')+
-          (next?action('next','Next · '+next.title,'on'):action('intro','Getting Started','on'))+'</div>'+
-          (d.check&&pending<0?action('today','Go to Today','pc-link'):'');
+          (next?action('next','Next · '+next.title,'on'):pending>=0?action('basics','Review basics','on'):
+            action('lesson-'+lesson,'Continue to lesson '+(lesson+1),'on'))+'</div>';
       }
       if(d.studio&&(!guided||studioRun))return '<div class="pc-actions">'+action('again','Repeat exercise')+
         (next?action('next','Next · '+next.title,'on'):action('library','Back to exercises','on'))+'</div>';
@@ -1412,7 +1427,7 @@ const Practice = (() => {
       const key=step!=null?'note-'+step:event.target.closest('[data-do]')?.dataset.do;
       if(!key) return;
       const [what,n]=key.split('-');
-      if(key==='intro')return dashboard('today',true,'path');
+      if(key==='basics'&&level==='beginner')return dashboard('today',true,'path');
       if(key==='adaptive'||key==='lessons'){
         coach.on=key==='adaptive';selectedQuiz=libraryQuiz=null;save();return dashboard('today',false);
       }
@@ -1535,10 +1550,13 @@ const Practice = (() => {
           names:d.names?.slice(a,b),icon:'steps'},false,Math.max(30,bpm-10));
       }
     };
-    if(custom?.gettingStarted)dashboard('today',true,'path');
+    if(custom?.basics){
+      dashboard('today',true,'path');
+      if(onPath&&custom.start)root.querySelector('[data-lab=course]').click();
+    }
     else if(custom?.exercises)dashboard('library');
     else if(custom?.homeAction==='start'){
-      dashboard('today',false);
+      dashboard('today',false,'routine');
       root.querySelector('[data-do="start"]').click();
     } else if(custom?.homeAction==='timed'){
       dashboard('today',false);

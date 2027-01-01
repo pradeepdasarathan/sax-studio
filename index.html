@@ -1680,7 +1680,7 @@ $('stop').onclick=halt;
 function openRoute(){
   const hash=location.hash==='#song-key'?'#key-finder':location.hash;
   if(hash==='#exercises'){show('Practice',{exercises:true});return}
-  if(hash==='#getting-started'){show('Practice',{gettingStarted:true});return}
+  if(hash==='#basics'||hash==='#getting-started'){show('Practice',{basics:true});return}
   if(hash==='#practice-scale'||hash==='#practice-arpeggio'){
     show('Practice',Drills.build({section:hash==='#practice-scale'?2:3}));return;
   }

@@ -77,6 +77,13 @@ const CoachHome = (() => {
       return {date,played:active.has(localDay(date))};
     });
     const {strong,focus,readings}=soundProfile(rounds,sessions);
+    if(state.basics){
+      const {results,pending,finished}=Drills.pathState(horn);
+      const steps=results.map((_,item)=>Drills.build({section:0,item}));
+      const next=steps[pending],m=next.notes[0];
+      return {...state,plan:steps,checks:results.map(Boolean),week,done:finished,finished:false,readings,strong,focus,
+        next,m,note:next.names[0],path:'Beginner basics',reason:next.hint,action:finished?'Continue basics':'Start basics'};
+    }
     const done=checks.filter(Boolean).length,finished=done===plan.length;
     const partial=done>0&&!finished;
     const exercise=plan[checks.indexOf(false)]||plan[0];
@@ -113,10 +120,10 @@ const CoachHome = (() => {
     const progress=checks.map((v,i)=>'<i class="'+(v?'done':i===checks.indexOf(false)?'current':'')+
       '" aria-label="'+esc(plan[i].title)+(v?' complete':'')+'" title="'+esc(plan[i].title)+'">'+(v?check:i+1)+'</i>').join('');
     return '<div class="ch-card"><div class="ch-row"><h3>Your path</h3><span class="ch-level">'+title(level)+'</span></div>'+
-      '<p>'+(daily?'Adaptive coach · '+esc(daily.skill):'Lesson '+(lesson+1)+' of '+completed.length)+'</p>'+
+      '<p>'+(s.basics?'Lessons':daily?'Adaptive coach · '+esc(daily.skill):'Lesson '+(lesson+1)+' of '+completed.length)+'</p>'+
       '<h4>'+esc(s.path)+'</h4><div class="ch-steps">'+progress+'</div>'+
       '<div class="ch-row ch-caption"><span>'+(s.finished?'Routine complete':s.done+' of '+plan.length+' exercises complete')+
-      '</span><span>'+s.minutes+' min plan</span></div>'+
+      '</span><span>'+(s.basics?'Step '+(checks.indexOf(false)+1)+' next':s.minutes+' min plan')+'</span></div>'+
       (s.finished?'<p class="ch-next">Up next · '+esc(goal.label)+' </p><button data-home="routine">Review routine'+arrow+'</button>':
        offer?'<p>'+esc(offer.why)+'</p><button data-home="lesson">'+esc(offer.label)+arrow+'</button>':'')+'</div>';
   }
@@ -190,7 +197,7 @@ const CoachHome = (() => {
     const header=drill?.title||(goal&&goal.mode!=='review'?'Ready for the next step':s.next.title);
     const graphic=drill?preview({...s,next:drill,m:previewNote,note:drill.names?.[0]||pitch(previewNote)}):
       goal&&goal.mode!=='review'?'<div class="ch-mystery">'+check+'<span>Routine complete</span></div>':preview(s);
-    const kicker=goal?'What’s next':(s.review?'Tone check':s.done?'Up next':'Start here')+' · '+(s.review?'3 long tones':s.next.time+' min');
+    const kicker=s.basics?'Beginner basics · Step '+(s.checks.indexOf(false)+1)+' of '+s.plan.length:goal?'What’s next':(s.review?'Tone check':s.done?'Up next':'Start here')+' · '+(s.review?'3 long tones':s.next.time+' min');
     const hint=goal&&['skill','lesson'].includes(goal.mode)?'Opens the next routine · Your progress stays saved':
       !goal&&s.quiz?'Tap to answer · No mic':'Mic on start · Four-beat count-in';
     const date=now.toLocaleDateString('en',{weekday:'long',month:'short',day:'numeric'});
@@ -198,7 +205,7 @@ const CoachHome = (() => {
       '<div class="ch-hero"><div class="ch-intro"><div class="ch-kicker">'+kicker+'</div>'+
       '<h3>'+esc(header)+'</h3><p>'+esc(goal?.why||s.reason)+'</p></div>'+graphic+
       '<div class="ch-actions"><button data-home="begin" class="on">'+play+esc(goal?.label||s.action)+'</button>'+
-      (goal?'<button data-home="repeat">Repeat routine</button>':'<button data-home="routine">View routine</button>')+'<small>'+hint+'</small></div></div>'+
+      (goal?'<button data-home="repeat">Repeat routine</button>':'<button data-home="routine">'+(s.basics?'View lessons':'View routine')+'</button>')+'<small>'+hint+'</small></div></div>'+
       '<div class="ch-grid">'+pathCard(s,goal)+feedback(s)+'</div>'+pitchCard(s)+activity(s)+songs()+'</div>';
     $('coachHome').onclick=e=>{
       const key=e.target.closest('[data-home]')?.dataset.home;
@@ -218,7 +225,7 @@ const CoachHome = (() => {
       if(key==='routine')navigateToTab('Practice');
       if(key==='dashboard')navigateToTab('Dashboard');
       if(key==='repeat')navigateToTab('Practice',{homeAction:'start'});
-      if(key==='begin')navigateToTab('Practice',goal?{...goal,homeAction:goal.mode}:{homeAction:s.review?'review':'start',m:s.m});
+      if(key==='begin')navigateToTab('Practice',s.basics?{basics:true,start:true}:goal?{...goal,homeAction:goal.mode}:{homeAction:s.review?'review':'start',m:s.m});
       if(key==='lesson'&&s.offer)navigateToTab('Practice',{homeAction:s.daily?'skill':'lesson',...s.offer});
     };
   }
