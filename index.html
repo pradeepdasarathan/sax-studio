@@ -128,7 +128,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   :root {color-scheme:dark;--edge:#2a3656;--panel:#131a33;--quiet:#a5b3d3;--accent:#f3c167;--soft:#151f3c}
   body {background:#0b1021;color:#f5f6fb}
   main,main.scales {display:grid;grid-template-columns:minmax(0,1fr) clamp(322px,28vw,416px);column-gap:clamp(16px,1.65vw,28px);padding:0 clamp(20px,3vw,56px) 46px;max-width:1660px;align-items:start}
-  #topbar {display:flex;align-items:center;gap:clamp(12px,2vw,40px);height:76px;grid-column:1/-1;position:sticky;z-index:8;top:0;background:#0b1021;border-bottom:1px solid var(--edge);margin-bottom:26px}
+  #topbar {display:flex;align-items:center;gap:clamp(12px,2vw,40px);height:76px;grid-column:1/-1;position:sticky;z-index:8;top:0;background:#0b1021;border-bottom:1px solid var(--edge);margin-bottom:16px}
   main #topbar h1,main.scales #topbar h1 {display:flex;align-items:center;gap:8px;font-weight:740;font-size:23px;color:#fff;letter-spacing:-.8px;white-space:nowrap}
   #brand {display:block;width:25px;height:36px;color:var(--accent)}
   #instrument {order:2;display:flex;flex-direction:row;align-items:center;gap:12px;font-size:13px;color:var(--quiet)}
@@ -253,7 +253,7 @@ main.scales {padding: 14px 12px 70px; max-width: 1160px}
   .accgrid section {padding:6px}
 }
 @media(min-width:1024px) and (min-height:501px) and (max-height:800px) {
-  #topbar {height:62px;margin-bottom:16px}
+  #topbar {height:62px}
   main.scales #visual {padding:14px;top:76px}
   #overview {gap:12px}
   .scales .diagram #keys {height:270px}
@@ -333,7 +333,6 @@ main.finding #controls,main.finding #visual,main.finding #extra {display:none}
   main[data-view="Range"] #controls {grid-row:3}
   main[data-view="Range"] #visual {grid-row:4/6}
   main[data-view="Range"] #extra {grid-row:3/6}
-  main:is(.scales,[data-view="Range"]) #topbar {margin-bottom:16px}
   #rangeBar .seg {margin:0}
 }
 @media(min-width:1024px) and (max-height:810px) {

@@ -107,13 +107,13 @@ button.mic-stop::before {
 #tuHelp {line-height:1.4;margin:12px 0 0}
 .tu-foot {margin:16px 2px 6px;line-height:1.55}
 @media((max-width:1023px) or ((orientation:portrait) and ((max-width:1100px) or (any-pointer:coarse)))) {
-  main[data-view="Tuner"] {max-width:960px}
+  main[data-view="Tuner"] #extra {max-width:936px}
   #tunerRoom section {padding:16px}
   .tu-layout {grid-template-columns:repeat(2,minmax(0,1fr))}
   #tuDemo {padding-inline:12px}
 }
 @media(max-width:739px) {
-  main[data-view="Tuner"] {max-width:560px}
+  main[data-view="Tuner"] #extra {max-width:536px}
   .tu-layout {display:flex;flex-direction:column}
   .tu-head {gap:9px;flex-wrap:wrap}
   #tuStatus {font-size:12px}
@@ -152,8 +152,7 @@ button.mic-stop::before {
   #tuHelp {margin-top:7px;font-size:13px}
 }
 @media(min-width:600px) and (max-height:500px) {
-  main[data-view="Tuner"] {max-width:960px;padding-top:6px}
-  main[data-view="Tuner"] #topbar {margin:0}
+  main[data-view="Tuner"] #extra {max-width:936px}
   #tunerRoom .tu-head {margin:0 0 4px}
   #tunerRoom h2 {font-size:21px}
   #tunerRoom .tu-layout {display:flex;flex-direction:column}
@@ -171,8 +170,7 @@ button.mic-stop::before {
   #tuStatus {font-size:11px;gap:4px}
 }
 @media(max-width:430px) and (max-height:710px) {
-  main[data-view="Tuner"] {padding-top:6px}
-  main[data-view="Tuner"] #topbar,.tu-head {margin-bottom:4px}
+  .tu-head {margin-bottom:4px}
   .tu-wheel {width:min(100%,45vh)}
   .tu-meter {margin-top:0}
   #tuHint {font-size:14px;margin:7px 0}
