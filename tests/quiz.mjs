@@ -93,8 +93,9 @@ for(const engine of [webkit,chromium]){
     await click('scaleQuiz');
     assert.deepEqual(await page.locator('.pc-answers button').allTextContents(),['E','F♯','G♯','A','B','C♯','D♯']);
     await click('back');
-    await page.tap('#pcOther');
-    await page.tap('#pcOtherMenu [data-choice="Minor pentatonic"]');
+    assert.equal(await page.inputValue('#pcOther'),'');
+    await page.selectOption('#pcOther','Minor pentatonic');
+    assert.equal(await page.inputValue('#pcOther'),'Minor pentatonic');
     await click('back');
     await click('drill-quiz');
     assert.deepEqual(await page.locator('.pc-answers button').allTextContents(),['E','G','A','B','D']);
@@ -137,7 +138,7 @@ for(const engine of [webkit,chromium]){
       }
       return checked;
     });
-    assert.equal(tested,120);
+    assert.equal(tested,216);
     assert.deepEqual(errors,[]);
     console.log(engine.name(),'passed all',tested,'scales, automatic quiz, answer layout, scoring, navigation, legacy and current progress');
   }finally{await browser.close()}

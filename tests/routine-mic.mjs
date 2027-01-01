@@ -78,7 +78,7 @@ for(const engine of [webkit,chromium]){
       }
       return run(mode==='guide'?50000:35000);
     }
-    const staffNote=()=>page.getAttribute('#pcTarget [data-midi]','data-midi');
+    const staffNote=()=>page.getAttribute('#pcTarget [data-midi], #pcScore [aria-current][data-midi]','data-midi');
     await page.evaluate(()=>probe.reset(5));
     assert.deepEqual((await state()).tracks,[]);
     await click('listen-steps');
@@ -102,7 +102,7 @@ for(const engine of [webkit,chromium]){
     assert.equal(await staffNote(),'69');
     assert.equal(await page.locator('#pcTarget p').count(),0);
     await click('staff');
-    assert(await page.isHidden('#pcTarget [data-midi]'));
+    assert(await page.isHidden('#pcTarget [data-midi], #pcScore [aria-current][data-midi]'));
     assert.equal(await page.textContent('[data-do="staff"]'),'Show staff');
     await click('staff');
     assert.equal(await staffNote(),'69');
@@ -205,6 +205,58 @@ for(const engine of [webkit,chromium]){
     assert.deepEqual((await state()).tracks,['ended','live']);
     await click('stop');
     assert.deepEqual((await state()).tracks,['ended','ended']);
+    // Two custom exercises share a stream and do not count as lesson credits.
+    await page.evaluate(()=>probe.reset(5));
+    await click('library');
+    const lab=k=>page.evaluate(k=>document.querySelector('[data-lab="'+k+'"]').click(),k);
+    await lab('tab-3');await lab('add');await lab('tab-5');await lab('add');await lab('queue');await lab('run');
+    await click('endEarly');
+    const one=await run(20000);
+    assert(one.held);
+    assert.deepEqual(one.tracks,['live']);
+    await click('next');
+    const two=await run(20000);
+    assert.deepEqual(two.tracks,['ended']);
+    assert.equal(two.history.length,2);
+    assert(two.history.every(r=>r.complete&&r.good===r.count&&r.level===null&&r.lesson===null));
+    // The guided introduction runs once per step, independently of the daily plan.
+    await page.evaluate(()=>probe.reset(15));
+    await click('library');
+    await lab('tab-0');
+    const path=()=>page.evaluate(()=>Drills.pathState(14));
+    assert.equal((await path()).finished,0);
+    await lab('course');
+    await run(5500);
+    await click('stop');
+    assert.equal((await path()).finished,0);
+    await click('back');
+    await lab('course');
+    await run(30000);
+    assert.equal((await path()).finished,1);
+    await click('pauseAdvance');
+    assert(await page.isHidden('#pcAdvance'));
+    await click('back');
+    assert.equal(await page.getAttribute('[data-lab="step-1"]','aria-pressed'),'true');
+    await page.evaluate(()=>{
+      const interval=window.setInterval;
+      window.setInterval=(fn,ms,...rest)=>ms===1000?interval(fn,15,...rest):interval(fn,ms,...rest);
+    });
+    await lab('course');
+    for(let index=1;index<=7;index++){
+      await page.waitForFunction(()=>$('pcPhase')?.textContent==='Get ready',null,{polling:20});
+      const round=await run(32000);
+      assert.equal((await path()).finished,index+1);
+      assert.deepEqual(round.tracks,['ended','ended',index===7?'ended':'live']);
+      assert(round.history.every(r=>r.complete&&r.good===r.count&&r.level===null&&r.lesson===null));
+    }
+    assert.match(await page.textContent('.lab-feedback'),/12 of 12 in tune/);
+    assert.equal(await page.evaluate(()=>Drills.pathState(9).finished),0);
+    await click('library');
+    assert.equal(await page.locator('.lab-steps [data-complete=true]').count(),8);
+    await lab('silentCourse');
+    await run(48000);
+    assert.equal((await path()).results[7].kind,'live');
+    assert.equal((await state()).history[0].kind,'guide');
     assert.deepEqual(errors,[]);
     console.log(engine.name(),'passed one mic across five drills, scoring, review, quiz, repeat, Stop, Retry, leaving and play-along');
   }finally{await browser.close()}
