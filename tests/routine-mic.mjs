@@ -143,6 +143,18 @@ for(const engine of [webkit,chromium]){
     assert.deepEqual(c.history.map(r=>r.id),['echo','quiz','scale','steps','hold']);
     assert(!c.held && c.history.every(r=>r.complete));
     await click('today');
+    const primary=()=>page.locator('.pc-hero button.on').getAttribute('data-do');
+    assert.equal(await primary(),'advance');
+    assert.equal(await page.textContent('.pc-launch [data-do="start"]'),'Repeat routine');
+    await click('start');
+    const replay=await run(35000);
+    assert.deepEqual(replay.tracks,['ended','live']);
+    assert.equal(replay.history.length,c.history.length+1);
+    assert.equal(replay.history[0].id,'hold');
+    await click('next');
+    assert.equal(await staffNote(),'71');
+    await click('back');
+    assert.equal(await primary(),'advance');
     await click('history');
     await click('review-67');
     assert.equal(await staffNote(),'67');
