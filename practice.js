@@ -461,7 +461,12 @@ const Practice = (() => {
     const tier=()=>levels.indexOf(level);
     let lesson=positions[level]??0;
     const current=()=>programs[level][lesson];
-    const routine=()=>routineRows(todays(),level,lesson,daily,coach);
+    // A repeat starts fresh for Next and mic continuity, without clearing today's checks.
+    let repeatSince=null;
+    const routine=()=>{
+      const rows=routineRows(todays(),level,lesson,daily,coach);
+      return repeatSince===null?rows:rows.filter(r=>r.at>=repeatSince);
+    };
     let view='today', d, guided=false, selectedQuiz, libraryQuiz, returnToScale;
     let mode='wait', bpm=60, notation=true, active=false, cancel=()=>{}, results=[], selected=0;
     let today = day(new Date()), plan, answerQuiz, nextMix, loop=false;
@@ -494,6 +499,16 @@ const Practice = (() => {
       if(!guided)return;
       selectedQuiz=libraryQuiz;
       plan=plan.map(x=>x.id==='quiz'?{...x,...selectedQuiz}:x);
+    }
+    function launchRoutine(key){
+      if(key!=='next' && plan.every(x=>done(x.id))){
+        if(daily){
+          coach.cycle={key:daily.key,at:Date.now()};
+          save();
+        }else repeatSince=Date.now();
+      }
+      const next=plan.find(x=>!done(x.id)&&(key!=='next'||x.id!==d.id))||plan[0];
+      return startDrill(next,key);
     }
     function startDrill(exercise,source){
       if(studioRun){
@@ -687,12 +702,12 @@ const Practice = (() => {
     root.addEventListener('keydown',pickerKey);
     root.addEventListener('input',pickerEvent);
     root.addEventListener('change',pickerEvent);
-    function routineLaunch(next) {
+    function routineLaunch(next,secondary=false) {
       const quiz=(next||plan[0]).id==='quiz';
       const label=quiz?'Start quiz':!next?'Repeat routine':'Start practicing';
-      return '<div class="pc-launch">'+action('start',icon(quiz?'quiz':'mic')+label,'on pc-primary')+
+      return '<div class="pc-launch">'+action('start',icon(quiz?'quiz':'mic')+label,secondary?'pc-repeat':'on pc-primary')+
         (quiz?'':action('options','Options'))+'</div>'+
-        (quiz?'':'<small>Starts with mic · Four-beat count-in</small>');
+        (quiz?'':'<small>'+(secondary?'Repeat starts':'Starts')+' with mic · Four-beat count-in</small>');
     }
     function lessonStages(){
       const stages=programs[level].map((item,i)=>{
@@ -711,7 +726,7 @@ const Practice = (() => {
       if(restore)entry=restore.state;
       libraryReturn=null;
       stop();
-      studioRun=studioUI=null;returnToScale=null;daily=null;autoRun=false;
+      studioRun=studioUI=null;returnToScale=null;daily=null;autoRun=false;repeatSince=null;
       today=day(new Date());
       onPath=screen==='today'&&level==='beginner'&&!coach.on&&
         (entry==='path'||(entry===undefined&&suggestBasics(horn,level,positions,completed,mixes,history)));
@@ -745,16 +760,18 @@ const Practice = (() => {
       const count=plan.filter(x=>done(x.id)).length;
       const sum=todays().reduce((s,x)=>s+x.seconds,0);
       const next=plan.find(x=>!done(x.id));
-      const line=!next?'You finished today’s routine. Repeat it or choose another lesson.':
+      const nextLesson=!next&&course[lesson+1];
+      const line=!next?'You finished today’s routine.':
         count?'Next up · '+next.title:plan[0].review?'Revisit '+plan[0].title+' first. '+unit.goal:unit.goal;
       display(tabs+
         '<div class="pc-grid pc-today"><div class="pc-card pc-hero"><div class="pc-caption">Lesson '+(lesson+1)+' of '+course.length+' · '+unit.bpm+' bpm</div>'+
         lessonStages()+
         '<h3>'+unit.title+'</h3><p>'+line+'</p>'+
-        '<div class="pc-caption pc-length">Routine · '+minutes+' minutes</div>'+
+        (nextLesson?'<div class="pc-upcoming">Next up · '+nextLesson.title+'</div>'+
+          action('advance',icon('mic')+'Start next lesson','on pc-primary'):'')+
+        '<div class="pc-caption pc-length">'+(nextLesson?'Practice again':'Routine')+' · '+minutes+' minutes</div>'+
         '<div role="group" aria-label="Routine length in minutes">'+buttonGroup(Object.keys(lengths).map(n=>['time-'+n,n]),'time-'+minutes)+'</div>'+
-        (!next&&lesson+1<course.length?action('advance','Next lesson · '+course[lesson+1].title,'on pc-primary'):'')+
-        routineLaunch(next)+'</div>'+
+        routineLaunch(next,!!nextLesson)+'</div>'+
         '<div class="pc-card pc-plan"><div class="pc-heading"><div><h3>Today’s routine</h3><em>'+count+' of '+plan.length+' done</em></div>'+
         (nextMix?action('mix',icon('shuffle')+'Shuffle','pc-mix'):'')+'</div>'+
         plan.map(x=>row(x.id,x.time+' min',done(x.id),x)).join('')+'</div></div>'+
@@ -1458,7 +1475,10 @@ const Practice = (() => {
       if(what==='time') {minutes=Number(n); save();return dashboard('today',false)}
       if(what==='review') return choose(review(+n));
       if(what==='lesson')return selectLesson(level,Number(n),key);
-      if(key==='advance')return selectLesson(level,lesson+1,'lesson-'+(lesson+1));
+      if(key==='advance'){
+        selectLesson(level,lesson+1);
+        return launchRoutine('start');
+      }
       if(what==='drill'||what==='create')rememberLibrary('[data-do="'+key+'"]');
       if(what==='drill'&&n==='quiz'&&view==='library'){
         const scale=studioUI.scale();
@@ -1484,14 +1504,7 @@ const Practice = (() => {
         choose(drill('steps'));
         return startRound();
       }
-      if(key==='start'||key==='options'||key==='next') {
-        if(daily && key!=='next' && plan.every(x=>done(x.id))){
-          coach.cycle={key:daily.key,at:Date.now()};
-          save();
-        }
-        const next=plan.find(x=>!done(x.id)&&(key!=='next'||x.id!==d.id))||plan[0];
-        return startDrill(next,key);
-      }
+      if(key==='start'||key==='options'||key==='next')return launchRoutine(key);
       if(key==='micOff')return micOff('Mic off');
       if(key==='stop') {autoRun=false;loop=false;stop();return setup('Stopped. Only finished rounds count toward your routine.')}
       // Display toggles stay available without interrupting playback or mic input.
@@ -1558,7 +1571,7 @@ const Practice = (() => {
     else if(custom?.exercises)dashboard('library');
     else if(custom?.homeAction==='start'){
       dashboard('today',false,'routine');
-      root.querySelector('[data-do="start"]').click();
+      launchRoutine('start');
     } else if(custom?.homeAction==='timed'){
       dashboard('today',false);
       const timed=plan.find(x=>x.id===custom.id);
