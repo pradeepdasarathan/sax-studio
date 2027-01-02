@@ -1494,6 +1494,17 @@ const Practice = (() => {
       }
       if(key==='micOff')return micOff('Mic off');
       if(key==='stop') {autoRun=false;loop=false;stop();return setup('Stopped. Only finished rounds count toward your routine.')}
+      // Display toggles stay available without interrupting playback or mic input.
+      if(key==='names'||key==='fingers'){
+        const work=root.querySelector('.lab-work');
+        if(key==='names')labels=!labels;else fingers=!fingers;
+        const value=key==='names'?labels:fingers;
+        work.dataset[key]=value;
+        event.target.closest('button').setAttribute('aria-pressed',String(value));
+        markSong(selected);
+        if(active)positionControls(true);
+        return;
+      }
       if(active) return;
       if(what==='answer') {halt();return answerQuiz(+n)}
       if(key==='demo' && d?.chords)return audition('demo');
@@ -1510,16 +1521,6 @@ const Practice = (() => {
         return;
       }
       if(['wait','beat','guide'].includes(key)) {mode=key;return setup('',true)}
-      if(key==='names'||key==='fingers'){
-        const work=root.querySelector('.lab-work');
-        if(key==='names')labels=!labels;else fingers=!fingers;
-        const value=key==='names'?labels:fingers;
-        work.dataset[key]=value;
-        event.target.closest('button').setAttribute('aria-pressed',String(value));
-        markSong(selected);
-        if(active)positionControls(true);
-        return;
-      }
       if(key==='staff'){
         notation=!notation;
         const button=event.target.closest('[data-do="staff"]');

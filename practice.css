@@ -395,7 +395,8 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #pcScale {margin-bottom:10px}
 }
 @media(min-width:740px) and (max-width:1199px) and (min-height:850px) {
-  #pcScale:not([hidden]) + .pc-work #pcStrip:has(>button:nth-child(8):last-child) {display:grid;grid-template-columns:repeat(4,1fr)}
+  /* Keep eight-note layout rules below the staff and hidden-state visibility rules. */
+  :where(#pcScale:not([hidden]) + .pc-work) #pcStrip:has(>button:nth-child(8):last-child) {display:grid;grid-template-columns:repeat(4,1fr)}
 }
 @media(min-width:1200px) {
   #pcScale + .pc-work #pcStrip:has(>button:nth-child(8):last-child) button {min-width:0;flex:1;padding-inline:3px}
@@ -546,7 +547,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #studio .pc-work:has(#pcRun:not([hidden])) .pc-right {display:grid;align-items:center}
   #studio .pc-work:has(#pcRun:not([hidden])) .pc-target .pc-keys {height:clamp(240px,28svh,432px)}
   #studio .pc-work:has(#pcRun:not([hidden])) .pc-target em {font-size:var(--subhead)}
-  #studio .pc-work:has(#pcRun:not([hidden])) #pcStrip:has(>button:nth-child(8):last-child) {
+  :where(#studio .pc-work:has(#pcRun:not([hidden]))) #pcStrip:has(>button:nth-child(8):last-child) {
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr))
   }
   #studio .pc-work:has(#pcRun:not([hidden])) #pcStrip .pc-keys {height:clamp(72px,9svh,145px)}
@@ -611,7 +612,7 @@ main[data-view="Range"] #controls :is(select,#bpm) {min-width:0;width:100%;paddi
   #pcScale:has([data-do=simple]) .pc-switch button {padding-inline:2px;font-size:clamp(12px,3.6vw,15px)}
 }
 @media(max-width:740px),(max-height:500px) {
-  #studio #pcStrip:has(.pc-pulse):has(>button:nth-child(8):last-child) {
+  #pcStrip:has(.pc-pulse):has(>button:nth-child(8):last-child) {
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px
   }
   #studio #pcStrip:has(.pc-pulse) button {min-width:0;padding:5px 2px}
